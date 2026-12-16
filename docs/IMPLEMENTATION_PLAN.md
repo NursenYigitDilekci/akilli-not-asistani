@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.7 | Tarih: 16.12.2026
+Versiyon: 1.8 | Tarih: 16.12.2026
 Durum: Onaylı – P0 tamamlandı; P1 kodu tamam, birleşik cihaz testi bekliyor.
 
 ## Amaç
@@ -8,7 +8,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | Paket | Çıktı | Durum |
 |---|---|---|
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
-| P1 | Kalıcı yerel not/kategori yönetimi | Kod tamam – birleşik cihaz testi bekliyor (TEST_PLAN «P1 cihaz kontrol listesi») |
+| P1 | Kalıcı yerel not/kategori yönetimi | Kod tamam – cihaz listesinde 8/9 geçti; #4 düzeltildi, tekrar test bekliyor |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Bekliyor |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Bekliyor |

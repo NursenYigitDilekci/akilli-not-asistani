@@ -58,14 +58,22 @@ export function NoteScreen({ noteId }: Props) {
   }
 
   if (status === 'error') {
-    return <Text style={[styles.padded, styles.error]}>Not yüklenemedi.</Text>;
+    return (
+      <ScrollView contentContainerStyle={styles.padded} contentInsetAdjustmentBehavior="automatic">
+        <Text style={styles.error}>Not yüklenemedi.</Text>
+      </ScrollView>
+    );
   }
   if (status === 'loading') {
     return null;
   }
   const note = data.note;
   if (note === null) {
-    return <Text style={[styles.padded, styles.muted]}>Not bulunamadı; silinmiş olabilir.</Text>;
+    return (
+      <ScrollView contentContainerStyle={styles.padded} contentInsetAdjustmentBehavior="automatic">
+        <Text style={styles.muted}>Not bulunamadı; silinmiş olabilir.</Text>
+      </ScrollView>
+    );
   }
 
   const text = draft ?? note.text;
@@ -136,7 +144,11 @@ export function NoteScreen({ noteId }: Props) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
     >
-      <ScrollView contentContainerStyle={styles.padded} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.padded}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+      >
         <TextInput
           style={styles.input}
           value={text}

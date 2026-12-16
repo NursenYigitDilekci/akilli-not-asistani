@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 16.12.2026 | Versiyon: 1.7 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
+Tarih: 16.12.2026 | Versiyon: 1.8 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -49,6 +49,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 16.12.2026 | P1c otomatik (`npm test`, toplam 39 test) | PASS | Kategori: oluşturma ve kırpma, boş/boşluk, «market»/« Market »/«MARKET», «İş»/«iş», «Gelen Kutusu» adı reddi (T12); yeniden adlandırma, notlar korunur (T10); yalnız harf büyüklüğü değişikliği serbest; Gelen Kutusu adlandırma/silme reddi (T13); silmede notlar Gelen Kutusu'na, diğer kategoriler etkilenmez, silinen ad yeniden kullanılabilir (T11 veri katmanı). İptal ve onay ekranı (T11 UI) cihazda doğrulanacak. |
 | 16.12.2026 | P1c cihaz | PASS – fiziksel iPhone, Expo Go | Gelen Kutusu korumalı (T13 UI); ekleme, mükerrer/boş ad hataları, «İş»/«iş» (T12); yeniden adlandırma ve vazgeç (T10); silmede onay, vazgeç/sil (T11, notsuz kategori); kapat/aç sonrası korunur. (kullanıcı bildirimi) |
 | 16.12.2026 | P1d otomatik (`npm test`, toplam 51 test) | PASS | Not: kategori adıyla okuma; son 10 not, en yeni önce (D-11); kategoriye göre liste; metin düzenleme ve boş metin reddi (T07); silinmiş notun düzenlemeyle geri gelmemesi (T08/AC-21 veri katmanı); taşıma, Gelen Kutusu'na taşıma, silinmiş kategoriye taşıma reddi (T09); silme (T08); dosya veritabanında düzenle/taşı/sil sonrası kapat/aç kalıcılığı (T07, T09, T20). Bundle: expo-router dört rotayı `src/app`'ten buldu. |
+| 16.12.2026 | P1 cihaz kontrol listesi (ilk tur) | 8/9 PASS, #4 FAIL → düzeltildi, tekrar test bekliyor | #4: kategori ekranında «Bu kategoride not yok.» iOS başlık çubuğunun altında kalıyor, aşağı çekince görünüyordu. Neden: native başlık altında ScrollView içerik boşluğu ayarlanmamıştı. Düzeltme: Kategori ve Not ekranındaki ScrollView'lara `contentInsetAdjustmentBehavior="automatic"`; Not ekranının hata/bulunamadı durumları da ScrollView içine alındı. Diğer maddeler geçti. (kullanıcı bildirimi) |
 
 P1'de kullanıcı not oluşturamadığı için (D-01) not düzenleme/silme/taşıma testleri P1'de otomatik çalışır; cihazdaki tekrarı P2'dedir.
 

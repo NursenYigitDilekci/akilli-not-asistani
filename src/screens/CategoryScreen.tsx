@@ -27,7 +27,8 @@ export function CategoryScreen({ categoryId }: Props) {
   const { data, status } = useLocalQuery<CategoryDetail>(load, { category: null, notes: [] });
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    // iOS'ta içerik başlık çubuğunun altında başlamasın.
+    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
       <Stack.Screen options={{ title: data.category?.name ?? 'Kategori' }} />
       {status === 'error' && <Text style={styles.error}>Notlar yüklenemedi.</Text>}
       {status === 'ready' && data.category === null && (
