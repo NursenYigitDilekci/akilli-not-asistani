@@ -1,13 +1,13 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.1 | Tarih: 16.12.2026
-Durum: Onaylı – P0 geliştirildi (cihaz testi bekliyor); sıradaki P1.
+Versiyon: 1.2 | Tarih: 16.12.2026
+Durum: Onaylı – P0 tamamlandı (iPhone'da doğrulandı); sıradaki P1.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
 
 | Paket | Çıktı | Durum |
 |---|---|---|
-| P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – cihaz testi bekliyor (T01) |
+| P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
 | P1 | Kalıcı yerel not/kategori yönetimi | Sıradaki |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Bekliyor |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
@@ -21,7 +21,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 - Çalıştırma komutları ve geliştirici önizlemesi için kısa README oluştur. Başlangıç için Expo Go değerlendirilir; gerçek cihaz testinin koşulları açıklanır.
 - DoD: uygulama başlatılabilir; lint/typecheck varsa çalışır; ana ekran açılır. Fiziksel iPhone testi kullanıcı tarafından yapılmadıysa «cihaz testi bekliyor» olarak işaretlenir.
 - Öğrenme: proje, bağımlılık, Expo geliştirme sunucusu, TypeScript.
-- Sonuç (16.12.2026): Expo SDK 58 `blank-typescript` şablonu, router yok (ADR-012). Ek bağımlılık: `react-native-safe-area-context`, ESLint (`eslint-config-expo`). Ana ekran: giriş alanı, Kaydet (kalıcı değil; bilgi gösterir, metni silmez), boş «Kategoriler»/«Son notlar». Doğrulama: `npm run typecheck` ve `npm run lint` hatasız, `expo-doctor` 20/20, iOS ve Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone testi bekliyor. Test framework'ü P1'e bırakıldı.
+- Sonuç (16.12.2026): Expo SDK 58 `blank-typescript` şablonu, router yok (ADR-012). Ek bağımlılık: `react-native-safe-area-context`, ESLint (`eslint-config-expo`). Ana ekran: giriş alanı, Kaydet (kalıcı değil; bilgi gösterir, metni silmez), boş «Kategoriler»/«Son notlar». Doğrulama: `npm run typecheck` ve `npm run lint` hatasız, `expo-doctor` 20/20, iOS ve Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone'da Expo Go ile T01 kontrol listesi geçti (Expo CLI ve Expo Go'da aynı Expo hesabıyla giriş gerekti). Android P0'da denenmedi. Test framework'ü P1'e bırakıldı.
 
 ## P1 — Yerel not ve kategori yönetimi
 Önce sadece minimal Domain Model önerisini ve saklama seçimini açıklayıp kesinleştir (ADR-008). Kullanıcının isteğiyle ayrıntılı model daha önce hazırlanmamıştır.

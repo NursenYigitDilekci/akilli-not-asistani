@@ -2,11 +2,12 @@
 
 Local-first, metin tabanlı not uygulaması (React Native + TypeScript + Expo). Ürün ve teknik kararlar `docs/` altındadır; güncel iş paketi için `docs/IMPLEMENTATION_PLAN.md`'ye bakın.
 
-**Durum (P0):** çalışan iskelet. Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
+**Durum (P0):** çalışan iskelet; fiziksel iPhone'da Expo Go ile doğrulandı. Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
 
 ## Gereksinimler
 - Node.js LTS (geliştirmede 24.13 ile doğrulandı), npm
 - Telefonda **Expo Go** uygulaması (App Store / Google Play). Proje Expo SDK 58 kullanır; Expo Go'nun SDK 58'i desteklediğinden emin olun.
+- Ücretsiz bir **Expo hesabı**. Expo Go projeyi ancak bilgisayardaki Expo CLI ve telefondaki Expo Go aynı hesapla giriş yapmışsa açar. Bu yalnız geliştirme aracı içindir; uygulamanın kendi girişiyle ilgisi yoktur.
 
 ## Kurulum ve çalıştırma
 ```powershell
@@ -16,9 +17,10 @@ npm start
 `npm start` Expo geliştirme sunucusunu açar ve terminalde bir QR kodu gösterir.
 
 ### iPhone'da önizleme (Expo Go)
-1. iPhone ile bilgisayar **aynı Wi-Fi ağında** olmalı.
-2. iPhone Kamera uygulamasıyla terminaldeki QR kodu okutun; Expo Go'da açılır.
-3. Bağlanamıyorsa: Windows Güvenlik Duvarı'nda Node.js'e özel ağ izni verin veya `npx expo start --tunnel` deneyin (tünel ek paket kurmak isteyebilir).
+1. Bilgisayarda bir kez `npx expo login` ile giriş yapın (`npx expo whoami` ile kontrol edin). iPhone'da Expo Go → profil simgesi → **aynı hesapla** giriş yapın. Aksi halde «You need to be signed in to Expo Go and Expo CLI» hatası alınır.
+2. iPhone ile bilgisayar **aynı Wi-Fi ağında** olmalı.
+3. iPhone Kamera uygulamasıyla terminaldeki QR kodu okutun; Expo Go'da açılır.
+4. Bağlanamıyorsa: Windows Güvenlik Duvarı'nda Node.js'e özel ağ izni verin veya `npx expo start --tunnel` deneyin (tünel ek paket kurmak isteyebilir).
 
 ### Android
 Expo Go ile aynı QR kodu okutun veya emülatör açıkken terminalde `a` tuşuna basın.
@@ -42,5 +44,5 @@ docs/                   PRD, mimari, ADR, plan, test planı, backlog
 
 ## Bilinen sınırlar
 - Kalıcı kayıt yok; Kaydet yalnız bilgilendirme gösterir ve metni silmez.
-- Fiziksel cihaz testi kullanıcı tarafından yapılacak (bkz. `docs/TEST_PLAN.md` T01).
+- Android'de henüz denenmedi (iPhone testi geçti, bkz. `docs/TEST_PLAN.md` T01).
 - Web hedefi kurulu değil (gerekli paketler eklenmedi).

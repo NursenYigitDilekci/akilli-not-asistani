@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 16.12.2026 | Versiyon: 1.1 | Durum: Onaylı – P0 kontrolleri çalıştırıldı; cihaz testleri bekliyor
+Tarih: 16.12.2026 | Versiyon: 1.2 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -40,7 +40,8 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
 |---|---|---|---|
-| 16.12.2026 | T01 | NOT RUN (cihaz testi bekliyor) | P0 iskeleti: typecheck ve lint hatasız, expo-doctor 20/20, iOS/Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone'da Expo Go ile açılış henüz kullanıcı tarafından denenmedi. Bu ön kontroller AC-01'i tek başına karşılamaz; kalıcı kategori/not verisi P1'de. |
+| 16.12.2026 | T01 (P0 ön kontrol) | — | P0 iskeleti: typecheck ve lint hatasız, expo-doctor 20/20, iOS/Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone'da Expo Go ile açılış henüz kullanıcı tarafından denenmedi. Bu ön kontroller AC-01'i tek başına karşılamaz; kalıcı kategori/not verisi P1'de. |
+| 16.12.2026 | T01 (P0 kapsamı) | PASS – fiziksel iPhone, Expo Go | 10 maddelik kontrol listesi kullanıcı tarafından geçti: başlık güvenli alanda, «kaydedilmiyor» uyarısı, giriş alanı ilk ekranda ve klavye açılıyor, boş/yalnız boşlukta Kaydet pasif, metinle aktif, Kaydet bilgi mesajı gösterip metni koruyor, mesaj düzenlemede kayboluyor, uzun metinde düğmeye kaydırarak ulaşılıyor, boş Kategoriler/Son notlar. Ön koşul: Expo CLI ve Expo Go'da aynı Expo hesabıyla giriş. Android denenmedi. Gerçek kategori/not verisiyle AC-01 tekrar P1/P5'te. |
 
 ## Test katmanları
 - Unit: boş girdi, kategori adı kuralları, processor sözleşmesi, geçerli kategori kimliği, durum ve idempotency.
