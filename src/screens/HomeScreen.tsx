@@ -22,7 +22,7 @@ import { listCategories } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import {
   createPendingInput,
-  deletePendingInput,
+  deleteOpenInput,
   listPendingInputs,
 } from '../data/noteInputRepository';
 import { listRecentNotes } from '../data/noteRepository';
@@ -128,7 +128,7 @@ export function HomeScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deletePendingInput(db, input.id);
+            await deleteOpenInput(db, input.id);
           } catch {
             Alert.alert('Silinemedi', 'Giriş silinemedi. Lütfen tekrar deneyin.');
           }

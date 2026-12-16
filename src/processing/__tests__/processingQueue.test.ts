@@ -4,7 +4,7 @@
  */
 import { createCategory, deleteCategory } from '../../data/categoryRepository';
 import type { AppDatabase } from '../../data/database';
-import { createPendingInput, deletePendingInput, listPendingInputs } from '../../data/noteInputRepository';
+import { createPendingInput, deleteOpenInput, listPendingInputs } from '../../data/noteInputRepository';
 import { listNotesByCategory, listRecentNotes } from '../../data/noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
@@ -195,7 +195,7 @@ describe('işleme kuyruğu (mock ile uçtan uca)', () => {
     const id = await addInput(db, 'Süt al');
     const done = queue.run();
     await flush();
-    await deletePendingInput(db, id);
+    await deleteOpenInput(db, id);
     calls[0].resolve({ notes: [{ text: 'Süt al', categoryId: 'm' }] });
     await done;
     expect(queue.getState().lastOutcome).toEqual({ kind: 'discarded', inputId: id });

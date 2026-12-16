@@ -10,7 +10,7 @@ import { createCategory, deleteCategory } from '../categoryRepository';
 import type { AppDatabase } from '../database';
 import {
   createPendingInput,
-  deletePendingInput,
+  deleteOpenInput,
   listPendingInputs,
   listPendingInputsOldestFirst,
 } from '../noteInputRepository';
@@ -157,7 +157,7 @@ describe('applyProcessingResult', () => {
   });
 
   it('silinmiş girişin geç sonucu atılır (D-01, AC-23)', async () => {
-    expect(await deletePendingInput(db, 'in1')).toBe(true);
+    expect(await deleteOpenInput(db, 'in1')).toBe(true);
     const result = await applyProcessingResult(db, {
       inputId: 'in1',
       notes: THREE_NOTES,
@@ -170,7 +170,7 @@ describe('applyProcessingResult', () => {
 
   it('işlenmiş giriş artık silinemez (bekleyen değil)', async () => {
     await applyProcessingResult(db, { inputId: 'in1', notes: THREE_NOTES, now: T1, newId: idGenerator() });
-    expect(await deletePendingInput(db, 'in1')).toBe(false);
+    expect(await deleteOpenInput(db, 'in1')).toBe(false);
   });
 
   it('yazım sırasında hata olursa hiçbir şey kalmaz, giriş bekler (atomik)', async () => {

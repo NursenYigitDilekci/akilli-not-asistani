@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import type { AppDatabase } from '../database';
 import {
   createPendingInput,
-  deletePendingInput,
+  deleteOpenInput,
   listPendingInputs,
 } from '../noteInputRepository';
 import { migrate } from '../schema';
@@ -34,7 +34,14 @@ describe('noteInputRepository', () => {
   it('girişi ham metniyle bekleyen olarak kaydeder (FR-02, FR-04)', async () => {
     await createPendingInput(db, { id: 'a', rawText: ' Süt al, mail at ', createdAt: T1 });
     expect(await listPendingInputs(db)).toEqual([
-      { id: 'a', rawText: ' Süt al, mail at ', status: 'pending', createdAt: T1 },
+      {
+        id: 'a',
+        rawText: ' Süt al, mail at ',
+        status: 'pending',
+        createdAt: T1,
+        attemptCount: 0,
+        lastError: null,
+      },
     ]);
   });
 
@@ -57,8 +64,8 @@ describe('noteInputRepository', () => {
 
   it('bekleyen girişi siler; olmayanı silmek false döner (D-01, AC-23)', async () => {
     await createPendingInput(db, { id: 'a', rawText: 'Süt al', createdAt: T1 });
-    expect(await deletePendingInput(db, 'a')).toBe(true);
-    expect(await deletePendingInput(db, 'a')).toBe(false);
+    expect(await deleteOpenInput(db, 'a')).toBe(true);
+    expect(await deleteOpenInput(db, 'a')).toBe(false);
     expect(await listPendingInputs(db)).toEqual([]);
   });
 });
@@ -80,7 +87,7 @@ describe('noteInputRepository — yeniden açılış (AC-20)', () => {
     await migrate(first, () => T1);
     await createPendingInput(first, { id: 'a', rawText: 'Kalacak', createdAt: T1 });
     await createPendingInput(first, { id: 'b', rawText: 'Silinecek', createdAt: T2 });
-    await deletePendingInput(first, 'b');
+    await deleteOpenInput(first, 'b');
     await first.close();
 
     const second = openNodeDatabase(path);

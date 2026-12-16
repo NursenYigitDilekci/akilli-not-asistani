@@ -52,7 +52,8 @@ export async function applyProcessingResult(
 
   return db.transaction(async (tx) => {
     const claimed = await tx.run(
-      `UPDATE note_inputs SET status = 'processed', processed_at = ?
+      `UPDATE note_inputs
+       SET status = 'processed', processed_at = ?, next_attempt_at = NULL, last_error = NULL
        WHERE id = ? AND status = 'pending'`,
       [now, inputId],
     );

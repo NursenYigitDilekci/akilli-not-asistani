@@ -73,6 +73,32 @@ const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    // P3: «işlenemedi» durumu, otomatik deneme sayacı, sonraki deneme zamanı, son hata nedeni
+    // (D-02, D-04; ADR-015). Hata nedeni yalnız sabit bir koddur; kullanıcı verisi içermez.
+    version: 3,
+    up: async (tx) => {
+      await tx.exec(`
+        CREATE TABLE note_inputs_v3 (
+          id TEXT PRIMARY KEY NOT NULL,
+          raw_text TEXT NOT NULL CHECK (length(trim(raw_text)) > 0),
+          status TEXT NOT NULL CHECK (status IN ('pending', 'processed', 'failed')),
+          created_at TEXT NOT NULL,
+          processed_at TEXT,
+          attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+          next_attempt_at TEXT,
+          last_error TEXT CHECK (last_error IS NULL OR last_error IN ('error', 'timeout', 'malformed')),
+          CHECK ((status = 'processed') = (processed_at IS NOT NULL)),
+          CHECK (status = 'pending' OR next_attempt_at IS NULL)
+        );
+        INSERT INTO note_inputs_v3 (id, raw_text, status, created_at, processed_at)
+          SELECT id, raw_text, status, created_at, processed_at FROM note_inputs;
+        DROP TABLE note_inputs;
+        ALTER TABLE note_inputs_v3 RENAME TO note_inputs;
+        CREATE INDEX idx_note_inputs_status ON note_inputs(status, created_at);
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

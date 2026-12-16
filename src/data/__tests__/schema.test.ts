@@ -168,11 +168,20 @@ describe('migration 2 — işlenmiş giriş durumu', () => {
       [NOW],
     );
     await migrate(db, () => NOW);
-    expect(await getSchemaVersion(db)).toBe(2);
+    expect(await getSchemaVersion(db)).toBe(LATEST_SCHEMA_VERSION);
     expect(
-      await db.getAll('SELECT id, raw_text, status, created_at, processed_at FROM note_inputs'),
+      await db.getAll(
+        'SELECT id, raw_text, status, created_at, processed_at, attempt_count FROM note_inputs',
+      ),
     ).toEqual([
-      { id: 'i1', raw_text: 'Süt al', status: 'pending', created_at: NOW, processed_at: null },
+      {
+        id: 'i1',
+        raw_text: 'Süt al',
+        status: 'pending',
+        created_at: NOW,
+        processed_at: null,
+        attempt_count: 0,
+      },
     ]);
   });
 
@@ -183,7 +192,7 @@ describe('migration 2 — işlenmiş giriş durumu', () => {
         `INSERT INTO note_inputs (id, raw_text, status, created_at, processed_at) VALUES (?, 'x', ?, ?, ?)`,
         [`${status}-${processedAt}`, status, NOW, processedAt],
       );
-    await expect(insert('failed', null)).rejects.toThrow(/CHECK/);
+    await expect(insert('bilinmeyen', null)).rejects.toThrow(/CHECK/);
     await expect(insert('pending', NOW)).rejects.toThrow(/CHECK/);
     await expect(insert('processed', null)).rejects.toThrow(/CHECK/);
     await expect(insert('processed', NOW)).resolves.toEqual({ changes: 1 });
