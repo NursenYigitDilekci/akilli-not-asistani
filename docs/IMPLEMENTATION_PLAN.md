@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.4 | Tarih: 16.12.2026
+Versiyon: 1.5 | Tarih: 16.12.2026
 Durum: Onaylı – P0 tamamlandı; P1 devam ediyor.
 
 ## Amaç
@@ -8,7 +8,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | Paket | Çıktı | Durum |
 |---|---|---|
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
-| P1 | Kalıcı yerel not/kategori yönetimi | Devam ediyor (P1a) |
+| P1 | Kalıcı yerel not/kategori yönetimi | Devam ediyor (P1b) |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Bekliyor |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Bekliyor |
@@ -37,8 +37,8 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 
 | Alt adım | Çıktı | Durum |
 |---|---|---|
-| P1a | Veritabanı arayüzü, şema/migration, Gelen Kutusu tohumu, kategori adı kuralı, Jest altyapısı | Kod tamam, otomatik testler geçti; cihazda açılış kontrolü bekliyor |
-| P1b | Kaydet → bekleyen giriş; bekleyen listesi ve silme | Bekliyor |
+| P1a | Veritabanı arayüzü, şema/migration, Gelen Kutusu tohumu, kategori adı kuralı, Jest altyapısı | Tamamlandı (otomatik testler + iPhone'da açılış) |
+| P1b | Kaydet → bekleyen giriş; bekleyen listesi ve silme | Kod tamam, otomatik testler geçti; cihaz testi bekliyor |
 | P1c | Kategori oluştur/yeniden adlandır/sil, Gelen Kutusu koruması | Bekliyor |
 | P1d | expo-router; son 10 not, kategori detayı, not düzenle/sil/taşı | Bekliyor |
 | P1e | Doküman ve cihaz testi | Bekliyor |

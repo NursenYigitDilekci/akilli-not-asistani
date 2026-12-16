@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { randomUUID } from 'expo-crypto';
+import { useRef, useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,31 +13,84 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PendingInputList } from '../components/PendingInputList';
 import { EmptyState, Section } from '../components/Section';
-import { isBlankNoteText } from '../domain/noteInput';
+import { useDatabase } from '../data/DatabaseProvider';
+import { createPendingInput, deletePendingInput } from '../data/noteInputRepository';
+import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
+import { usePendingInputs } from '../hooks/usePendingInputs';
+
+type Feedback = { kind: 'success' | 'error'; message: string };
 
 /**
- * Ana ekran (P0 iskeleti).
- * Not giriş alanı doğrudan görünür. Kalıcı kayıt henüz yok (P1'de eklenecek);
- * bu yüzden Kaydet metni silmez ve sahte kayıt göstermez.
+ * Ana ekran. Kaydet, girişi cihazda kalıcı «bekleyen giriş» olarak saklar (FR-02, FR-04).
+ * Kategorilere ayırma P2'de eklenecek; o zamana kadar girişler bekler.
  */
 export function HomeScreen() {
-  const [text, setText] = useState('');
-  const [info, setInfo] = useState<string | null>(null);
+  const db = useDatabase();
+  const { inputs, loadFailed, reload } = usePendingInputs();
 
-  const saveDisabled = isBlankNoteText(text);
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  // State güncellemesi eşzamansız olduğundan çift dokunmayı ref ile anında engelliyoruz (AC-15).
+  const savingRef = useRef(false);
+  // Aynı metnin tekrar denemesi aynı kimliği kullanır; böylece mükerrer giriş oluşmaz.
+  const inputIdRef = useRef<string | null>(null);
+
+  const saveDisabled = saving || isBlankNoteText(text);
 
   function handleChangeText(value: string) {
     setText(value);
-    setInfo(null);
+    setFeedback(null);
+    inputIdRef.current = null;
   }
 
-  function handleSave() {
-    if (saveDisabled) {
+  async function handleSave() {
+    if (savingRef.current || isBlankNoteText(text)) {
       return;
     }
-    // P0: kalıcı kayıt yok. Metni alanda bırakıyoruz ki veri kaybolmasın.
-    setInfo('Kaydetme henüz etkin değil (P1’de eklenecek). Metniniz alanda duruyor.');
+    savingRef.current = true;
+    setSaving(true);
+
+    const id = inputIdRef.current ?? randomUUID();
+    inputIdRef.current = id;
+
+    try {
+      await createPendingInput(db, { id, rawText: text, createdAt: new Date().toISOString() });
+    } catch {
+      // Metin alanda kalır; kullanıcı tekrar deneyebilir (AC-16).
+      setFeedback({ kind: 'error', message: 'Kaydedilemedi. Metniniz duruyor; tekrar deneyin.' });
+      savingRef.current = false;
+      setSaving(false);
+      return;
+    }
+
+    inputIdRef.current = null;
+    setText('');
+    setFeedback({ kind: 'success', message: 'Kaydedildi.' });
+    savingRef.current = false;
+    setSaving(false);
+    await reload();
+  }
+
+  function handleDelete(input: NoteInput) {
+    Alert.alert('Girişi sil', 'Bu bekleyen giriş kalıcı olarak silinecek.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deletePendingInput(db, input.id);
+          } catch {
+            Alert.alert('Silinemedi', 'Giriş silinemedi. Lütfen tekrar deneyin.');
+          }
+          await reload();
+        },
+      },
+    ]);
   }
 
   return (
@@ -52,7 +107,8 @@ export function HomeScreen() {
 
           <View style={styles.notice}>
             <Text style={styles.noticeText}>
-              Geliştirme önizlemesi: notlar henüz kaydedilmiyor.
+              Geliştirme önizlemesi: girişler cihazda saklanır. Kategorilere ayırma henüz yok;
+              girişler «bekliyor» olarak kalır.
             </Text>
           </View>
 
@@ -60,6 +116,7 @@ export function HomeScreen() {
             style={styles.input}
             value={text}
             onChangeText={handleChangeText}
+            editable={!saving}
             placeholder="Aklındakini yaz…"
             placeholderTextColor="#9ca3af"
             multiline
@@ -71,24 +128,35 @@ export function HomeScreen() {
             onPress={handleSave}
             disabled={saveDisabled}
             accessibilityRole="button"
-            accessibilityState={{ disabled: saveDisabled }}
+            accessibilityState={{ disabled: saveDisabled, busy: saving }}
             style={({ pressed }) => [
               styles.button,
               saveDisabled && styles.buttonDisabled,
               pressed && !saveDisabled && styles.buttonPressed,
             ]}
           >
-            <Text style={styles.buttonText}>Kaydet</Text>
+            <Text style={styles.buttonText}>{saving ? 'Kaydediliyor…' : 'Kaydet'}</Text>
           </Pressable>
 
-          {info !== null && (
-            <Text style={styles.info} accessibilityLiveRegion="polite">
-              {info}
+          {feedback !== null && (
+            <Text
+              style={[styles.feedback, feedback.kind === 'error' && styles.feedbackError]}
+              accessibilityLiveRegion="polite"
+            >
+              {feedback.message}
             </Text>
           )}
 
+          <Section title="Bekleyen girişler">
+            {loadFailed ? (
+              <Text style={styles.feedbackError}>Bekleyen girişler yüklenemedi.</Text>
+            ) : (
+              <PendingInputList inputs={inputs} onDelete={handleDelete} />
+            )}
+          </Section>
+
           <Section title="Kategoriler">
-            <EmptyState message="Henüz kategori yok." />
+            <EmptyState message="Kategori yönetimi bir sonraki adımda eklenecek." />
           </Section>
 
           <Section title="Son notlar">
@@ -155,9 +223,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  info: {
+  feedback: {
     marginTop: 8,
     fontSize: 14,
-    color: '#374151',
+    color: '#047857',
+  },
+  feedbackError: {
+    fontSize: 14,
+    color: '#b91c1c',
   },
 });

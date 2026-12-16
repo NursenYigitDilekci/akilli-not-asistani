@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 16.12.2026 | Versiyon: 1.4 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
+Tarih: 16.12.2026 | Versiyon: 1.5 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -43,6 +43,8 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 16.12.2026 | T01 (P0 ön kontrol) | — | P0 iskeleti: typecheck ve lint hatasız, expo-doctor 20/20, iOS/Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone'da Expo Go ile açılış henüz kullanıcı tarafından denenmedi. Bu ön kontroller AC-01'i tek başına karşılamaz; kalıcı kategori/not verisi P1'de. |
 | 16.12.2026 | T01 (P0 kapsamı) | PASS – fiziksel iPhone, Expo Go | 10 maddelik kontrol listesi kullanıcı tarafından geçti: başlık güvenli alanda, «kaydedilmiyor» uyarısı, giriş alanı ilk ekranda ve klavye açılıyor, boş/yalnız boşlukta Kaydet pasif, metinle aktif, Kaydet bilgi mesajı gösterip metni koruyor, mesaj düzenlemede kayboluyor, uzun metinde düğmeye kaydırarak ulaşılıyor, boş Kategoriler/Son notlar. Ön koşul: Expo CLI ve Expo Go'da aynı Expo hesabıyla giriş. Android denenmedi. Gerçek kategori/not verisiyle AC-01 tekrar P1/P5'te. |
 | 16.12.2026 | P1a otomatik (`npm test`, 17 test) | PASS | Kategori adı kuralı: boş/boşluk, kırpma, büyük/küçük harf, Türkçe İ/i ve I/ı (T12'nin kural kısmı). Şema: migration tekrarı, tek Gelen Kutusu, UNIQUE ad anahtarı, Gelen Kutusu adının kullanılamaması, boş metin CHECK, yabancı anahtar, transaction geri alma, dosya veritabanında kapat/aç kalıcılığı (T20'nin veri katmanı kısmı). Node `node:sqlite` üzerinde; cihazdaki expo-sqlite ayrıca kontrol edilecek. UI tarafı T12/T20 P1c–P1e'de. |
+| 16.12.2026 | P1a cihaz açılışı | PASS – fiziksel iPhone, Expo Go | expo-sqlite veritabanı açıldı ve şema kuruldu; hata ekranı yok; uygulama kapatıp açınca normal açıldı (kullanıcı bildirimi). |
+| 16.12.2026 | P1b otomatik (`npm test`, toplam 23 test) | PASS | Bekleyen giriş repository'si: ham metinle kayıt, boş/boşluk reddi (T14), aynı kimlikle mükerrer kayıt yok (T15 veri katmanı), en yeni önce, silme (T25 silme kısmı), dosya veritabanında kapat/aç sonrası giriş ve silme kararı korunur (T20 veri katmanı). Çift dokunma kilidi ve hata halinde metnin korunması (T16) UI'dadır; cihazda doğrulanacak. |
 
 P1'de kullanıcı not oluşturamadığı için (D-01) not düzenleme/silme/taşıma testleri P1'de otomatik çalışır; cihazdaki tekrarı P2'dedir.
 
