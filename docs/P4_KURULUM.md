@@ -1,0 +1,105 @@
+# P4 — Kurulum rehberi (senin yapacağın adımlar)
+Tarih: 17.12.2026 | Versiyon: 1.0 | Durum: Kod hazır; hesaplar ve dağıtım kullanıcıda
+
+Bu adımlar hesap açma, giriş yapma ve ödeme içerdiği için senin tarafından yapılmalı (CLAUDE.md: dış etkili işlemler açık onay ister). Kod, testler ve kararlar hazır (ADR-016).
+
+İki aşama var:
+- **A (ücretsiz):** Supabase + giriş + sunucu simülasyonu. Bununla tüm zinciri deneyebilirsin: giriş, izinli hesap, ağ, sunucu doğrulaması. Gerçek AI yoktur; ekranda «sunucu şu an simülasyon modunda» yazar.
+- **B (ücretli, senin kararın):** Anthropic kredisi ve anahtarı. Sunucu gerçek Claude'a geçer.
+
+Ekran ve menü adları sağlayıcılar arayüzü değiştirdikçe farklılaşabilir. Bulamazsan adımın amacını ara (ör. «sign up kapat»).
+
+## A. Supabase (ücretsiz plan)
+
+### A1. Proje
+1. https://supabase.com adresinde hesap aç ve **New project** de. Plan **Free** olsun; kart istemez.
+2. Proje adı serbest. Bölge olarak sana yakın bir AB bölgesi seç (ör. Frankfurt).
+3. Veritabanı parolasını bir yere kaydet. Uygulama bunu kullanmaz.
+
+### A2. Kayıt kapalı, tek hesap
+1. **Authentication → Sign In / Providers** ekranında **Allow new users to sign up** seçeneğini **kapat**. Email sağlayıcısı açık kalsın.
+2. **Authentication → Users → Add user → Create new user** ile kendi e-postanı ekle ve **Auto Confirm** seç. Parola rastgele olabilir; uygulama parola kullanmaz.
+
+### A3. E-postada kod gelsin
+Varsayılan e-posta bir bağlantı içerir. Uygulama ise 6 haneli kod bekler.
+1. **Authentication → Emails → Templates → Magic Link** şablonunu aç.
+2. Gövdeye kodu ekle, örneğin `<p>Giriş kodun: {{ .Token }}</p>`.
+
+Not: Ücretsiz planın yerleşik e-posta gönderimi saatte birkaç e-postayla sınırlıdır. Tek kullanıcı için yeterli.
+
+### A4. Fonksiyonu dağıt
+Proje klasöründe PowerShell'de çalıştır. Supabase CLI kurulum gerektirmez, `npx` ile çalışır.
+
+```powershell
+npx supabase@latest login
+```
+Tarayıcıda onay verirsin.
+
+```powershell
+npx supabase@latest link --project-ref PROJE_REF
+```
+`PROJE_REF`, proje adresindeki `https://PROJE_REF.supabase.co` kısmıdır.
+
+```powershell
+npx supabase@latest secrets set ALLOWED_EMAILS=senin@epostan.com AI_ENGINE=mock
+```
+
+```powershell
+npx supabase@latest functions deploy process-note
+```
+
+Sorun çıkarsa:
+- **Docker hatası alırsan:** dağıtımı Docker'sız yapan seçenekle dene: `npx supabase@latest functions deploy process-note --use-api`.
+- **Geçerli girişte 401 alırsan:** Bunun nedeni yeni JWT imzalama anahtarlarının ağ geçidinin doğrulamasıyla uyuşmaması olabilir. Bu durumda `--no-verify-jwt` ile yeniden dağıt. Fonksiyon belirteci zaten kendisi doğrular (`/auth/v1/user`) ve izinli listeye bakar, bu yüzden güvenlik zayıflamaz.
+- **`SUPABASE_ANON_KEY` eksik hatası alırsan:** anon/publishable anahtarı da secret olarak ekle.
+
+`supabase/config.toml` içindeki `enable_signup = false` yalnız yerel CLI ortamı içindir. Uzak projede kaydı A2'deki ayar kapatır.
+
+### A5. Uygulamayı sunucuya bağla
+1. **Project Settings → API** (veya **API Keys**) ekranından **Project URL** ve **anon / publishable** anahtarını al.
+2. Proje kökünde `.env.example` dosyasını `.env.local` adıyla kopyala ve iki değeri doldur. `.env.local` git'e girmez.
+3. Uygulamayı önbelleği temizleyerek başlat: `npx expo start --clear`.
+
+Bu iki değer istemcide bulunmak üzere tasarlanmıştır. AI anahtarı değildir ve tek başına veri veya AI erişimi vermez.
+
+### A6. Telefonda dene (ücretsiz)
+`docs/SABAH_RAPORU.md` §4'teki P4-A listesini izle.
+
+## B. Anthropic (ücretli — karar senin)
+1. https://platform.claude.com adresinde Console hesabı aç.
+2. **Billing** bölümünden kredi yükle. Önce **Limits** bölümünden düşük bir **aylık harcama limiti** koy (ör. 5 USD). Asıl maliyet koruması budur.
+3. **API Keys** bölümünden bu iş için ayrı bir anahtar oluştur (ör. adı `akilli-not-supabase`).
+4. Anahtarı **Supabase Dashboard → Edge Functions → Secrets** ekranına `ANTHROPIC_API_KEY` adıyla gir. Aynı ekranda `AI_ENGINE` değerini `claude` yap.
+   - Anahtarı terminale, `.env.local` dosyasına veya sohbete yazma.
+   - Ekrana girmek, anahtarın kabuk geçmişine düşmesini de engeller.
+5. İsteğe bağlı: `ANTHROPIC_MODEL` ile model seç. Varsayılan `claude-opus-5-5`. Daha ucuz seçenek `claude-haiku-5-5`.
+6. Değişiklik ilk istekte görünmezse fonksiyonu yeniden dağıt (A4'teki deploy komutu).
+
+### Yaklaşık maliyet (tahmin, garanti değil)
+Bir girişte yaklaşık 600 giriş token'ı gider: yönerge, kategoriler ve metin. Çıktı genelde 100–600 token arasıdır; düşük effort'taki düşünme de buna dahildir.
+
+| Model | Fiyat (1M token, giriş / çıkış) | Giriş başına | Günde 10 girişle ay |
+|---|---|---|---|
+| `claude-opus-5-5` (varsayılan) | 4 USD / 20 USD | ≈ 0,005–0,015 USD | ≈ 1,5–4,5 USD |
+| `claude-haiku-5-5` | 0,10 USD / 0,50 USD | ≈ 0,0001–0,0004 USD | ≈ 0,1 USD altı |
+
+Fiyatlar 17.12.2026 tarihli bilgiye dayanır; güncel fiyatı Console'da kontrol et.
+
+Gerçek tüketimi görmenin iki yolu var:
+- Supabase'de fonksiyon logları: her işlem için yalnız `inputTokens` ve `outputTokens` yazılır, metin yazılmaz.
+- Anthropic Console'daki kullanım ekranı.
+
+### Gizlilik notu
+Sunucuya yalnız girişin metni ile kategori kimlik ve adları gider. Notların cihazda kalır. Anthropic'in API verisini saklama ve kullanma koşullarını hesap açarken güncel haliyle oku (PRD «Gizlilik»).
+
+## Güvenlik kontrolleri (T22, T23, T29)
+PowerShell'de `curl.exe` kullan; `curl` takma adı farklı çalışır.
+
+| Kontrol | Komut / adım | Beklenen |
+|---|---|---|
+| Girişsiz istek | `curl.exe -i -X POST https://PROJE_REF.supabase.co/functions/v1/process-note` | 401 |
+| Sahte belirteç | Aynı komuta `-H "Authorization: Bearer sahte"` ekle | 401 |
+| Yeni kayıt | Uygulamada **izinli olmayan** bir e-postayla «Kod gönder» | «Bu e-posta ile giriş yapılamaz»; Supabase'de kullanıcı oluşmaz |
+| İzinsiz hesap | Supabase'e ikinci bir kullanıcı ekle ama `ALLOWED_EMAILS` listesine ekleme. Onunla giriş yap ve not kaydet. | Ana ekranda «Bu hesabın sunucuyu kullanma izni yok»; giriş bekler, deneme harcanmaz |
+| Anahtar taraması | Proje klasöründe `git grep -n "sk-ant"` | Sonuç yok |
+| Log taraması | Supabase → Edge Functions → process-note → Logs | Not metni ve e-posta yok; yalnız olay kodları ve token sayıları |

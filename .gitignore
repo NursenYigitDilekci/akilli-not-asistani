@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Supabase CLI yerel dosyaları ve sunucu sırları (asla commit edilmez)
+supabase/.temp/
+supabase/.env
+supabase/functions/.env

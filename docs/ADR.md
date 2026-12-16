@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 17.12.2026 | Versiyon: 1.4 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 17.12.2026 | Versiyon: 1.5 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -37,6 +37,7 @@ Durum: Kabul edildi.
 - Karar: önce yerel telefon uygulaması, sonra mock; gerçek AI'dan önce backend.
 - Gerekçe: başlangıç karmaşıklığını azaltmak ve sağlayıcı API key'ini client'tan uzak tutmak.
 - Sonuç: değiştirilebilir processor sözleşmesi, gerçek servis öncesi erişim ve gizlilik kontrolü. Backend platformu henüz yok; serverless bir adaydır.
+- Güncelleme (17.12.2026, P4): backend platformu ve AI sağlayıcısı seçildi; bkz. ADR-016.
 
 ## ADR-006 — Tek kullanıcıyla başlayıp çok kullanıcıya hazırlanma
 Durum: Kabul edildi.
@@ -67,6 +68,7 @@ Durum: Kabul edildi (v0.2).
 - Karar: hazır bir kimlik servisiyle giriş; yeni kayıt kapalı, yalnız izinli tek hesap backend'i kullanabilir. Giriş yalnız gerçek AI işlemesi için gerekir; not alma girişsiz çalışır. Notlar cihazda kalır, bulut senkronu yok.
 - Gerekçe: erişim kontrolü ve ileride çok kullanıcıya geçiş için temel.
 - Sonuç: kimlik servisi seçimi P4 öncesi onaylanır; backend her istekte kimliği ve izinli hesabı doğrular. Oturum bilgisi cihazda güvenli depoda tutulur.
+- Güncelleme (17.12.2026, P4): kimlik servisi Supabase Auth (e-posta ile tek kullanımlık kod) olarak seçildi; bkz. ADR-016. Seçim, kullanıcının gece verdiği «kararları sen ver, ücret harcama» yetkisiyle yapıldı; sabah onayına sunulur.
 
 ## ADR-010 — İşleme, tekrar deneme ve sonuç uygulama kuralları
 Durum: Kabul edildi (v0.2).
@@ -111,16 +113,54 @@ Durum: Kabul edildi (17.12.2026, P2 başlangıcında kullanıcı onayıyla).
 - P2 hata kararı (geçici, P3'te genişler): işlemci hatası veya bozuk yanıtta giriş `pending` kalır ve o oturumda «İşlenemedi, bekliyor» gösterilir; aynı oturumda tekrar denenmez, uygulama tamamen kapatılıp açılınca bir kez daha denenir. Otomatik tekrar deneme, kalıcı «işlenemedi» durumu ve kart P3'te (D-02, D-04).
 - Ekranda: ana ekran uyarısı işlemenin «kural tabanlı simülasyon, gerçek yapay zekâ değil» olduğunu söyler; işlenen kartta «İşleniyor (simülasyon)…», son işlem için «Son işlem (simülasyon): N not oluşturuldu» gösterilir.
 - Sonuç: P4'te aynı sözleşmeyi uygulayan HTTP adaptörü (`kind: 'remote'`) eklenir; doğrulayıcı ve uygulama değişmez.
+- Güncelleme (17.12.2026, P3): «P2 hata kararı» maddesinin yerini aldı: ADR-015 (kalıcı «işlenemedi» durumu, otomatik deneme, zaman aşımı). Mock'a `#hata` ve `#yavas` işaretleri eklendi.
+- Güncelleme (17.12.2026, P4): sözleşme tipleri ve doğrulayıcı, backend ile ortak tek dosyaya taşındı (`supabase/functions/_shared/noteContract.ts`); `src/processing/processor.ts` ve `validateOutput.ts` oradan yeniden dışa aktarır. Sözleşmeye `requiresSignIn` eklendi. Bkz. ADR-016.
+
+## ADR-015 — Dayanıklılık: deneme, zaman aşımı, işlenemedi ve temizlik (P3)
+Durum: Kabul edildi (17.12.2026, P3; kullanıcının gece verdiği yetkiyle — sabah gözden geçirilecek).
+- Bağlam: PRD D-02, D-04, D-07 ve ADR-010 servis hatası, işlenemeyen giriş ve ham metin saklama kurallarını koyar; ADR-014'teki P2 geçici hata kararı yalnız bellekteydi.
+- Karar (veri): migration 3 ile `note_inputs` yeniden kuruldu: `status` ∈ {`pending`, `processed`, `failed`}, `attempt_count` (≥ 0), `next_attempt_at`, `last_error` ∈ {`error`, `timeout`, `malformed`} (CHECK'li). `processed` ⇔ `processed_at` dolu; `next_attempt_at` yalnız `pending`'de olabilir.
+- Karar (deneme): hata/zaman aşımında `attempt_count` artar; 3 otomatik denemeye kadar artan bekleme (2 sn, 4 sn), sonra `failed`. Yapısı bozuk yanıt tekrar denemeye değmez: doğrudan `failed` (D-03). Bekleme süresi dolmamış giriş atlanır, sıradakiler işlenir; en yakın deneme için zamanlayıcı kurulur.
+- Karar (zaman aşımı): işlemci başına `timeoutMs` (mock 8 sn, sunucu 30 sn); süre dolarsa deneme «zaman aşımı» sayılır, geç gelen yanıt yok sayılır (sonuç zaten claim ile korunur).
+- Karar (çevrimdışı): internet gerektiren işlemci çevrimdışıyken hiç çağrılmaz; deneme hakkı harcanmaz (D-02). Bağlantı gelince/ön plana dönünce yeniden tetiklenir.
+- Karar (işlenemedi kartı, D-04): ana ekranda ve Gelen Kutusu'nda notlardan ayrı «İşlenemedi» kartı: «Tekrar dene» (yalnız `failed` ise `pending`'e, sayaç sıfır), «Not olarak kaydet» (tek transaction'da ham metin Gelen Kutusu'na not, giriş `processed`; yalnız `failed` ise — çift dokunma mükerrer üretmez), «Sil» (onaylı). Bekleyen ve işlenemedi girişler aynı fonksiyonla silinir (`deleteOpenInput`).
+- Karar (D-07): açılışta işlenmiş girişlerin ham metni `processed_at` + 30 gün sonra silinir; `pending`/`failed` süreyle silinmez.
+- Mock işaretleri: `#hata` → servis hatası, `#yavas` → zaman aşımından geç yanıt (T06).
+- Gerekçe: kuralların tamamı veritabanında durum ve CHECK'lerle korunur; uygulama yeniden başlasa da deneme sayısı ve kart kaybolmaz.
+- Sonuç: ADR-014'teki «P2 hata kararı» geçersiz (Yerini aldı: ADR-015).
+
+## ADR-016 — Backend, kimlik ve AI sağlayıcısı (P4)
+Durum: Kabul edildi (17.12.2026; kullanıcının «AI sağlayıcısı, backend, kimlik servisi kararlarını ver, ücret harcama» yetkisiyle). Sabah onayına sunulur; hesap açma, anahtar ve ödeme kullanıcıdadır.
+- Bağlam: ADR-005 (anahtar istemcide olmaz), ADR-009 (tek izinli hesap, kayıt kapalı), PRD D-09 (girişsiz not alma). Kısıt: hiçbir ücretli adım atılmayacak; hesap/kimlik bilgisi kullanılmayacak.
+- Backend — karar: Supabase Edge Functions (Deno, TypeScript), tek fonksiyon `process-note`.
+  - Alternatifler: Cloudflare Workers + ayrı kimlik servisi; Firebase Cloud Functions (Blaze/ödeme hesabı ister); kendi sunucu (barındırma ve bakım yükü).
+  - Gerekçe: ücretsiz planı kart istemez; kimlik servisi aynı projede (iki ayrı sağlayıcıyı bağlamak gerekmez); anahtar «secrets» içinde; TypeScript ile aynı dil; ağ geçidi JWT doğrular.
+- Kimlik — karar: Supabase Auth, e-postaya gelen tek kullanımlık kod (OTP).
+  - Alternatifler: sihirli bağlantı (Expo Go'da derin bağlantı/yönlendirme karmaşık), parola (saklama ve sıfırlama yükü), Apple/Google ile giriş (geliştirici hesabı ve yapılandırma).
+  - Gerekçe: parola yok, derin bağlantı yok, Expo Go'da çalışır. Yeni kayıt sunucuda kapalı (`enable_signup = false`), istemci `create_user: false` ile kod ister; fonksiyon ayrıca e-postayı `ALLOWED_EMAILS` listesiyle karşılaştırır (üç katman).
+  - İstemci: `@supabase/supabase-js` yerine Auth REST uçları doğrudan `fetch` ile (bağımlılık azaltma, test edilebilirlik). Oturum `expo-secure-store` ile Keychain/Keystore'da; belirteç süresi dolmadan yenilenir.
+- AI sağlayıcısı — karar: Anthropic Claude, Messages API, yapılandırılmış çıktı (JSON şeması API'de zorlanır).
+  - Model: `ANTHROPIC_MODEL` ile seçilebilir; varsayılan `claude-opus-5-5`, `effort: low` (kısa sınıflandırma). Daha ucuz seçenek `claude-haiku-5-5`; seçim ve bütçe kullanıcı kararıdır (rapor: maliyet tahmini).
+  - Alternatifler: OpenAI/Gemini (yapılandırılmış çıktı var; Gemini'nin ücretsiz katmanı veriyi ürün geliştirmede kullanabilir — gizlilik için uygun değil), yerel model (telefonda kalite/boyut sorunu).
+  - Gerekçe: yapılandırılmış çıktı ile şema dışı yanıt olasılığını azaltır; Türkçe kısa metin sınıflandırmada güçlü; reddetme durumunda sunucu tarafı yedek model (`fallbacks: "default"`).
+  - Ücret: Anthropic API ön ödemeli kredi ister → bu adım kullanıcıya bırakıldı. O zamana kadar sunucu `AI_ENGINE=mock` ile ücretsiz simülasyon çalıştırır; uygulama bunu «sunucu simülasyonu — gerçek yapay zekâ değil» diye gösterir.
+- Akış: uygulama → `POST /functions/v1/process-note` (Bearer oturum belirteci) → yöntem/boyut → kimlik (`/auth/v1/user`) → izinli e-posta → hız sınırı (30/dk, örnek başına) → istek doğrulama (metin ≤ 4000, kategori ≤ 50) → motor → `validateProcessorOutput` → `{ notes, engine }`.
+- Hata eşlemesi: 401 (bir kez yenile, sonra «giriş bekleniyor»), 403 («hesap izni yok»), 400/413/422 (bozuk sayılır → işlenemedi), 429/5xx/ağ (artan bekleme ile tekrar). 401/403 deneme hakkı harcamaz; kuyruk girişleri bekletir (D-09).
+- Gizlilik: sunucuya yalnız giriş kimliği, ham metin ve kategori kimlik/adları gider; not veritabanı cihazda kalır. Sunucu logları yalnız olay kodu, motor, model, not ve token sayısı içerir — metin ve e-posta loglanmaz (testle doğrulandı). AI çıktısı her iki uçta güvenilmeyen girdi olarak doğrulanır; kullanıcı metni istemde ayrı veri bölümündedir ve içindeki talimatlar uygulanmaz.
+- Ortak kod: sözleşme ve doğrulayıcı `supabase/functions/_shared/noteContract.ts` (import'suz; hem Metro/Jest hem Deno). Fonksiyonun çekirdeği (`handler.ts`, `claudeEngine.ts`, `mockEngine.ts`) Jest'te sahte `fetch` ile test edilir; gerçek API çağrısı yapılmaz.
+- Uygulama tarafı: `EXPO_PUBLIC_SUPABASE_URL` ve `EXPO_PUBLIC_SUPABASE_ANON_KEY` tanımlıysa uzak işlemci, değilse yerel mock (ADR-014). Bu iki değer herkese açık olacak şekilde tasarlanmıştır; AI anahtarı değildir.
+- Yeni bağımlılıklar: `expo-network`, `expo-secure-store` (uygulama); `@anthropic-ai/sdk`, `zod` (yalnız geliştirme/test; Deno tarafında `deno.json` ile aynı sürümler). Kurulumda React DOM eş bağımlılık çakışması `overrides` ile `react-dom` = `react` sürümüne sabitlendi.
+- Bilinen sınırlar: hız sınırı bellek içidir (fonksiyon örnekleri kısa ömürlü) — asıl koruma sağlayıcı konsolundaki aylık harcama limiti; gerçek AI doğruluk seti (AC-26 vb.) kredi açılınca ölçülecek; ücretsiz Supabase projesi uzun süre kullanılmazsa duraklatılabilir.
 
 ## Açık kararlar
 | Konu | Karar zamanı |
 |---|---|
 | Domain Model (tablolar/alanlar) | P1 minimal şeması ve P2 migration 2 kabul edildi (ARCHITECTURE §5); P3 alanları ilgili pakette; P4 öncesi gizlilik kontrolü |
-| Kimlik servisi seçimi | P4 öncesi |
+| ~~Kimlik servisi seçimi~~ | Kapandı: ADR-016 (sabah onayı bekliyor) |
 | ~~Router/uygulama şablonu, minimum UI yapılandırması~~ | Kapandı: ADR-012 |
 | Test araçları, veri deposu ve bağımlılıklar | P1: expo-sqlite, expo-crypto, jest-expo kabul edildi (ADR-008); diğerleri ilgili pakette |
-| AI çıkış kontratı, doğruluk seti | P2 mock kontratı kabul edildi (ADR-014); P4'te gerçek sağlayıcı doğrulaması ve doğruluk seti |
-| AI sağlayıcı/model, backend platformu, erişim ve maliyet | P4 öncesi |
-| Arka plan yürütme, timeout süreleri, deneme aralıkları (kurallar ADR-010'da) | P2: yalnız uygulama açıkken işleme (ADR-014); timeout ve deneme aralıkları P3 |
+| AI çıkış kontratı, doğruluk seti | Kontrat ve sunucu doğrulaması kabul edildi (ADR-014, ADR-016); gerçek AI doğruluk seti kredi açılınca ölçülür (P4 kontrollü test) |
+| AI sağlayıcı/model, backend platformu, erişim ve maliyet | Kapandı: ADR-016 (sabah onayı bekliyor). Model ve bütçe kullanıcı kararı: varsayılan Opus 5.5, ucuz seçenek Haiku 5.5 |
+| ~~Arka plan yürütme, timeout süreleri, deneme aralıkları~~ | Kapandı: yalnız uygulama açıkken (ADR-014); deneme/timeout ADR-015 |
 | Açık kayıt, kullanıcı izolasyonu ve senkronizasyon | Sonraki faz, genel erişim öncesi |
 | Dağıtım, build ve App Store/Google Play | Sonraki faz |

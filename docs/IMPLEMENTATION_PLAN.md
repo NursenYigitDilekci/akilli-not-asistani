@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.10 | Tarih: 17.12.2026
-Durum: Onaylı – P0 ve P1 tamamlandı; P2 kodu tamamlandı, iPhone testi bekliyor.
+Versiyon: 1.11 | Tarih: 17.12.2026
+Durum: Onaylı – P0 ve P1 tamamlandı; P2, P3 ve P4 kodu tamamlandı (cihaz testleri ve P4 hesap kurulumu kullanıcıda); P5 kontrol listesi hazır.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -10,9 +10,9 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
 | P1 | Kalıcı yerel not/kategori yönetimi | Tamamlandı – iPhone'da doğrulandı; not ekranının cihaz testi P2'de |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Kod ve otomatik testler tamamlandı – iPhone testi bekliyor |
-| P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
-| P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Bekliyor |
-| P5 | İlk MVP iPhone + Android doğrulaması | Bekliyor |
+| P3 | Kesinti, offline, hata ve veri bütünlüğü | Kod ve otomatik testler tamamlandı – iPhone testi bekliyor |
+| P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Kod ve otomatik testler tamamlandı – kullanıcı kurulumu (hesaplar, anahtar, kredi) ve cihaz testi bekliyor |
+| P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -69,6 +69,17 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 - İşlenmiş ham metinlerin 30 gün sonra temizlenmesi (D-07).
 - DoD: TEST_PLAN.md'deki ilgili senaryoları otomatik ve manuel çalıştır. Gerçek ağ/AI testleri P4'e kalır.
 - Öğrenme: transaction, hata yönetimi, idempotency, app lifecycle.
+- Kararlar (17.12.2026, gece; kullanıcının verdiği yetkiyle): ADR-015 — migration 3, 3 otomatik deneme (2 sn, 4 sn), bozuk yanıt doğrudan «işlenemedi», mock zaman aşımı 8 sn, çevrimdışıda deneme harcanmaz, açılışta 30 günlük temizlik, `#hata` / `#yavas` test işaretleri.
+- Alt adımlar:
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P3a | Migration 3, «işlenemedi» durumu, Tekrar dene / Not olarak kaydet, 30 günlük temizlik | Tamamlandı (otomatik testler), commit 60fd835 |
+| P3b | Otomatik deneme, artan bekleme, zaman aşımı, çevrimdışı bekleme | Tamamlandı (otomatik testler) |
+| P3c | «İşlenemedi» kartları (ana ekran + Gelen Kutusu), durum metinleri | Kod tamamlandı (bundle), commit c67c5a1; iPhone testi bekliyor |
+| P3d | Dokümanlar (ADR-015, ARCHITECTURE, TEST_PLAN, rapor) | Tamamlandı |
+
+- Sonuç (17.12.2026, cihaz testi öncesi): 132 otomatik test, typecheck, lint, iOS/Android bundle başarılı. T06, T19, T25, T26, T28, T30 ve çevrimdışı davranış (T18'in kuyruk kısmı) otomatik testlerde geçti. Ek bağımlılık yok. Cihaz testi bekliyor: `docs/SABAH_RAPORU.md` §3.
 
 ## P4 — Gerçek AI ve backend
 Bu pakete gelmeden önce kullanıcı onayı: AI sağlayıcısı, model, backend/hosting, kimlik servisi, ücret/rate limit, erişim güvenliği ve gizlilik koşulları.
@@ -78,6 +89,18 @@ Bu pakete gelmeden önce kullanıcı onayı: AI sağlayıcısı, model, backend/
 - Mock yerine HTTP adaptörü; kontrollü testte erişim güvenliği, timeout, istek limitleri ve maliyet ölçümü.
 - DoD: gerçek AI entegrasyonu kontrollü ortamda PRD senaryolarını karşılar; anahtar istemcide bulunmaz; girişsiz ve izinsiz hesap istekleri engellenir; yeni kayıt yapılamaz. Üretime açık veya anonim backend yayını yok.
 - Öğrenme: HTTP API, backend, secrets, doğrulama, authentication/authorization sınırları.
+- Kararlar (17.12.2026, gece; kullanıcının «AI sağlayıcısı, backend, kimlik servisi kararlarını ver, ücret harcama» yetkisiyle): ADR-016 — Supabase Edge Function + Supabase Auth (e-posta kodu, kayıt kapalı, izinli e-posta listesi) + Anthropic Claude (yapılandırılmış çıktı). Kredi açılana kadar sunucu ücretsiz simülasyon modunda (`AI_ENGINE=mock`) çalışır ve ekranda öyle gösterilir. Sabah onayına sunulur.
+- Alt adımlar:
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P4a | Ortak sözleşme, Edge Function (kimlik, izin, limit, doğrulama), Claude ve sunucu simülasyonu motorları, uygulamada giriş ekranı, uzak işlemci, girişsizken bekleme | Tamamlandı (otomatik testler + bundle), commit 60d4e71 |
+| P4b | Dokümanlar (ADR-016, kurulum rehberi, test listeleri, rapor) | Tamamlandı |
+| P4c | Supabase projesi, izinli hesap, fonksiyon dağıtımı, `.env.local` (kullanıcı; ücretsiz) | Bekliyor – `docs/P4_KURULUM.md` |
+| P4d | Anthropic hesabı, harcama limiti, kredi, `AI_ENGINE=claude` (kullanıcı; **ücretli**) | Bekliyor – kullanıcı kararı |
+| P4e | Kontrollü gerçek AI testi: PRD örnekleri, güvenlik (T22, T23, T29), maliyet ölçümü | P4c/P4d sonrası |
+
+- Sonuç (17.12.2026, kurulum öncesi): 186 otomatik test, typecheck, lint, iOS/Android bundle. Sunucu: kimliksiz/geçersiz belirteç 401, izinsiz hesap 403, boş izin listesi kimseyi kabul etmez, geçersiz istek 400, büyük gövde 413, hız sınırı 429, sağlayıcı hatası 502, reddetme/bozuk çıktı 422, loglarda metin ve e-posta yok. Claude isteği sahte `fetch` ile doğrulandı (model, şema, effort, reddetme yedeği); gerçek API çağrısı yapılmadı. Uygulama: girişsizken/izinsizken giriş bekler ve deneme harcanmaz; 401'de bir kez yenileme. Sunucu adresiyle derlenen bundle'da AI anahtarı/izi yok (T22'nin otomatik kısmı).
 
 ## P5 — MVP Doğrulama
 - Gerçek iPhone'da ve Android cihaz/emülatörde kabul testleri (ikisi de zorunlu, ADR-011).
@@ -86,6 +109,7 @@ Bu pakete gelmeden önce kullanıcı onayı: AI sağlayıcısı, model, backend/
 - Açık kusurları ve doğrulanmamış maddeleri raporla.
 - DoD: PRD kabul kriterleri doğrulanır veya açık sapmalar listelenir; kullanıcının onayı alınır. Gerçek AI olmayan mock yapı bu kriteri karşılamış sayılmaz.
 - Öğrenme: test planı, release gate, gözlemlenebilir sonuç.
+- Hazırlık (17.12.2026): iPhone + Android kabul listesi `docs/SABAH_RAPORU.md` §5'te (AC-01…AC-28 eşlemesi). Testleri kullanıcı yürütür; gerçek AI kriterleri (AC-02…AC-05, AC-26) Anthropic kredisi açılmadan karşılanmış sayılmaz.
 
 ## Sonraki ürün iterasyonları
 Sesli giriş; ardından açık kullanıcı kaydı/veri izolasyonu ve dağıtım. Ayrıntılı kapsam, backlog önceliklendirme görüşmesinde belirlenir. Şu an uygulanmaz.

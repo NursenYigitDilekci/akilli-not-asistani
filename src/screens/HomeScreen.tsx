@@ -197,7 +197,7 @@ export function HomeScreen() {
             <Text style={styles.noticeText}>{processingNotice(processorKind, engine)}</Text>
           </View>
 
-          {blocked !== null && (
+          {blocked !== null && pending.data.length > 0 && (
             <View style={styles.blocked}>
               <Text style={styles.blockedText}>{blockedMessage(blocked)}</Text>
               <Link href="/account" style={styles.accountLink} accessibilityRole="link">

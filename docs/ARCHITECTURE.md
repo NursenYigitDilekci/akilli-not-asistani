@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 1.4 | Tarih: 17.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 1.5 | Tarih: 17.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -9,10 +9,10 @@ Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak s
 |---|---|
 | Mobil client | Onaylı: React Native + TypeScript + Expo. İlk fiziksel test iPhone; MVP kabulü iPhone ve Android'de (ADR-011). |
 | Yerel kalıcı veri | Onaylı: cihazda saklama. Önerilen aday: Expo SQLite (expo-sqlite). P1 öncesinde SDK uyumunu doğrula ve kısa karar kaydı ekle. |
-| Note processing | Onaylı: asenkron işleme. Önerilen uygulama: aynı sözleşmeyi kullanan mock ve daha sonra HTTP servis adaptörü. |
-| Backend | Onaylı: gerçek AI'dan önce geliştirilir, API key'i korur. Platform ve runtime henüz belirlenmedi; küçük serverless fonksiyon aday. |
-| Kimlik (auth) | Onaylı: hazır kimlik servisiyle tek izinli hesap, yeni kayıt kapalı (ADR-009). Servis seçilmedi; P4 öncesi. |
-| AI sağlayıcısı | Seçilmedi; yapılandırılmış çıktı desteği, doğruluk, maliyet ve veri gizliliği üzerinden değerlendirilecek. |
+| Note processing | Asenkron işleme; aynı sözleşmeyi kullanan yerel mock (ADR-014) ve HTTP uzak işlemci (ADR-016). Backend yapılandırılmışsa uzak işlemci kullanılır. |
+| Backend | Supabase Edge Function `process-note` (Deno/TypeScript), ADR-016. AI anahtarı yalnız sunucu «secrets»ta. |
+| Kimlik (auth) | Supabase Auth, e-posta tek kullanımlık kod; kayıt kapalı + izinli e-posta listesi (ADR-009, ADR-016). Oturum `expo-secure-store`'da. |
+| AI sağlayıcısı | Anthropic Claude, yapılandırılmış çıktı (ADR-016). Kredi açılana kadar sunucu ücretsiz simülasyon modunda (`AI_ENGINE=mock`). |
 
 ## 3. Sistem sınırı
 
@@ -22,13 +22,13 @@ flowchart LR
     APP <--> LOCAL["Yerel veri deposu"]
     APP --> WORK["Not işleme adaptörü"]
     WORK --> MOCK["Mock işlemci (prototip)"]
-    WORK -. "Gerçek AI aşamasında HTTPS" .-> BACK["Güvenli backend"]
-    BACK <--> AI["AI sağlayıcısı"]
-    APP -. "Giriş (gerçek AI aşamasında)" .-> AUTH["Kimlik servisi"]
-    BACK -. "Kimlik doğrulama" .-> AUTH
+    WORK -. "HTTPS + oturum belirteci" .-> BACK["Supabase Edge Function process-note"]
+    BACK <--> AI["Anthropic Claude (veya sunucu simülasyonu)"]
+    APP -. "E-posta koduyla giriş" .-> AUTH["Supabase Auth"]
+    BACK -. "Belirteç doğrulama + izinli e-posta" .-> AUTH
 ```
 
-Mock ve gerçek adaptör alternatif çalışma yollarıdır. İlk prototipte backend ve AI sağlayıcısı yoktur. Uygulamanın temel verisi cihazda saklanır. Backend'in ilk amacı sağlayıcı çağrısını güvenli gerçekleştirmektir; çok kullanıcılı bulut veritabanı tasarımı bu aşamada yapılmaz.
+Mock ve uzak işlemci alternatif çalışma yollarıdır; seçim derleme anındaki `EXPO_PUBLIC_SUPABASE_*` değerlerine göre yapılır. Uygulamanın temel verisi cihazda saklanır. Backend'in ilk amacı sağlayıcı çağrısını güvenli gerçekleştirmektir; çok kullanıcılı bulut veritabanı tasarımı bu aşamada yapılmaz.
 
 ## 4. İşlem akışı
 - Telefon, boş olmayan ham metne benzersiz bir giriş kimliği verir ve yerel kayıt başarısını doğrular.
@@ -74,6 +74,13 @@ Kapsam dışı bırakılanlar: işlem zamanı, deneme sayacı, hata bilgisi, 30 
 
 Eklenmeyenler: notun hangi girişten geldiği (mükerrer önleme durum kontrolüyle sağlanıyor, ADR-014), deneme sayacı, hata bilgisi, «işlenemedi» durumu (P3).
 
+### P3 değişikliği — migration 3 (17.12.2026, ADR-015)
+| Tablo | Değişiklik | Kurallar |
+|---|---|---|
+| `note_inputs` | `status` ∈ {`pending`, `processed`, `failed`}; yeni `attempt_count`, `next_attempt_at`, `last_error` | `processed` ⇔ `processed_at` dolu; `next_attempt_at` yalnız `pending`'de; `last_error` ∈ {`error`, `timeout`, `malformed`} veya NULL; `attempt_count ≥ 0`. Tablo yeniden kurulup v2 verisi kopyalanır. İşlenmiş girişin ham metni 30 gün sonra açılışta silinir (D-07). |
+
+P4'te yerel şema değişmedi; sunucu tarafında veritabanı tablosu yoktur (notlar cihazda kalır).
+
 ## 6. Uygulama içi ayrım (öneri)
 - UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.
 - Application/business logic: kaydetme, kategori kuralları, işleme koordinasyonu.
@@ -82,10 +89,11 @@ Eklenmeyenler: notun hangi girişten geldiği (mükerrer önleme durum kontrolü
 
 Bu fiziksel klasör yapısının bire bir dayatılması değildir. Küçük proje için mevcut Expo şablonuna uygun minimal modüler yapı yeterli.
 
-Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. P1 sonunda: `src/app/` yalnız rota dosyaları (expo-router, ADR-013), `src/screens/` ekranlar (Ana, Kategori, Not), `src/components/` UI parçaları, `src/hooks/useLocalQuery` (ekran odaklandığında yerel veriyi yeniden okur), `src/domain/` UI'dan bağımsız kurallar ve tipler, `src/data/` veritabanı arayüzü, expo-sqlite adaptörü, şema/migration ve repository'ler (`noteInput`, `category`, `note`). P2: `src/processing/` — sözleşme (`processor.ts`), yanıt doğrulayıcı (`validateOutput.ts`), mock (`mockProcessor.ts`), koordinatör (`processingQueue.ts`), React bağlamı (`ProcessingProvider.tsx`, kök düzende `DatabaseProvider` içinde) ve ekran mesajı (`outcomeMessage.ts`). Sonucu yazan transaction `src/data/processingRepository.ts`'te (ADR-014).
+Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. P1 sonunda: `src/app/` yalnız rota dosyaları (expo-router, ADR-013), `src/screens/` ekranlar (Ana, Kategori, Not), `src/components/` UI parçaları, `src/hooks/useLocalQuery` (ekran odaklandığında yerel veriyi yeniden okur), `src/domain/` UI'dan bağımsız kurallar ve tipler, `src/data/` veritabanı arayüzü, expo-sqlite adaptörü, şema/migration ve repository'ler (`noteInput`, `category`, `note`). P2: `src/processing/` — sözleşme (`processor.ts`), yanıt doğrulayıcı (`validateOutput.ts`), mock (`mockProcessor.ts`), koordinatör (`processingQueue.ts`), React bağlamı (`ProcessingProvider.tsx`, kök düzende `DatabaseProvider` içinde) ve ekran mesajı (`outcomeMessage.ts`). Sonucu yazan transaction `src/data/processingRepository.ts`'te (ADR-014). P3: `FailedInputList` bileşeni, deneme/temizlik fonksiyonları `noteInputRepository.ts`'te (ADR-015). P4: `src/auth/` (yapılandırma, Supabase Auth REST istemcisi, güvenli oturum deposu, `AuthProvider`), `src/processing/remoteProcessor.ts`, `src/screens/AccountScreen.tsx` (`/account` rotası). Backend `supabase/functions/`: ortak sözleşme `_shared/noteContract.ts` (uygulama da buradan içe aktarır), `process-note/handler.ts` (platformdan bağımsız çekirdek), `claudeEngine.ts`, `mockEngine.ts`, `index.ts` (Deno giriş noktası, uygulama typecheck'inden hariç), `deno.json` (npm sürümleri).
 
 ## 7. Güvenlik ve gizlilik sınırları
-- Mobil client güvenilmeyen ortamdır. Sağlayıcının API anahtarı backend dışında saklanmaz.
+- Mobil client güvenilmeyen ortamdır. Sağlayıcının API anahtarı backend dışında saklanmaz. (P4: bundle taramasında Anthropic anahtarı/izi yok; istemcide yalnız herkese açık Supabase URL ve anon anahtarı.)
+- P4 uygulanan kontroller: HTTPS zorunlu (yapılandırma `https://` değilse mock), Bearer belirteç doğrulama, kayıt kapalı + izinli e-posta, gövde ≤ 32 KB, metin ≤ 4000 karakter, kategori ≤ 50, örnek başına 30 istek/dk, sağlayıcı zaman aşımı 25 sn, loglarda metin/e-posta yok, AI çıktısı sunucu ve mobilde doğrulanır. CORS başlığı verilmez (tarayıcıdan kullanım hedeflenmez).
 - Gerçek AI bağlantısından önce: HTTPS, istek boyutu/sıklık sınırları, kimlik/erişim kontrolü (hazır kimlik servisi, yeni kayıt kapalı, yalnız izinli hesap; oturum bilgisi cihazda güvenli depoda), yapılandırılmış yanıt doğrulama, timeout, maliyet limiti ve hassas log redaksiyonu planlanır. Genel erişime açık anonim proxy kurulmaz.
 - AI yanıtları komut olarak işletilmez. Sadece izinli kategori kimlikleri ve metin alanlarından oluşan doğrulanmış veri olarak ele alınır. Uydurma veya kaynakla ilgisiz çıktıda ham metin korunur.
 - Kullanıcıya ait notların üçüncü taraf veri işleme/saklama koşulları gerçek servis seçilmeden önce açıklanır.
@@ -93,4 +101,4 @@ Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `s
 - Çok kullanıcıya geçişten önce backend kimlik doğrulaması, yetkilendirme, ownership kontrolleri ve izolasyon testleri zorunludur.
 
 ## 8. Teknolojik açık kararlar
-Veri deposunun nihai seçimi, router/UI kütüphanesi, durum yönetimi, şema, ağ/yeniden deneme mekanizması, AI sağlayıcısı/modeli, backend hosting ve kimlik servisi seçimi, yedekleme, mobil dağıtım. Bunlar görev sırası geldiğinde değerlendirilir; erken aşamada gereksiz bağımlılık ve ücretli altyapı oluşturulmaz.
+Yedekleme, mobil dağıtım, gerçek AI doğruluk seti ve model/bütçe onayı. (AI sağlayıcısı, backend ve kimlik servisi ADR-016 ile seçildi; deneme/zaman aşımı ADR-015.) Bunlar görev sırası geldiğinde değerlendirilir; erken aşamada gereksiz bağımlılık ve ücretli altyapı oluşturulmaz.
