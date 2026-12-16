@@ -135,6 +135,7 @@ export function createMockProcessor({
   return {
     kind: 'mock',
     requiresNetwork: false,
+    requiresSignIn: false,
     timeoutMs,
     async process(request) {
       const text = toTurkishLowerCase(request.rawText);

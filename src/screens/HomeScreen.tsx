@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAuth } from '../auth/AuthProvider';
 import { CategoryManager } from '../components/CategoryManager';
 import { FailedInputList } from '../components/FailedInputList';
 import { NoteList } from '../components/NoteList';
@@ -32,15 +33,36 @@ import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
-import { outcomeMessage, processorLabel } from '../processing/outcomeMessage';
+import {
+  blockedMessage,
+  outcomeMessage,
+  processorLabel,
+  type RemoteEngine,
+} from '../processing/outcomeMessage';
+import type { ProcessorKind } from '../processing/processor';
 import { useProcessing } from '../processing/ProcessingProvider';
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
+/** Uyarı metni: işlemenin nerede ve neyle yapıldığını dürüstçe söyler (mock AI gibi sunulmaz). */
+function processingNotice(kind: ProcessorKind, engine: RemoteEngine | null): string {
+  if (kind === 'mock') {
+    return 'Geliştirme önizlemesi: kategorilere ayırma kural tabanlı bir simülasyondur, gerçek yapay zekâ değildir. Veriler yalnız bu cihazda kalır.';
+  }
+  const engineText =
+    engine === 'claude'
+      ? 'Claude yapay zekâsı kullanılıyor'
+      : engine === 'mock'
+        ? 'sunucu şu an simülasyon modunda; gerçek yapay zekâ değildir'
+        : 'işleme motoru ilk işlemde gösterilir';
+  return `Kategorilere ayırma güvenli sunucuda yapılır (${engineText}). Notlar cihazda kalır; işleme için yalnız giriş metni ve kategori adları gönderilir.`;
+}
+
 /**
  * Ana ekran. Kaydet, girişi cihazda kalıcı «bekleyen giriş» olarak saklar (FR-02, FR-04);
  * ardından işleme arka planda başlar ve kullanıcı yeni giriş yazabilir (ADR-004, AC-17).
- * İşlemci kural tabanlı mock'tur; ekranda «simülasyon» olarak belirtilir (ADR-014).
+ * İşlemci: backend yapılandırılmamışsa kural tabanlı mock, ekranda «simülasyon» (ADR-014); aksi
+ * halde güvenli sunucu, motor ekranda belirtilir (ADR-016). Girişsizken girişler bekler (D-09).
  * İşlenemeyen girişler ayrı «İşlenemedi» kartlarında görünür (D-04, D-11).
  */
 export function HomeScreen() {
@@ -55,9 +77,12 @@ export function HomeScreen() {
   const reloadRecentNotes = recentNotes.reload;
   const processing = useProcessing();
   const { run: runProcessing } = processing;
-  const { processorKind, processingId, offline, lastOutcome, version } = processing.state;
-  const label = processorLabel(processorKind);
-  const lastMessage = outcomeMessage(lastOutcome, processorKind);
+  const { engine } = processing;
+  const { processorKind, processingId, offline, blocked, lastOutcome, version } =
+    processing.state;
+  const label = processorLabel(processorKind, engine);
+  const lastMessage = outcomeMessage(lastOutcome, label);
+  const auth = useAuth();
 
   // Ekran her odaklandığında bekleyen girişlerin işlenmesini tetikle.
   useFocusEffect(
@@ -159,14 +184,27 @@ export function HomeScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.appTitle}>Akıllı Not Asistanı</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.appTitle}>Akıllı Not Asistanı</Text>
+            {auth.config !== null && (
+              <Link href="/account" style={styles.accountLink} accessibilityRole="link">
+                {auth.session !== null ? 'Hesap' : 'Giriş yap'}
+              </Link>
+            )}
+          </View>
 
           <View style={styles.notice}>
-            <Text style={styles.noticeText}>
-              Geliştirme önizlemesi: kategorilere ayırma kural tabanlı bir simülasyondur, gerçek
-              yapay zekâ değildir. Veriler yalnız bu cihazda kalır.
-            </Text>
+            <Text style={styles.noticeText}>{processingNotice(processorKind, engine)}</Text>
           </View>
+
+          {blocked !== null && (
+            <View style={styles.blocked}>
+              <Text style={styles.blockedText}>{blockedMessage(blocked)}</Text>
+              <Link href="/account" style={styles.accountLink} accessibilityRole="link">
+                {blocked === 'signed_out' ? 'Giriş yap' : 'Hesabı değiştir'}
+              </Link>
+            </View>
+          )}
 
           <TextInput
             style={styles.input}
@@ -229,6 +267,7 @@ export function HomeScreen() {
                   inputs={pending.data}
                   processingId={processingId}
                   offline={offline}
+                  blocked={blocked}
                   processorLabel={label}
                   onDelete={handleDelete}
                 />
@@ -273,10 +312,33 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   appTitle: {
+    flexShrink: 1,
     fontSize: 24,
     fontWeight: '700',
     color: '#111827',
+  },
+  accountLink: {
+    marginLeft: 12,
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#2563eb',
+  },
+  blocked: {
+    marginTop: 8,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: '#fee2e2',
+  },
+  blockedText: {
+    fontSize: 13,
+    color: '#991b1b',
+    marginBottom: 6,
   },
   notice: {
     marginTop: 12,

@@ -1,0 +1,14 @@
+# Supabase CLI yapılandırması (yalnız bu projede gerekenler; diğer ayarlar CLI varsayılanı).
+# Kurulum adımları: docs/P4_KURULUM.md
+
+[auth]
+# Yeni kayıt kapalı (ADR-009): hesap yalnız panelden elle oluşturulur.
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+
+[functions.process-note]
+# Supabase ağ geçidi her istekte oturum belirtecini (JWT) doğrular; fonksiyon ayrıca
+# e-postayı izinli listeyle karşılaştırır.
+verify_jwt = true

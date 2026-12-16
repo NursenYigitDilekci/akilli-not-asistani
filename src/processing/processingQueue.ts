@@ -12,7 +12,7 @@ import {
   type FailureReason,
   type NoteInput,
 } from '../domain/noteInput';
-import type { NoteProcessor, ProcessorKind } from './processor';
+import { ProcessorAuthError, type NoteProcessor, type ProcessorKind } from './processor';
 import { validateProcessorOutput } from './validateOutput';
 
 /**
@@ -39,7 +39,12 @@ export type ProcessOutcome =
       attemptCount: number;
       nextAttemptAt: string;
     }
-  | { kind: 'failed'; inputId: string; reason: FailureReason };
+  | { kind: 'failed'; inputId: string; reason: FailureReason }
+  /** Oturum yok veya hesap izinsiz: giriş bekliyor, deneme sayılmadı. */
+  | { kind: 'blocked'; inputId: string; reason: BlockReason };
+
+/** `signed_out`: giriş yapılmamış/oturum düştü. `forbidden`: hesap izinli listede değil. */
+export type BlockReason = 'signed_out' | 'forbidden';
 
 export type QueueState = {
   processorKind: ProcessorKind;
@@ -47,6 +52,8 @@ export type QueueState = {
   processingId: string | null;
   /** İşlemci internet gerektiriyor ve bağlantı yok; girişler bekliyor. */
   offline: boolean;
+  /** İşlemci oturum istiyor ve kullanılamıyor; girişler bekliyor (D-09). */
+  blocked: BlockReason | null;
   /** En son tamamlanan işlemin sonucu (ekranda bilgi için). */
   lastOutcome: ProcessOutcome | null;
   /** Veri değiştikçe artar; ekranlar listeleri yeniden okur. */
@@ -71,6 +78,8 @@ export type ProcessingQueueDeps = {
   retryBaseMs?: number;
   /** Bağlantı var mı? Yalnız `processor.requiresNetwork` ise sorulur. */
   isOnline?: () => Promise<boolean>;
+  /** Oturum var mı? Yalnız `processor.requiresSignIn` ise sorulur. */
+  isSignedIn?: () => Promise<boolean>;
   timers?: Timers;
 };
 
@@ -103,6 +112,7 @@ function callWithTimeout<T>(task: Promise<T>, timeoutMs: number, timers: Timers)
 type Attempt =
   | { kind: 'applied'; created: number; inInbox: number }
   | { kind: 'discarded' }
+  | { kind: 'blocked'; reason: BlockReason }
   | { kind: 'error'; reason: FailureReason };
 
 async function attempt(deps: ProcessingQueueDeps, input: NoteInput): Promise<Attempt> {
@@ -124,6 +134,9 @@ async function attempt(deps: ProcessingQueueDeps, input: NoteInput): Promise<Att
       timers,
     );
   } catch (error) {
+    if (error instanceof ProcessorAuthError) {
+      return { kind: 'blocked', reason: error.reason };
+    }
     return { kind: 'error', reason: error instanceof TimeoutError ? 'timeout' : 'error' };
   }
 
@@ -168,6 +181,9 @@ export async function processInput(
   if (result.kind === 'discarded') {
     return { kind: 'discarded', inputId: input.id };
   }
+  if (result.kind === 'blocked') {
+    return { kind: 'blocked', inputId: input.id, reason: result.reason };
+  }
   const baseMs = deps.retryBaseMs ?? DEFAULT_RETRY_BASE_MS;
   const recorded = await recordFailure(deps.db, {
     inputId: input.id,
@@ -206,6 +222,7 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
     processorKind: deps.processor.kind,
     processingId: null,
     offline: false,
+    blocked: null,
     lastOutcome: null,
     version: 0,
   };
@@ -260,6 +277,30 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
     return online;
   }
 
+  /** false: bu turda devam edilmez (oturum yok). */
+  async function checkSignIn(): Promise<boolean> {
+    if (!deps.processor.requiresSignIn) {
+      return true;
+    }
+    let signedIn: boolean;
+    try {
+      signedIn = deps.isSignedIn === undefined ? false : await deps.isSignedIn();
+    } catch {
+      signedIn = false;
+    }
+    if (!signedIn) {
+      if (state.blocked !== 'signed_out') {
+        update({ blocked: 'signed_out' });
+      }
+      return false;
+    }
+    // İzin hatası da yeniden denenebilsin diye her oturumlu turda temizlenir.
+    if (state.blocked !== null) {
+      update({ blocked: null });
+    }
+    return true;
+  }
+
   // `current`, son `rerun` kontrolünün hemen ardından (araya await girmeden) aynı fonksiyonun
   // finally bloğunda temizlenir; böylece tam bitiş anında gelen bir `run()` kaybolmaz.
   async function loop() {
@@ -272,6 +313,10 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
           }
           if (!(await checkNetwork())) {
             // Bağlantı dönünce dışarıdan `run()` çağrılır; deneme hakkı harcanmaz.
+            break;
+          }
+          if (!(await checkSignIn())) {
+            // Giriş yapılınca dışarıdan `run()` çağrılır.
             break;
           }
           let input: NoteInput | null;
@@ -293,9 +338,13 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
             update({ processingId: null });
             return;
           }
+          if (outcome.kind === 'blocked') {
+            update({ processingId: null, blocked: outcome.reason });
+            break;
+          }
           update({ processingId: null, lastOutcome: outcome, version: state.version + 1 });
         }
-        if (!disposed && !state.offline) {
+        if (!disposed && !state.offline && state.blocked === null) {
           try {
             await scheduleNextRetry();
           } catch {

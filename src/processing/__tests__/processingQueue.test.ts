@@ -14,7 +14,7 @@ import { listNotesByCategory, listRecentNotes } from '../../data/noteRepository'
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
 import { createMockProcessor } from '../mockProcessor';
-import type { NoteProcessor, ProcessRequest } from '../processor';
+import { ProcessorAuthError, type NoteProcessor, type ProcessRequest } from '../processor';
 import {
   createProcessingQueue,
   type ProcessingQueueDeps,
@@ -90,7 +90,9 @@ async function addInput(db: AppDatabase, rawText: string, id = `in-${++inputSeq}
 }
 
 /** process çağrısını dışarıdan bitirilebilen işlemci (yarış ve zaman aşımı senaryoları için). */
-function controllableProcessor(options: { requiresNetwork?: boolean } = {}) {
+function controllableProcessor(
+  options: { requiresNetwork?: boolean; requiresSignIn?: boolean } = {},
+) {
   const calls: {
     request: ProcessRequest;
     resolve: (value: unknown) => void;
@@ -99,6 +101,7 @@ function controllableProcessor(options: { requiresNetwork?: boolean } = {}) {
   const processor: NoteProcessor = {
     kind: 'mock',
     requiresNetwork: options.requiresNetwork ?? false,
+    requiresSignIn: options.requiresSignIn ?? false,
     timeoutMs: 5000,
     process: (request) =>
       new Promise((resolve, reject) => {
@@ -112,6 +115,7 @@ function failingProcessor(): NoteProcessor & { calls: number } {
   const processor = {
     kind: 'mock' as const,
     requiresNetwork: false,
+    requiresSignIn: false,
     timeoutMs: 5000,
     calls: 0,
     process: () => {
@@ -413,6 +417,75 @@ describe('işleme kuyruğu', () => {
       expect(calls).toHaveLength(0);
       expect(queue.getState().offline).toBe(true);
     });
+  });
+
+  describe('giriş gerektiren işlemci (D-09, P4)', () => {
+    it('oturum yokken çağrılmaz, «giriş bekleniyor» olur; giriş sonrası işlenir', async () => {
+      const { processor, calls } = controllableProcessor({ requiresSignIn: true });
+      let signedIn = false;
+      const queue = createProcessingQueue(
+        makeDeps(db, processor, clock, { isSignedIn: async () => signedIn }),
+      );
+      const id = await addInput(db, 'Süt al');
+
+      await queue.run();
+      expect(calls).toHaveLength(0);
+      expect(queue.getState().blocked).toBe('signed_out');
+      expect(await attemptCount(db, id)).toEqual({ attempt_count: 0, status: 'pending' });
+      expect(clock.pendingDelays()).toEqual([]);
+
+      signedIn = true;
+      const done = queue.run();
+      await flush();
+      expect(queue.getState().blocked).toBeNull();
+      expect(calls).toHaveLength(1);
+      calls[0].resolve({ notes: [{ text: 'Süt al', categoryId: 'm' }] });
+      await done;
+      expect(await listPendingInputs(db)).toEqual([]);
+    });
+
+    it('isSignedIn verilmemişse veya hata verirse oturum yok sayılır', async () => {
+      const { processor, calls } = controllableProcessor({ requiresSignIn: true });
+      await addInput(db, 'Süt al');
+      const q1 = createProcessingQueue(makeDeps(db, processor, clock));
+      await q1.run();
+      const q2 = createProcessingQueue(
+        makeDeps(db, processor, clock, { isSignedIn: () => Promise.reject(new Error('x')) }),
+      );
+      await q2.run();
+      expect(calls).toHaveLength(0);
+      expect(q2.getState().blocked).toBe('signed_out');
+    });
+
+    it.each(['signed_out', 'forbidden'] as const)(
+      'sunucu %s derse deneme sayılmaz, giriş bekler, tekrar zamanlanmaz',
+      async (reason) => {
+        let calls = 0;
+        const processor: NoteProcessor = {
+          kind: 'remote',
+          requiresNetwork: false,
+          requiresSignIn: true,
+          timeoutMs: 5000,
+          process: () => {
+            calls += 1;
+            return Promise.reject(new ProcessorAuthError(reason));
+          },
+        };
+        const queue = createProcessingQueue(
+          makeDeps(db, processor, clock, { isSignedIn: async () => true }),
+        );
+        const a = await addInput(db, 'Süt al');
+        await addInput(db, 'Rapor yaz');
+        await queue.run();
+
+        expect(calls).toBe(1);
+        expect(queue.getState().blocked).toBe(reason);
+        expect(queue.getState().lastOutcome).toBeNull();
+        expect(await attemptCount(db, a)).toEqual({ attempt_count: 0, status: 'pending' });
+        expect(await listFailedInputs(db)).toEqual([]);
+        expect(clock.pendingDelays()).toEqual([]);
+      },
+    );
   });
 
   it('dispose sonrası yeni tur başlamaz, durum bildirilmez, zamanlayıcı iptal edilir', async () => {

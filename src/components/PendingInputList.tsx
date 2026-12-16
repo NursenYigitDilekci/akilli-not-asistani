@@ -9,6 +9,8 @@ type Props = {
   processingId: string | null;
   /** İşlemci internet gerektiriyor ve bağlantı yok. */
   offline: boolean;
+  /** Giriş yapılmadığı / hesap izinsiz olduğu için bekleniyor (D-09). */
+  blocked: 'signed_out' | 'forbidden' | null;
   /** İşlemci etiketi, ör. «simülasyon». */
   processorLabel: string;
   onDelete: (input: NoteInput) => void;
@@ -27,12 +29,13 @@ function formatTime(iso: string): string {
 /**
  * Bekleyen girişler. Düzenleme sunulmaz; yalnız silinebilir (PRD D-01, AC-23).
  * Durum: Bekliyor / İşleniyor (işlemci etiketiyle) / Tekrar denenecek (deneme n/3) /
- * Bağlantı bekleniyor. Otomatik denemeler tükenen giriş «İşlenemedi» kartına geçer (D-04).
+ * Bağlantı bekleniyor / Giriş bekleniyor. Otomatik denemeler tükenen giriş «İşlenemedi» kartına geçer (D-04).
  */
 export function PendingInputList({
   inputs,
   processingId,
   offline,
+  blocked,
   processorLabel,
   onDelete,
 }: Props) {
@@ -46,6 +49,12 @@ export function PendingInputList({
     }
     if (offline) {
       return 'Bağlantı bekleniyor';
+    }
+    if (blocked === 'signed_out') {
+      return 'Giriş bekleniyor';
+    }
+    if (blocked === 'forbidden') {
+      return 'Hesap izni bekleniyor';
     }
     if (input.attemptCount > 0) {
       return `Tekrar denenecek (deneme ${input.attemptCount}/${MAX_AUTO_ATTEMPTS})`;

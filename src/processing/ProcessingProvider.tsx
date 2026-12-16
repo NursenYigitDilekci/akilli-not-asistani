@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import * as Network from 'expo-network';
 import {
   createContext,
   useCallback,
@@ -11,27 +12,25 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { useAuth } from '../auth/AuthProvider';
 import { useDatabase } from '../data/DatabaseProvider';
 import { purgeProcessedInputs } from '../data/noteInputRepository';
 import { PROCESSED_RAW_TEXT_RETENTION_DAYS } from '../domain/noteInput';
 import { createMockProcessor } from './mockProcessor';
+import type { RemoteEngine } from './outcomeMessage';
 import { createProcessingQueue, type ProcessingQueue, type QueueState } from './processingQueue';
+import type { NoteProcessor } from './processor';
+import { createRemoteProcessor } from './remoteProcessor';
 
 type ProcessingContextValue = {
   state: QueueState;
+  /** Sunucunun son bildirdiği motor (yalnız uzak işlemcide). */
+  engine: RemoteEngine | null;
   /** Bekleyen girişlerin işlenmesini tetikler (kayıttan sonra, ekran odaklanınca). */
   run: () => void;
 };
 
 const ProcessingContext = createContext<ProcessingContextValue | null>(null);
-
-const INITIAL_STATE: QueueState = {
-  processorKind: 'mock',
-  processingId: null,
-  offline: false,
-  lastOutcome: null,
-  version: 0,
-};
 
 export function useProcessing(): ProcessingContextValue {
   const value = useContext(ProcessingContext);
@@ -41,25 +40,59 @@ export function useProcessing(): ProcessingContextValue {
   return value;
 }
 
+/** Bağlantı ve internete erişim; belirsizse bağlı kabul edilir (istek hatası denemeye düşer). */
+async function isOnline(): Promise<boolean> {
+  const state = await Network.getNetworkStateAsync();
+  return state.isConnected !== false && state.isInternetReachable !== false;
+}
+
 /**
  * Uygulama açıkken bekleyen girişleri işler (ADR-004: yalnız uygulama çalışırken).
- * İşlemci şimdilik deterministik mock'tur (ADR-014); gerçek AI için güvenli backend adaptörü
- * ADR-016'daki koşullar sağlanınca bağlanır.
- * Açılışta önce süresi dolan işlenmiş ham metinler silinir (D-07), sonra kuyruk çalışır;
- * uygulama ön plana dönünce de tetiklenir.
+ * Backend yapılandırılmışsa güvenli sunucu (ADR-016), değilse yerel deterministik mock (ADR-014).
+ * Açılışta önce süresi dolan işlenmiş ham metinler silinir (D-07), sonra kuyruk çalışır; uygulama
+ * ön plana dönünce, bağlantı gelince ve giriş yapılınca da tetiklenir.
  */
 export function ProcessingProvider({ children }: { children: ReactNode }) {
   const db = useDatabase();
-  const [state, setState] = useState<QueueState>(INITIAL_STATE);
+  const auth = useAuth();
+  const { config, client: authClient, ready: authReady } = auth;
+  const signedIn = auth.session !== null;
+  const [engine, setEngine] = useState<RemoteEngine | null>(null);
   const queueRef = useRef<ProcessingQueue | null>(null);
 
+  const processor = useMemo<NoteProcessor>(() => {
+    if (config === null || authClient === null) {
+      return createMockProcessor();
+    }
+    return createRemoteProcessor({
+      processUrl: config.processUrl,
+      anonKey: config.anonKey,
+      getAccessToken: (options) => authClient.getAccessToken(options),
+      onEngine: setEngine,
+    });
+  }, [config, authClient]);
+
+  const [state, setState] = useState<QueueState>(() => ({
+    processorKind: processor.kind,
+    processingId: null,
+    offline: false,
+    blocked: null,
+    lastOutcome: null,
+    version: 0,
+  }));
+
   useEffect(() => {
+    if (!authReady) {
+      return;
+    }
     const queue = createProcessingQueue({
       db,
-      processor: createMockProcessor(),
+      processor,
       now: () => new Date().toISOString(),
       newId: randomUUID,
       onChange: setState,
+      isOnline,
+      isSignedIn: async () => authClient !== null && authClient.getSession() !== null,
     });
     queueRef.current = queue;
 
@@ -76,24 +109,37 @@ export function ProcessingProvider({ children }: { children: ReactNode }) {
       await queue.run();
     })();
 
-    const subscription = AppState.addEventListener('change', (next) => {
+    const appState = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
         void queue.run();
       }
     });
+    const network = processor.requiresNetwork
+      ? Network.addNetworkStateListener((event) => {
+          if (event.isConnected !== false && event.isInternetReachable !== false) {
+            void queue.run();
+          }
+        })
+      : null;
 
     return () => {
-      subscription.remove();
+      appState.remove();
+      network?.remove();
       queue.dispose();
       queueRef.current = null;
     };
-  }, [db]);
+  }, [db, processor, authClient, authReady]);
+
+  // Giriş/çıkışta bekleyen girişler yeniden değerlendirilir.
+  useEffect(() => {
+    void queueRef.current?.run();
+  }, [signedIn]);
 
   const run = useCallback(() => {
     void queueRef.current?.run();
   }, []);
 
-  const value = useMemo(() => ({ state, run }), [state, run]);
+  const value = useMemo(() => ({ state, engine, run }), [state, engine, run]);
 
   return <ProcessingContext.Provider value={value}>{children}</ProcessingContext.Provider>;
 }

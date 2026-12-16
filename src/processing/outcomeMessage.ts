@@ -1,29 +1,46 @@
 import { failureReasonMessage, MAX_AUTO_ATTEMPTS } from '../domain/noteInput';
-import type { ProcessOutcome } from './processingQueue';
+import type { BlockReason, ProcessOutcome } from './processingQueue';
 import type { ProcessorKind } from './processor';
 
 export type OutcomeMessage = { kind: 'info' | 'error'; text: string };
 
-/** Ekranda işlemcinin türü; mock gerçek AI gibi sunulmaz. */
-export function processorLabel(kind: ProcessorKind): string {
-  switch (kind) {
-    case 'mock':
-      return 'simülasyon';
-    case 'remote':
-      return 'AI';
+/** Sunucunun bildirdiği işleme motoru: gerçek AI (`claude`) veya sunucudaki test simülasyonu (`mock`). */
+export type RemoteEngine = 'claude' | 'mock';
+
+/**
+ * Ekranda işlemcinin etiketi; mock hiçbir zaman gerçek AI gibi sunulmaz. Uzak işlemcide motor
+ * henüz bilinmiyorsa (ilk yanıt gelmeden) yalnız «sunucu» denir.
+ */
+export function processorLabel(kind: ProcessorKind, engine: RemoteEngine | null = null): string {
+  if (kind === 'mock') {
+    return 'simülasyon';
   }
+  switch (engine) {
+    case 'claude':
+      return 'AI';
+    case 'mock':
+      return 'sunucu simülasyonu';
+    case null:
+      return 'sunucu';
+  }
+}
+
+/** Girişlerin neden beklediğini anlatan kısa metin. */
+export function blockedMessage(reason: BlockReason): string {
+  return reason === 'signed_out'
+    ? 'Gerçek AI işleme için giriş yapın; notlarınız bu arada cihazda bekliyor.'
+    : 'Bu hesabın sunucuyu kullanma izni yok; girişler cihazda bekliyor.';
 }
 
 /** Son işlem sonucunun kullanıcıya gösterilecek kısa açıklaması. Atılan sonuç için mesaj yok. */
 export function outcomeMessage(
   outcome: ProcessOutcome | null,
-  kind: ProcessorKind,
+  label: string,
   maxAttempts: number = MAX_AUTO_ATTEMPTS,
 ): OutcomeMessage | null {
   if (outcome === null) {
     return null;
   }
-  const label = processorLabel(kind);
   switch (outcome.kind) {
     case 'applied': {
       const inbox = outcome.inInbox > 0 ? ` (${outcome.inInbox} tanesi Gelen Kutusu'nda)` : '';
@@ -42,6 +59,8 @@ export function outcomeMessage(
         kind: 'error',
         text: `Son işlem (${label}): ${failureReasonMessage(outcome.reason)} Giriş «İşlenemedi» olarak bekliyor; tekrar deneyebilir veya not olarak kaydedebilirsiniz.`,
       };
+    case 'blocked':
+      return { kind: 'error', text: blockedMessage(outcome.reason) };
     case 'discarded':
       return null;
   }
