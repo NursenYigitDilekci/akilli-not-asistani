@@ -1,46 +1,53 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
 
-/**
- * Yerel veritabanından liste okur; değişiklikten sonra `reload` ile yenilenir.
- * `load` modül düzeyinde sabit bir fonksiyon olmalıdır (her render'da yeniden oluşturulmamalı).
- */
-export function useLocalQuery<T>(load: (db: SqlExecutor) => Promise<T[]>) {
-  const db = useDatabase();
-  const [data, setData] = useState<T[]>([]);
-  const [loadFailed, setLoadFailed] = useState(false);
+export type QueryStatus = 'loading' | 'ready' | 'error';
 
-  // İlk yükleme: ekran kapanırsa geç gelen sonuç yok sayılır.
-  useEffect(() => {
-    let cancelled = false;
-    load(db).then(
-      (rows) => {
-        if (!cancelled) {
-          setData(rows);
-          setLoadFailed(false);
-        }
-      },
-      () => {
-        if (!cancelled) {
-          setLoadFailed(true);
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [db, load]);
+/**
+ * Yerel veritabanından veri okur. Ekran her odaklandığında yeniden yükler
+ * (detay ekranından dönünce listeler güncel olur); değişiklikten sonra `reload` çağrılır.
+ *
+ * `load` sabit olmalıdır: modül düzeyinde bir fonksiyon ya da `useCallback` ile sarılmış.
+ */
+export function useLocalQuery<T>(load: (db: SqlExecutor) => Promise<T>, initial: T) {
+  const db = useDatabase();
+  const [data, setData] = useState<T>(initial);
+  const [status, setStatus] = useState<QueryStatus>('loading');
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      load(db).then(
+        (value) => {
+          if (!cancelled) {
+            setData(value);
+            setStatus('ready');
+          }
+        },
+        () => {
+          if (!cancelled) {
+            setStatus('error');
+          }
+        },
+      );
+      // Ekran odaktan çıkarsa geç gelen sonuç yok sayılır.
+      return () => {
+        cancelled = true;
+      };
+    }, [db, load]),
+  );
 
   const reload = useCallback(async () => {
     try {
       setData(await load(db));
-      setLoadFailed(false);
+      setStatus('ready');
     } catch {
-      setLoadFailed(true);
+      setStatus('error');
     }
   }, [db, load]);
 
-  return { data, loadFailed, reload };
+  return { data, status, reload };
 }

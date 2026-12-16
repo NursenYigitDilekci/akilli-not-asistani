@@ -14,8 +14,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryManager } from '../components/CategoryManager';
+import { NoteList } from '../components/NoteList';
 import { PendingInputList } from '../components/PendingInputList';
-import { EmptyState, Section } from '../components/Section';
+import { Section } from '../components/Section';
 import { listCategories } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import {
@@ -23,6 +24,9 @@ import {
   deletePendingInput,
   listPendingInputs,
 } from '../data/noteInputRepository';
+import { listRecentNotes } from '../data/noteRepository';
+import type { Category } from '../domain/category';
+import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 
@@ -34,16 +38,15 @@ type Feedback = { kind: 'success' | 'error'; message: string };
  */
 export function HomeScreen() {
   const db = useDatabase();
-  const {
-    data: inputs,
-    loadFailed: inputsLoadFailed,
-    reload: reloadInputs,
-  } = useLocalQuery(listPendingInputs);
-  const {
-    data: categories,
-    loadFailed: categoriesLoadFailed,
-    reload: reloadCategories,
-  } = useLocalQuery(listCategories);
+  const pending = useLocalQuery<NoteInput[]>(listPendingInputs, []);
+  const categories = useLocalQuery<Category[]>(listCategories, []);
+  const recentNotes = useLocalQuery<Note[]>(listRecentNotes, []);
+  const reloadInputs = pending.reload;
+
+  // Kategori silinince notlar Gelen Kutusu'na geçer; son notlardaki kategori adı da yenilenmeli.
+  async function handleCategoriesChanged() {
+    await Promise.all([categories.reload(), recentNotes.reload()]);
+  }
 
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
@@ -163,23 +166,31 @@ export function HomeScreen() {
           )}
 
           <Section title="Bekleyen girişler">
-            {inputsLoadFailed ? (
+            {pending.status === 'error' ? (
               <Text style={styles.feedbackError}>Bekleyen girişler yüklenemedi.</Text>
             ) : (
-              <PendingInputList inputs={inputs} onDelete={handleDelete} />
+              <PendingInputList inputs={pending.data} onDelete={handleDelete} />
             )}
           </Section>
 
           <Section title="Kategoriler">
-            {categoriesLoadFailed ? (
+            {categories.status === 'error' ? (
               <Text style={styles.feedbackError}>Kategoriler yüklenemedi.</Text>
             ) : (
-              <CategoryManager categories={categories} onChanged={reloadCategories} />
+              <CategoryManager categories={categories.data} onChanged={handleCategoriesChanged} />
             )}
           </Section>
 
           <Section title="Son notlar">
-            <EmptyState message="Henüz not yok." />
+            {recentNotes.status === 'error' ? (
+              <Text style={styles.feedbackError}>Notlar yüklenemedi.</Text>
+            ) : (
+              <NoteList
+                notes={recentNotes.data}
+                showCategory
+                emptyMessage="Henüz not yok. Notlar, girişler kategorilere ayrıldığında (P2) burada görünecek."
+              />
+            )}
           </Section>
         </ScrollView>
       </KeyboardAvoidingView>

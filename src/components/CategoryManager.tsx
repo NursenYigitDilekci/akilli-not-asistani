@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -148,10 +149,17 @@ export function CategoryManager({ categories, onChanged }: Props) {
           </View>
         ) : (
           <View key={category.id} style={[styles.row, styles.rowInline]}>
-            <Text style={styles.name} numberOfLines={1}>
-              {category.name}
-              <Text style={styles.count}> · {category.noteCount}</Text>
-            </Text>
+            <Pressable
+              style={styles.nameButton}
+              onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
+              accessibilityRole="button"
+              accessibilityHint="Kategorinin notlarını açar"
+            >
+              <Text style={styles.name} numberOfLines={1}>
+                {category.name}
+                <Text style={styles.count}> · {category.noteCount}</Text>
+              </Text>
+            </Pressable>
             {!category.isInbox && (
               <View style={styles.actions}>
                 <Pressable
@@ -210,8 +218,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  name: {
+  nameButton: {
     flex: 1,
+  },
+  name: {
     fontSize: 16,
     color: '#111827',
   },

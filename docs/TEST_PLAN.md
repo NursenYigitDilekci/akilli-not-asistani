@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 16.12.2026 | Versiyon: 1.6 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
+Tarih: 16.12.2026 | Versiyon: 1.7 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -47,10 +47,26 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 16.12.2026 | P1b otomatik (`npm test`, toplam 23 test) | PASS | Bekleyen giriş repository'si: ham metinle kayıt, boş/boşluk reddi (T14), aynı kimlikle mükerrer kayıt yok (T15 veri katmanı), en yeni önce, silme (T25 silme kısmı), dosya veritabanında kapat/aç sonrası giriş ve silme kararı korunur (T20 veri katmanı). Çift dokunma kilidi ve hata halinde metnin korunması (T16) UI'dadır; cihazda doğrulanacak. |
 | 16.12.2026 | P1b cihaz | PASS – fiziksel iPhone, Expo Go | Kaydet → bekleyen giriş, alan temizlenir; hızlı çoklu dokunmada tek giriş (T15); boşlukta Kaydet pasif (T14); en yeni üstte; Sil'de vazgeç/onay; düzenleme sunulmuyor (T25 UI); kapat/aç sonrası korunur (T20 kısmi). Kayıt hatası yolu (T16 hata) cihazda oluşturulamadı; kod düzeyinde. (kullanıcı bildirimi) |
 | 16.12.2026 | P1c otomatik (`npm test`, toplam 39 test) | PASS | Kategori: oluşturma ve kırpma, boş/boşluk, «market»/« Market »/«MARKET», «İş»/«iş», «Gelen Kutusu» adı reddi (T12); yeniden adlandırma, notlar korunur (T10); yalnız harf büyüklüğü değişikliği serbest; Gelen Kutusu adlandırma/silme reddi (T13); silmede notlar Gelen Kutusu'na, diğer kategoriler etkilenmez, silinen ad yeniden kullanılabilir (T11 veri katmanı). İptal ve onay ekranı (T11 UI) cihazda doğrulanacak. |
+| 16.12.2026 | P1c cihaz | PASS – fiziksel iPhone, Expo Go | Gelen Kutusu korumalı (T13 UI); ekleme, mükerrer/boş ad hataları, «İş»/«iş» (T12); yeniden adlandırma ve vazgeç (T10); silmede onay, vazgeç/sil (T11, notsuz kategori); kapat/aç sonrası korunur. (kullanıcı bildirimi) |
+| 16.12.2026 | P1d otomatik (`npm test`, toplam 51 test) | PASS | Not: kategori adıyla okuma; son 10 not, en yeni önce (D-11); kategoriye göre liste; metin düzenleme ve boş metin reddi (T07); silinmiş notun düzenlemeyle geri gelmemesi (T08/AC-21 veri katmanı); taşıma, Gelen Kutusu'na taşıma, silinmiş kategoriye taşıma reddi (T09); silme (T08); dosya veritabanında düzenle/taşı/sil sonrası kapat/aç kalıcılığı (T07, T09, T20). Bundle: expo-router dört rotayı `src/app`'ten buldu. |
 
 P1'de kullanıcı not oluşturamadığı için (D-01) not düzenleme/silme/taşıma testleri P1'de otomatik çalışır; cihazdaki tekrarı P2'dedir.
 
-## Test katmanları
+## P1 cihaz kontrol listesi (birleşik, P1d + P1e)
+Fiziksel iPhone, Expo Go. Router geçişinden sonra ilk açılışta `npx expo start --clear` kullanılır. P1'de not oluşturulamadığı için (D-01) not ekranı ve notlu kategori detayı cihazda P2'de denenir; bu davranışlar P1'de otomatik testlerle doğrulanmıştır.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| 1 | Uygulamayı aç | Ana ekran: giriş alanı, Bekleyen girişler, Kategoriler, Son notlar. P1a–P1c verileri (bekleyen girişler, kategoriler) router geçişinden sonra da duruyor. |
+| 2 | Bir giriş kaydet | Bekleyen girişlerde görünür (P1b davranışı bozulmadı). |
+| 3 | «Son notlar» bölümü | «Henüz not yok…» açıklaması; sahte not yok. |
+| 4 | Bir kategorinin adına dokun | Kategori ekranı açılır; başlık kategori adı; «Bu kategoride not yok.» |
+| 5 | Geri dön (sol üst «Geri» ve kenardan kaydırma) | Ana ekrana döner; liste ve yazılmış metin yerinde. |
+| 6 | «Gelen Kutusu» adına dokun | Gelen Kutusu ekranı açılır; «Bu kategoride not yok.» |
+| 7 | Kategori ekranındayken geri dön, kategoriyi yeniden adlandır, tekrar aç | Başlıkta yeni ad görünür. |
+| 8 | «Düzenle» ve «Sil» bağlantıları | Kategori adına dokunmaktan bağımsız çalışır (P1c davranışı bozulmadı). |
+| 9 | Uygulamayı tamamen kapat/aç | Tüm veriler korunur (T20). |
+
 - Unit: boş girdi, kategori adı kuralları, processor sözleşmesi, geçerli kategori kimliği, durum ve idempotency.
 - Integration: yerel depo, işlemler ve yeniden açılış, kategori silme, mock/HTTP adaptörü, hatalı çıktı.
 - Manuel cihaz/E2E: gerçek iPhone üzerinde ana akış, offline, uygulamadan çıkma/geri dönme, hata ve tekrar deneme. Aynı manuel senaryolar Android cihaz/emülatörde de zorunlu.

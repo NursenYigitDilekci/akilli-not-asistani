@@ -1,0 +1,100 @@
+import { RECENT_NOTES_LIMIT, type Note, type NoteResult } from '../domain/note';
+import { isBlankNoteText } from '../domain/noteInput';
+import type { AppDatabase, SqlExecutor } from './database';
+
+type NoteRow = {
+  id: string;
+  text: string;
+  category_id: string;
+  category_name: string;
+  created_at: string;
+  updated_at: string;
+};
+
+const SELECT_NOTE = `
+  SELECT n.id, n.text, n.category_id, c.name AS category_name, n.created_at, n.updated_at
+  FROM notes n
+  JOIN categories c ON c.id = n.category_id`;
+
+function toNote(row: NoteRow): Note {
+  return {
+    id: row.id,
+    text: row.text,
+    categoryId: row.category_id,
+    categoryName: row.category_name,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/** Son güncellenen notlar, en yenisi önce (D-11: son 10). */
+export async function listRecentNotes(
+  db: SqlExecutor,
+  limit: number = RECENT_NOTES_LIMIT,
+): Promise<Note[]> {
+  const rows = await db.getAll<NoteRow>(
+    `${SELECT_NOTE} ORDER BY n.updated_at DESC, n.id DESC LIMIT ?`,
+    [limit],
+  );
+  return rows.map(toNote);
+}
+
+/** Bir kategorideki tüm notlar, en yenisi önce. */
+export async function listNotesByCategory(db: SqlExecutor, categoryId: string): Promise<Note[]> {
+  const rows = await db.getAll<NoteRow>(
+    `${SELECT_NOTE} WHERE n.category_id = ? ORDER BY n.updated_at DESC, n.id DESC`,
+    [categoryId],
+  );
+  return rows.map(toNote);
+}
+
+export async function getNote(db: SqlExecutor, id: string): Promise<Note | null> {
+  const row = await db.getFirst<NoteRow>(`${SELECT_NOTE} WHERE n.id = ?`, [id]);
+  return row === null ? null : toNote(row);
+}
+
+/** Not metnini günceller (AC-07). Boş metin reddedilir. */
+export async function updateNoteText(
+  db: SqlExecutor,
+  id: string,
+  text: string,
+  updatedAt: string,
+): Promise<NoteResult> {
+  if (isBlankNoteText(text)) {
+    return { ok: false, error: 'empty' };
+  }
+  const result = await db.run('UPDATE notes SET text = ?, updated_at = ? WHERE id = ?', [
+    text.trim(),
+    updatedAt,
+    id,
+  ]);
+  return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+}
+
+/** Notu başka kategoriye taşır (AC-09). Hedef kategori var olmalıdır. */
+export async function moveNote(
+  db: AppDatabase,
+  id: string,
+  categoryId: string,
+  updatedAt: string,
+): Promise<NoteResult> {
+  return db.transaction(async (tx) => {
+    const category = await tx.getFirst<{ id: string }>('SELECT id FROM categories WHERE id = ?', [
+      categoryId,
+    ]);
+    if (category === null) {
+      return { ok: false, error: 'category_not_found' } as const;
+    }
+    const result = await tx.run(
+      'UPDATE notes SET category_id = ?, updated_at = ? WHERE id = ?',
+      [categoryId, updatedAt, id],
+    );
+    return result.changes > 0 ? ({ ok: true } as const) : ({ ok: false, error: 'not_found' } as const);
+  });
+}
+
+/** Notu kalıcı siler (AC-08). Zaten yoksa not_found döner. */
+export async function deleteNote(db: SqlExecutor, id: string): Promise<NoteResult> {
+  const result = await db.run('DELETE FROM notes WHERE id = ?', [id]);
+  return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+}

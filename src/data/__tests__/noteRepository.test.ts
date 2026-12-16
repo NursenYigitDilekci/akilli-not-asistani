@@ -1,0 +1,163 @@
+/// <reference types="node" />
+/**
+ * @jest-environment node
+ */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { createCategory, deleteCategory, getCategory } from '../categoryRepository';
+import type { AppDatabase } from '../database';
+import {
+  deleteNote,
+  getNote,
+  listNotesByCategory,
+  listRecentNotes,
+  moveNote,
+  updateNoteText,
+} from '../noteRepository';
+import { INBOX_CATEGORY_ID, migrate } from '../schema';
+import { openNodeDatabase } from '../testing/nodeDatabase';
+
+// Sentetik örnek veriler; gerçek kullanıcı notu değildir.
+const T0 = '2026-12-16T10:00:00.000Z';
+const T9 = '2026-12-16T11:00:00.000Z';
+
+/** P1'de not oluşturan uygulama akışı yok (D-01); testler notu doğrudan ekler. */
+async function addNote(db: AppDatabase, id: string, text: string, categoryId: string, at = T0) {
+  await db.run(
+    'INSERT INTO notes (id, text, category_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+    [id, text, categoryId, at, at],
+  );
+}
+
+async function seed(db: AppDatabase) {
+  await migrate(db, () => T0);
+  await createCategory(db, { id: 'm', name: 'Market', createdAt: T0 });
+  await createCategory(db, { id: 'e', name: 'Ev', createdAt: T0 });
+  await addNote(db, 'n1', 'Süt al', 'm');
+  await addNote(db, 'n2', 'Çamaşırları kurut', 'e');
+}
+
+describe('noteRepository', () => {
+  let db: AppDatabase;
+
+  beforeEach(async () => {
+    db = openNodeDatabase();
+    await seed(db);
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  it('notu kategori adıyla birlikte okur', async () => {
+    expect(await getNote(db, 'n1')).toEqual({
+      id: 'n1',
+      text: 'Süt al',
+      categoryId: 'm',
+      categoryName: 'Market',
+      createdAt: T0,
+      updatedAt: T0,
+    });
+    expect(await getNote(db, 'yok')).toBeNull();
+  });
+
+  it('son notları en yeni önce ve en fazla 10 tane listeler (D-11)', async () => {
+    for (let i = 0; i < 12; i++) {
+      await addNote(db, `r${i}`, `Not ${i}`, 'm', `2026-12-16T12:${String(i).padStart(2, '0')}:00.000Z`);
+    }
+    const recent = await listRecentNotes(db);
+    expect(recent).toHaveLength(10);
+    expect(recent[0].id).toBe('r11');
+    expect(recent[9].id).toBe('r2');
+  });
+
+  it('kategoriye göre listeler', async () => {
+    expect((await listNotesByCategory(db, 'm')).map((n) => n.id)).toEqual(['n1']);
+    expect(await listNotesByCategory(db, INBOX_CATEGORY_ID)).toEqual([]);
+  });
+
+  describe('updateNoteText (AC-07)', () => {
+    it('metni kırparak günceller ve updated_at değişir', async () => {
+      expect(await updateNoteText(db, 'n1', '  Süt ve ekmek al ', T9)).toEqual({ ok: true });
+      expect(await getNote(db, 'n1')).toMatchObject({ text: 'Süt ve ekmek al', updatedAt: T9 });
+    });
+
+    it('boş metni reddeder, mevcut metin korunur', async () => {
+      expect(await updateNoteText(db, 'n1', '   ', T9)).toEqual({ ok: false, error: 'empty' });
+      expect((await getNote(db, 'n1'))?.text).toBe('Süt al');
+    });
+
+    it('silinmiş notu yeniden oluşturmaz (AC-21)', async () => {
+      await deleteNote(db, 'n1');
+      expect(await updateNoteText(db, 'n1', 'Geri gel', T9)).toEqual({ ok: false, error: 'not_found' });
+      expect(await getNote(db, 'n1')).toBeNull();
+    });
+  });
+
+  describe('moveNote (AC-09)', () => {
+    it('notu yalnız hedef kategoride gösterir', async () => {
+      expect(await moveNote(db, 'n1', 'e', T9)).toEqual({ ok: true });
+      expect((await listNotesByCategory(db, 'm')).map((n) => n.id)).toEqual([]);
+      expect((await listNotesByCategory(db, 'e')).map((n) => n.id).sort()).toEqual(['n1', 'n2']);
+      expect((await getCategory(db, 'e'))?.noteCount).toBe(2);
+    });
+
+    it("Gelen Kutusu'na taşınabilir", async () => {
+      expect(await moveNote(db, 'n1', INBOX_CATEGORY_ID, T9)).toEqual({ ok: true });
+      expect((await getNote(db, 'n1'))?.categoryName).toBe('Gelen Kutusu');
+    });
+
+    it('silinmiş kategoriye taşımaz; not yerinde kalır', async () => {
+      await deleteCategory(db, 'e');
+      expect(await moveNote(db, 'n1', 'e', T9)).toEqual({ ok: false, error: 'category_not_found' });
+      expect((await getNote(db, 'n1'))?.categoryId).toBe('m');
+    });
+
+    it('olmayan not için not_found döner', async () => {
+      expect(await moveNote(db, 'yok', 'e', T9)).toEqual({ ok: false, error: 'not_found' });
+    });
+  });
+
+  describe('deleteNote (AC-08)', () => {
+    it('notu siler; ikinci silme not_found döner', async () => {
+      expect(await deleteNote(db, 'n1')).toEqual({ ok: true });
+      expect(await deleteNote(db, 'n1')).toEqual({ ok: false, error: 'not_found' });
+      expect((await listRecentNotes(db)).map((n) => n.id)).toEqual(['n2']);
+    });
+  });
+});
+
+describe('noteRepository — yeniden açılış (AC-07, AC-08, AC-09, AC-20)', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'akilli-not-test-'));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('düzenleme, taşıma ve silme kapatıp açınca korunur', async () => {
+    const path = join(dir, 'test.db');
+    const first = openNodeDatabase(path);
+    await seed(first);
+    await addNote(first, 'n3', 'Silinecek', 'm');
+    await updateNoteText(first, 'n1', 'Süt ve ekmek al', T9);
+    await moveNote(first, 'n2', 'm', T9);
+    await deleteNote(first, 'n3');
+    await first.close();
+
+    const second = openNodeDatabase(path);
+    await migrate(second, () => T0);
+    const notes = await listNotesByCategory(second, 'm');
+    expect(notes.map((n) => [n.id, n.text]).sort()).toEqual([
+      ['n1', 'Süt ve ekmek al'],
+      ['n2', 'Çamaşırları kurut'],
+    ]);
+    expect(await getNote(second, 'n3')).toBeNull();
+    await second.close();
+  });
+});

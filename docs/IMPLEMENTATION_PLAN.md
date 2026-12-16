@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.6 | Tarih: 16.12.2026
-Durum: Onaylı – P0 tamamlandı; P1 devam ediyor.
+Versiyon: 1.7 | Tarih: 16.12.2026
+Durum: Onaylı – P0 tamamlandı; P1 kodu tamam, birleşik cihaz testi bekliyor.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -8,7 +8,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | Paket | Çıktı | Durum |
 |---|---|---|
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
-| P1 | Kalıcı yerel not/kategori yönetimi | Devam ediyor (P1c) |
+| P1 | Kalıcı yerel not/kategori yönetimi | Kod tamam – birleşik cihaz testi bekliyor (TEST_PLAN «P1 cihaz kontrol listesi») |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Bekliyor |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Bekliyor |
@@ -39,9 +39,9 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 |---|---|---|
 | P1a | Veritabanı arayüzü, şema/migration, Gelen Kutusu tohumu, kategori adı kuralı, Jest altyapısı | Tamamlandı (otomatik testler + iPhone'da açılış) |
 | P1b | Kaydet → bekleyen giriş; bekleyen listesi ve silme | Tamamlandı (otomatik testler + iPhone) |
-| P1c | Kategori oluştur/yeniden adlandır/sil, Gelen Kutusu koruması | Kod tamam, otomatik testler geçti; cihaz testi bekliyor |
-| P1d | expo-router; son 10 not, kategori detayı, not düzenle/sil/taşı | Bekliyor |
-| P1e | Doküman ve cihaz testi | Bekliyor |
+| P1c | Kategori oluştur/yeniden adlandır/sil, Gelen Kutusu koruması | Tamamlandı (otomatik testler + iPhone) |
+| P1d | expo-router; son 10 not, kategori detayı, not düzenle/sil/taşı | Kod tamam, otomatik testler geçti; cihaz testi bekliyor |
+| P1e | Doküman ve cihaz testi | Dokümanlar güncellendi; birleşik cihaz testi bekliyor |
 
 ## P2 — Mock note processing
 - Basit tipli sözleşmeyi oluştur: ham metin + kategori listesi → not metni ve geçerli kategori kimliği veya belirsiz. Bölme kuralı PRD D-05.

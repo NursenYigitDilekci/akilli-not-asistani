@@ -31,6 +31,19 @@ export async function listCategories(db: SqlExecutor): Promise<Category[]> {
   return rows.map(toCategory);
 }
 
+/** Tek kategori (not sayısıyla); yoksa null. */
+export async function getCategory(db: SqlExecutor, id: string): Promise<Category | null> {
+  const row = await db.getFirst<CategoryRow>(
+    `SELECT c.id, c.name, c.is_inbox, COUNT(n.id) AS note_count
+     FROM categories c
+     LEFT JOIN notes n ON n.category_id = c.id
+     WHERE c.id = ?
+     GROUP BY c.id`,
+    [id],
+  );
+  return row === null ? null : toCategory(row);
+}
+
 async function findIsInbox(tx: SqlExecutor, id: string): Promise<boolean | null> {
   const row = await tx.getFirst<{ is_inbox: number }>(
     'SELECT is_inbox FROM categories WHERE id = ?',
