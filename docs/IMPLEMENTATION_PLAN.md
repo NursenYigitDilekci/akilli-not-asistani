@@ -1,0 +1,76 @@
+# Implementation Plan — Akıllı Not Asistanı
+Versiyon: 1.1 | Tarih: 16.12.2026
+Durum: Onaylı – P0 geliştirildi (cihaz testi bekliyor); sıradaki P1.
+
+## Amaç
+Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
+
+| Paket | Çıktı | Durum |
+|---|---|---|
+| P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – cihaz testi bekliyor (T01) |
+| P1 | Kalıcı yerel not/kategori yönetimi | Sıradaki |
+| P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Bekliyor |
+| P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
+| P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Bekliyor |
+| P5 | İlk MVP iPhone + Android doğrulaması | Bekliyor |
+
+## P0 — Çalışan iskelet
+- Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
+- Uygun Expo TypeScript şablonunu seç; dokümanları koru. Proje kökü boş değilse geçici yeni klasörde scaffold et ve güvenle birleştir veya mevcut projeyi kullan.
+- Not giriş alanı, kaydet düğmesi ve kategori/son not alanlarının sade başlangıcı. Bu aşamada kalıcı davranış yoksa açıkça belirt; gösterim verisini gerçek kayıt gibi sunma.
+- Çalıştırma komutları ve geliştirici önizlemesi için kısa README oluştur. Başlangıç için Expo Go değerlendirilir; gerçek cihaz testinin koşulları açıklanır.
+- DoD: uygulama başlatılabilir; lint/typecheck varsa çalışır; ana ekran açılır. Fiziksel iPhone testi kullanıcı tarafından yapılmadıysa «cihaz testi bekliyor» olarak işaretlenir.
+- Öğrenme: proje, bağımlılık, Expo geliştirme sunucusu, TypeScript.
+- Sonuç (16.12.2026): Expo SDK 58 `blank-typescript` şablonu, router yok (ADR-012). Ek bağımlılık: `react-native-safe-area-context`, ESLint (`eslint-config-expo`). Ana ekran: giriş alanı, Kaydet (kalıcı değil; bilgi gösterir, metni silmez), boş «Kategoriler»/«Son notlar». Doğrulama: `npm run typecheck` ve `npm run lint` hatasız, `expo-doctor` 20/20, iOS ve Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone testi bekliyor. Test framework'ü P1'e bırakıldı.
+
+## P1 — Yerel not ve kategori yönetimi
+Önce sadece minimal Domain Model önerisini ve saklama seçimini açıklayıp kesinleştir (ADR-008). Kullanıcının isteğiyle ayrıntılı model daha önce hazırlanmamıştır.
+- Yerel veri depo adaptörü, şema/migrasyon başlangıcı, güvenilir kayıt.
+- Kullanıcı metin girer, cihazda kaydeder; bu aşamada AI yok. Girişler Gelen Kutusu'ndan ayrı bir «bekleyen» listesinde görünür (FR-04); yalnız silinebilir (PRD D-01).
+- Not listele/düzenle/sil/taşı; kategori oluştur/yeniden adlandır/sil, sistem Gelen Kutusu koruması. Kategori adı kuralı PRD D-06.
+- Ana ekran: giriş alanı, kategoriler, son 10 not, bekleyen girişler (D-11).
+- Geçersiz giriş ve kullanıcı bildirimleri.
+- DoD: sentetik notlar ve kategoriler tekrar açılışta kalır; CRUD, boş/mükerrer ad (büyük/küçük harf, Türkçe İ/ı dahil), kategori silme ve taşıma testleri geçer. UI yerel kayıt olmadan başarılı gibi davranmaz.
+- Öğrenme: Domain Model, CRUD, yerel veri tabanı, veri kalıcılığı.
+
+## P2 — Mock note processing
+- Basit tipli sözleşmeyi oluştur: ham metin + kategori listesi → not metni ve geçerli kategori kimliği veya belirsiz. Bölme kuralı PRD D-05.
+- Deterministik mock örnekleri kullan: Market/İş/Ev, çoklu not, belirsiz not, «Süt ve ekmek al» (tek not), bilinmeyen kategori kimliği. Mock kuralları AI yeteneği olarak sunulmaz; gerçek sağlayıcı sözleşmesi için test sağlar.
+- Girdiyi önce kalıcı kaydet, işleme durumunu ayrı göster. Kullanıcı yeni nota geçebilsin.
+- Sonuçları doğrula; Bölme, kategorilendirme, Gelen Kutusu akışını tamamla.
+- DoD: PRD'deki örnekleri mock ile uçtan uca çalıştır, sonuçların simülasyon olduğunu göster. Bilinmeyen kategori kimlikli not Gelen Kutusu'na gider; yeni kategori oluşmaz (D-03). Bu aşamada gerçek AI veya API anahtarı yoktur.
+- Öğrenme: interface, adapter, mock, async çalışma, validation.
+
+## P3 — Dayanıklılık ve veri güvenilirliği
+- Bekleme/çevrimdışı davranışı, bağlantı döndüğünde uygulama işlemi sürdürebildiğinde tekrar başlatma.
+- Hata/timeout ve bozuk yanıt simülasyonu; otomatik deneme (öneri: 3), ardından «İşlenemedi» kartı, «Tekrar dene» ve «Not olarak kaydet» (D-02, D-04).
+- Mükerrer önleme, atomik sonuç kaydı, yeniden başlatma; bekleyen girişin silinmesi ve işlem sırasında kategori silinmesi (D-01, D-08).
+- İşlenmiş ham metinlerin 30 gün sonra temizlenmesi (D-07).
+- DoD: TEST_PLAN.md'deki ilgili senaryoları otomatik ve manuel çalıştır. Gerçek ağ/AI testleri P4'e kalır.
+- Öğrenme: transaction, hata yönetimi, idempotency, app lifecycle.
+
+## P4 — Gerçek AI ve backend
+Bu pakete gelmeden önce kullanıcı onayı: AI sağlayıcısı, model, backend/hosting, kimlik servisi, ücret/rate limit, erişim güvenliği ve gizlilik koşulları.
+- Tek hesapla giriş (ADR-009): hazır kimlik servisi, yeni kayıt kapalı, backend yalnız izinli hesabı kabul eder. Girişsiz uygulamada not alma çalışır, girişler bekler.
+- Güvenli backend endpoint tasarımı; API anahtarı yalnız sunucuda.
+- Sadece gerekli ham metin ve kategori bilgisi gönder. Yapılandırılmış çıktıyı sunucu ve mobilde doğrula; belirsizlik/servis hatası fallback.
+- Mock yerine HTTP adaptörü; kontrollü testte erişim güvenliği, timeout, istek limitleri ve maliyet ölçümü.
+- DoD: gerçek AI entegrasyonu kontrollü ortamda PRD senaryolarını karşılar; anahtar istemcide bulunmaz; girişsiz ve izinsiz hesap istekleri engellenir; yeni kayıt yapılamaz. Üretime açık veya anonim backend yayını yok.
+- Öğrenme: HTTP API, backend, secrets, doğrulama, authentication/authorization sınırları.
+
+## P5 — MVP Doğrulama
+- Gerçek iPhone'da ve Android cihaz/emülatörde kabul testleri (ikisi de zorunlu, ADR-011).
+- Ağ kesintisi, lifecycle, çoklu giriş, manuel düzeltme, veri kalıcılığı ve performans ölçümü.
+- İlk kullanıcı değerlendirmesi: günde en az 5 sorunsuz kullanım hedefi, kategori doğruluğu.
+- Açık kusurları ve doğrulanmamış maddeleri raporla.
+- DoD: PRD kabul kriterleri doğrulanır veya açık sapmalar listelenir; kullanıcının onayı alınır. Gerçek AI olmayan mock yapı bu kriteri karşılamış sayılmaz.
+- Öğrenme: test planı, release gate, gözlemlenebilir sonuç.
+
+## Sonraki ürün iterasyonları
+Sesli giriş; ardından açık kullanıcı kaydı/veri izolasyonu ve dağıtım. Ayrıntılı kapsam, backlog önceliklendirme görüşmesinde belirlenir. Şu an uygulanmaz.
+
+## Her paket için ortak Definition of Done
+- PRD'ye uyum, ilgili testler gerçek çıktı ile raporlanmış, TypeScript ve lint kontrolleri mevcutsa başarılı.
+- Çalışır başlangıç ve nasıl doğrulanacağı belgeli; başarısız/bekleyen kontroller açıkça belirtilmiş.
+- Gereksiz bağımlılık/scope artışı yok; gizli bilgi veya gerçek kişisel not loglanmamış.
+- Değişiklik özeti, öğrenilen kavram ve sıradaki tek adım paylaşılmış.

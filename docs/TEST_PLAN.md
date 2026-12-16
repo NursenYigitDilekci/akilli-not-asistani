@@ -1,0 +1,59 @@
+# Test Plan — Akıllı Not Asistanı
+Tarih: 16.12.2026 | Versiyon: 1.1 | Durum: Onaylı – P0 kontrolleri çalıştırıldı; cihaz testleri bekliyor
+
+PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
+
+| Test ID | Senaryo / yöntem | Beklenen sonuç | PRD | Paket |
+|---|---|---|---|---|
+| T01 | Ana ekran açılışı (cihaz) | Giriş alanı ilk ekranda; kategori/son not erişimi | AC-01 | P0/P5 |
+| T02 | Tek giriş: «Süt al» | Market'te bir not | AC-02 | P2/P4 |
+| T03 | Çoklu: «Süt al, Zehra’ya mail at, çamaşırları kurut» | Market/İş/Ev'de üç ayrı not | AC-03 | P2/P4 |
+| T04 | Çoklu giriş, fixture'da bir belirsiz düşünce | Bilinenler doğru, belirsiz Gelen Kutusu | AC-04 | P2/P4 |
+| T05 | Bir notta geçersiz kategori ID, diğerleri geçerli | Geçerliler kategorisine, geçersiz not Gelen Kutusu'na; yeni kategori oluşmaz | AC-05, AC-24 | P2/P4 |
+| T06 | Servis timeout/hata/geçersiz JSON, otomatik denemeler tükenir | Girdi Gelen Kutusu'nda «İşlenemedi» kartı, anlaşılır hata; deneme sayısı sınırlı | AC-06 | P3/P4 |
+| T07 | Not düzenle, uygulamayı kapat/aç | Güncel metin kalıcı | AC-07,20 | P1 |
+| T08 | Sil ve yeniden aç, gecikmiş yanıt simülasyonu | Silinen not geri gelmez | AC-08,21 | P1/P3 |
+| T09 | Market notunu Ev'e taşı | Tek doğru listede ve kalıcı | AC-09 | P1 |
+| T10 | Geçerli kategori ekle, yeniden adlandır | Ad güncel; notlar kaybolmaz | AC-10 | P1 |
+| T11 | Not bulunan kategori silme; önce iptal sonra onay | İptalde değişiklik yok; onayda notlar Gelen Kutusu | AC-11 | P1 |
+| T12 | Boş, yalnız boşluk, mükerrer kategori adı; «Market»/«market», « Market », «İş»/«iş» | Reddet, hata göster | AC-12 | P1 |
+| T13 | Gelen Kutusu ad değiştir/sil | Reddet | AC-13 | P1 |
+| T14 | Boş/boşluk metin kaydı | Veri oluşmaz | AC-14 | P1 |
+| T15 | Hızla çift kaydet | Aynı işleme ikinci kayıt oluşturulmaz | AC-15 | P1/P3 |
+| T16 | Yerel kayıt başarı/hata simülasyonu | Başarıda temizle; hatada metni koru | AC-16 | P1 |
+| T17 | Mock gecikmeli dönerken yeni not girişi | Bekleme görünür; yeni giriş engellenmez | AC-17 | P2 |
+| T18 | Uçak modu, not al, kapat/aç, ağ dönsün | Girdi kaybolmaz, erişim geri dönünce uygun koşulda işlenir | AC-18 | P3/P4 |
+| T19 | İşleme kesinti ve retry | Mükerrer sonuç yok; kayıt bütünlüğü korunur | AC-19 | P3 |
+| T20 | Veri olmayan yeni uygulama, ardından veri ile yeniden aç | Boş durum anlaşılır; veri kalıcı | AC-20 | P1/P5 |
+| T21 | Kategori silme/not düzenleme ile eşzamanlı sonuç | Kullanıcı seçimi ezilmez, silinen kayıt geri gelmez | AC-21 | P3 |
+| T22 | Mobil kaynak/config/build/log taraması (gerçek AI) | Sağlayıcı anahtarı ve kişisel ham not logu yok | AC-22 | P4 |
+| T23 | Gerçek backend'e yetkisiz istek, limit ve geçersiz payload | Engellenir; sır açıklanmaz; maliyet kontrol altında | AC-22, NFR | P4 |
+| T24 | 5 kez günlük kullanım, açılış/kayıt/işleme ölçümü | Sorunsuz kayıt hedefi ve ölçülen süreler raporlanır | Metrikler | P5 |
+| T25 | Bekleyen girişi düzenlemeyi dene; sil, ardından gecikmiş mock sonucu gelsin | Düzenleme sunulmaz; silinen girişten not oluşmaz | AC-23 | P1/P3 |
+| T26 | «İşlenemedi» kartında «Tekrar dene» (iki kez hızlı basma dahil) ve «Not olarak kaydet» | Tek sonuç kümesi; not olarak kaydette tek not Gelen Kutusu'nda, kart kalkar | AC-25 | P3 |
+| T27 | «Süt ve ekmek al» | Tek not | AC-26 | P2/P4 |
+| T28 | İşlem sürerken hedef kategoriyi sil | Not Gelen Kutusu'na yazılır; silinen kategori geri gelmez | AC-21 | P3 |
+| T29 | Girişsiz istek, izinsiz hesap, yeni kayıt denemesi; girişsiz uygulamada not alma | Backend reddeder, kayıt yapılamaz; not alınır ve bekler | AC-27 | P4 |
+| T30 | İşlenmiş ham metin 30 gün sonra (saat simülasyonu); işlenemedi girişi aynı sürede | İşlenmiş ham metin silinir, notlar kalır; işlenemedi girişi silinmez | PRD D-07 | P3 |
+| T31 | Ana kabul senaryoları Android cihaz/emülatörde | iPhone ile aynı sonuçlar | AC-28 | P5 |
+
+## Sonuç kaydı
+| Tarih | Test | Sonuç | Not |
+|---|---|---|---|
+| 16.12.2026 | T01 | NOT RUN (cihaz testi bekliyor) | P0 iskeleti: typecheck ve lint hatasız, expo-doctor 20/20, iOS/Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone'da Expo Go ile açılış henüz kullanıcı tarafından denenmedi. Bu ön kontroller AC-01'i tek başına karşılamaz; kalıcı kategori/not verisi P1'de. |
+
+## Test katmanları
+- Unit: boş girdi, kategori adı kuralları, processor sözleşmesi, geçerli kategori kimliği, durum ve idempotency.
+- Integration: yerel depo, işlemler ve yeniden açılış, kategori silme, mock/HTTP adaptörü, hatalı çıktı.
+- Manuel cihaz/E2E: gerçek iPhone üzerinde ana akış, offline, uygulamadan çıkma/geri dönme, hata ve tekrar deneme. Aynı manuel senaryolar Android cihaz/emülatörde de zorunlu.
+- AI eval: sentetik giriş ve beklenen bağımsız düşünceler/kategorilerden oluşan referans örnekler; yanlış sınıflandırma, uydurma, gereksiz bölme ve bilgi kaybı ayrı ölçülür. Model çıktısı her zaman deterministik olmayabilir. Hedef doğruluk oranı daha sonra kararlaştırılacak.
+
+## Test verisi
+Örnek/sentetik kategoriler: Market, İş, Ev. Örnek adlar PRD'deki kullanım senaryolarıdır; gerçek kişisel not koleksiyonları test, log veya harici hizmete gönderilmez. Mock'ta önceden tanımlı sonuçlar gerçek AI doğrulaması yerine geçmez.
+
+## Release gate
+- Yerel kayıt kaybı veya aynı işlemden mükerrer kayıt kabul edilmez.
+- Kritik ve yüksek etkili güvenlik/veri kaybı sorunları çözülmeli; geçersiz girdiler güvenle yönetilmeli.
+- Gerçek AI bağlantısı, fiziksel iPhone ve Android kabul testi yapılmadan MVP tamamlandı diye raporlanmaz.
+- Başka kullanıcılar veya public deployment öncesi ayrıca açık kayıt, veri izolasyonu, erişim yetkisi, saklama ve gizlilik kontrolü gerekir.
+- Performans ve sınıflandırma doğruluğu ölçülür; henüz kararlaştırılmamış sayısal hedef uydurulmaz.

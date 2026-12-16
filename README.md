@@ -1,0 +1,46 @@
+# Akıllı Not Asistanı
+
+Local-first, metin tabanlı not uygulaması (React Native + TypeScript + Expo). Ürün ve teknik kararlar `docs/` altındadır; güncel iş paketi için `docs/IMPLEMENTATION_PLAN.md`'ye bakın.
+
+**Durum (P0):** çalışan iskelet. Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
+
+## Gereksinimler
+- Node.js LTS (geliştirmede 24.13 ile doğrulandı), npm
+- Telefonda **Expo Go** uygulaması (App Store / Google Play). Proje Expo SDK 58 kullanır; Expo Go'nun SDK 58'i desteklediğinden emin olun.
+
+## Kurulum ve çalıştırma
+```powershell
+npm install
+npm start
+```
+`npm start` Expo geliştirme sunucusunu açar ve terminalde bir QR kodu gösterir.
+
+### iPhone'da önizleme (Expo Go)
+1. iPhone ile bilgisayar **aynı Wi-Fi ağında** olmalı.
+2. iPhone Kamera uygulamasıyla terminaldeki QR kodu okutun; Expo Go'da açılır.
+3. Bağlanamıyorsa: Windows Güvenlik Duvarı'nda Node.js'e özel ağ izni verin veya `npx expo start --tunnel` deneyin (tünel ek paket kurmak isteyebilir).
+
+### Android
+Expo Go ile aynı QR kodu okutun veya emülatör açıkken terminalde `a` tuşuna basın.
+
+## Kontroller
+```powershell
+npm run typecheck   # TypeScript (tsc --noEmit)
+npm run lint        # ESLint (eslint-config-expo)
+npx expo-doctor     # bağımlılık/SDK uyumu
+```
+Henüz otomatik test framework'ü yok; test edilecek iş mantığıyla birlikte P1'de eklenecek.
+
+## Klasör yapısı
+```
+App.tsx                 Kök bileşen (SafeAreaProvider + ana ekran)
+src/screens/            Ekranlar (şimdilik yalnız HomeScreen)
+src/components/         Küçük, tekrar kullanılan UI parçaları
+src/domain/             UI'dan bağımsız iş kuralları
+docs/                   PRD, mimari, ADR, plan, test planı, backlog
+```
+
+## Bilinen sınırlar
+- Kalıcı kayıt yok; Kaydet yalnız bilgilendirme gösterir ve metni silmez.
+- Fiziksel cihaz testi kullanıcı tarafından yapılacak (bkz. `docs/TEST_PLAN.md` T01).
+- Web hedefi kurulu değil (gerekli paketler eklenmedi).

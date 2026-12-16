@@ -1,0 +1,78 @@
+# System Architecture — Akıllı Not Asistanı
+Versiyon: 1.1 | Tarih: 16.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+
+## 1. Mimari hedef
+Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
+
+## 2. Bileşenler ve teknoloji
+| Bileşen | Durum / teknoloji |
+|---|---|
+| Mobil client | Onaylı: React Native + TypeScript + Expo. İlk fiziksel test iPhone; MVP kabulü iPhone ve Android'de (ADR-011). |
+| Yerel kalıcı veri | Onaylı: cihazda saklama. Önerilen aday: Expo SQLite (expo-sqlite). P1 öncesinde SDK uyumunu doğrula ve kısa karar kaydı ekle. |
+| Note processing | Onaylı: asenkron işleme. Önerilen uygulama: aynı sözleşmeyi kullanan mock ve daha sonra HTTP servis adaptörü. |
+| Backend | Onaylı: gerçek AI'dan önce geliştirilir, API key'i korur. Platform ve runtime henüz belirlenmedi; küçük serverless fonksiyon aday. |
+| Kimlik (auth) | Onaylı: hazır kimlik servisiyle tek izinli hesap, yeni kayıt kapalı (ADR-009). Servis seçilmedi; P4 öncesi. |
+| AI sağlayıcısı | Seçilmedi; yapılandırılmış çıktı desteği, doğruluk, maliyet ve veri gizliliği üzerinden değerlendirilecek. |
+
+## 3. Sistem sınırı
+
+```mermaid
+flowchart LR
+    U["Kullanıcı"] --> APP["Mobil uygulama (React Native + Expo)"]
+    APP <--> LOCAL["Yerel veri deposu"]
+    APP --> WORK["Not işleme adaptörü"]
+    WORK --> MOCK["Mock işlemci (prototip)"]
+    WORK -. "Gerçek AI aşamasında HTTPS" .-> BACK["Güvenli backend"]
+    BACK <--> AI["AI sağlayıcısı"]
+    APP -. "Giriş (gerçek AI aşamasında)" .-> AUTH["Kimlik servisi"]
+    BACK -. "Kimlik doğrulama" .-> AUTH
+```
+
+Mock ve gerçek adaptör alternatif çalışma yollarıdır. İlk prototipte backend ve AI sağlayıcısı yoktur. Uygulamanın temel verisi cihazda saklanır. Backend'in ilk amacı sağlayıcı çağrısını güvenli gerçekleştirmektir; çok kullanıcılı bulut veritabanı tasarımı bu aşamada yapılmaz.
+
+## 4. İşlem akışı
+- Telefon, boş olmayan ham metne benzersiz bir giriş kimliği verir ve yerel kayıt başarısını doğrular.
+- Başarılı yerel işlemden sonra giriş alanını temizler; bekleyen işlem görünür. Kullanıcı yeni metin girebilir.
+- İşleme katmanı mevcut kategorileri ve gerekli ham metni alır. İnternet yoksa gerçek sağlayıcı çağrısı bekler. Mock çevrimdışı çalışabilir ve ağ/hata senaryoları kontrolle simüle edilebilir.
+- İşlemci, bağımsız notları ve uygun mevcut kategori kimliğini (veya belirsiz) döndürür.
+- Sonuç doğrulanır; mevcut geçerli kategoriye eşlenebilenler ilgili kategoriye, geçersiz/bilinmeyen kategori kimlikliler ve belirsizler Gelen Kutusu'na kaydedilir. Yapı tamamen bozuksa (ör. geçersiz JSON) giriş «işlenemedi» olur (ADR-010).
+- Sonuç uygulanırken kategori silinmişse o not Gelen Kutusu'na yazılır.
+- Sonuçların yazımı ve girişin tamamlanmış durumuna alınması atomik işleme tabi olmalı. Çökme veya tekrar deneme aynı girişten birden fazla sonuç kümesi oluşturmamalı.
+- Bekleyen giriş düzenlenemez, yalnız silinebilir; silinmiş girişin geç sonucu atılır. Böylece yarış koşulları büyük ölçüde «giriş hâlâ var mı, hâlâ işleniyor mu?» kontrolüne indirgenir. Geç gelen cevaplar kullanıcı kararlarını geçersiz kılamaz.
+- Servis hatasında sınırlı otomatik deneme (öneri: 3, artan bekleme); internet yokken deneme hakkı harcanmaz.
+
+### Durumlar (kavramsal)
+- Beklemede: yerel kayıt başarılı, işlem henüz başlamamış, bağlantı veya giriş bekleniyor. Kullanıcı yalnız silebilir.
+- İşleniyor: sınıflandırma denemesi var, kullanıcı not girmeye devam edebilir. Kullanıcı yalnız silebilir.
+- İşlendi: bağımsız notlar kategorilerine veya Gelen Kutusu'na yazıldı; ham metin gizlenir, 30 gün sonra silinir.
+- İşlenemedi: otomatik denemeler tükendi; Gelen Kutusu'nda notlardan ayrı bir kart. «Tekrar dene» girişi Beklemede'ye döndürür; «Not olarak kaydet» ham metni tek not olarak Gelen Kutusu'na yazar ve girişi İşlendi yapar.
+Bu etiketler veri modeli enum'larının kesinleştiği anlamına gelmez. Prototip için durumların fiziksel temsili P1/P2'de netleştirilir.
+
+## 5. Kavramsal veri gereksinimleri (Domain Model taslağı değil)
+- Category: kullanıcının kategorileri; boş veya mükerrer ad yasak (kırpılmış, büyük/küçük harf duyarsız, Türkçe İ/ı doğru karşılaştırma), Gelen Kutusu korumalı sistem alanı.
+- Note: kullanıcı tarafından görüntülenebilen, düzenlenebilen ve taşınabilen bağımsız metin.
+- NoteInput: ilk ham giriş ve durumu; güvenli tekrar ve sorun ayıklama için. İşlendikten 30 gün sonra silinir; işlenmemiş olanlar süreyle silinmez (ADR-007).
+- User: MVP'de yalnız backend erişimi için tek izinli hesap (ADR-009); yerel notlarda sahiplik alanı gerekmez. Çok kullanıcılı mimaride not ve kategori sahipliği.
+
+Önceki görüşmede dört kavram ve ham metnin tutulması kabul edildi; tablolar, alanlar, anahtarlar, ilişkiler, kimlik ve indeks tasarımı final değildir. P1 öncesinde minimal ihtiyaç için şema öner ve PRD'ye karşı kontrol et.
+
+## 6. Uygulama içi ayrım (öneri)
+- UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.
+- Application/business logic: kaydetme, kategori kuralları, işleme koordinasyonu.
+- Data access: yerel kalıcı depo ve şema sürümü; API/DB işlemi UI içine dağılmamalı.
+- Processor: `process(input, categories)` benzeri tipli bir sözleşme. Mock ve HTTP implementasyonları aynı sözleşmeyi paylaşır.
+
+Bu fiziksel klasör yapısının bire bir dayatılması değildir. Küçük proje için mevcut Expo şablonuna uygun minimal modüler yapı yeterli.
+
+Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. Data access ve processor klasörleri ilgili paketlerde (P1/P2) eklenir.
+
+## 7. Güvenlik ve gizlilik sınırları
+- Mobil client güvenilmeyen ortamdır. Sağlayıcının API anahtarı backend dışında saklanmaz.
+- Gerçek AI bağlantısından önce: HTTPS, istek boyutu/sıklık sınırları, kimlik/erişim kontrolü (hazır kimlik servisi, yeni kayıt kapalı, yalnız izinli hesap; oturum bilgisi cihazda güvenli depoda), yapılandırılmış yanıt doğrulama, timeout, maliyet limiti ve hassas log redaksiyonu planlanır. Genel erişime açık anonim proxy kurulmaz.
+- AI yanıtları komut olarak işletilmez. Sadece izinli kategori kimlikleri ve metin alanlarından oluşan doğrulanmış veri olarak ele alınır. Uydurma veya kaynakla ilgisiz çıktıda ham metin korunur.
+- Kullanıcıya ait notların üçüncü taraf veri işleme/saklama koşulları gerçek servis seçilmeden önce açıklanır.
+- Yerel saklama tek başına şifreleme/üretim gizliliği garantisi değildir; cihaz güvenliği, yedekler, kaldırma, silme politikaları ayrıca değerlendirilir. P1'de doğrulanana kadar sentetik notlarla test.
+- Çok kullanıcıya geçişten önce backend kimlik doğrulaması, yetkilendirme, ownership kontrolleri ve izolasyon testleri zorunludur.
+
+## 8. Teknolojik açık kararlar
+Veri deposunun nihai seçimi, router/UI kütüphanesi, durum yönetimi, şema, ağ/yeniden deneme mekanizması, AI sağlayıcısı/modeli, backend hosting ve kimlik servisi seçimi, yedekleme, mobil dağıtım. Bunlar görev sırası geldiğinde değerlendirilir; erken aşamada gereksiz bağımlılık ve ücretli altyapı oluşturulmaz.
