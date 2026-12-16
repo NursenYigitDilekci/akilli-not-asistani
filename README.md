@@ -2,7 +2,7 @@
 
 Local-first, metin tabanlı not uygulaması (React Native + TypeScript + Expo). Ürün ve teknik kararlar `docs/` altındadır; güncel iş paketi için `docs/IMPLEMENTATION_PLAN.md`'ye bakın.
 
-**Durum:** P0 tamamlandı (iPhone'da doğrulandı); P1 devam ediyor — Kaydet girişi cihazda «bekleyen giriş» olarak saklar; bekleyen girişler listelenir ve silinebilir. Kategorilere ayırma henüz yok (P2). Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
+**Durum:** P0 tamamlandı (iPhone'da doğrulandı); P1 devam ediyor — Kaydet girişi cihazda «bekleyen giriş» olarak saklar; bekleyen girişler listelenir ve silinebilir. Kategoriler oluşturulur, yeniden adlandırılır, silinir (notlar Gelen Kutusu'na taşınır). Kategorilere ayırma henüz yok (P2). Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
 
 ## Gereksinimler
 - Node.js LTS (geliştirmede 24.13 ile doğrulandı), npm
@@ -41,11 +41,11 @@ src/screens/            Ekranlar (şimdilik yalnız HomeScreen)
 src/components/         Küçük, tekrar kullanılan UI parçaları
 src/domain/             UI'dan bağımsız iş kuralları
 src/data/               Veritabanı arayüzü, expo-sqlite adaptörü, şema/migration, repository'ler
-src/hooks/              Ekranların veri okuma hook'ları
+src/hooks/              Ekranların veri okuma hook'u (useLocalQuery)
 docs/                   PRD, mimari, ADR, plan, test planı, backlog
 ```
 
 ## Bilinen sınırlar
-- Girişler işlenmez; «bekliyor» olarak kalır (işleme P2'de). Kategori ve not yönetimi P1c/P1d'de.
+- Girişler işlenmez; «bekliyor» olarak kalır (işleme P2'de). Not listesi ve kategori detayı P1d'de.
 - Android'de henüz denenmedi (iPhone testi geçti, bkz. `docs/TEST_PLAN.md` T01).
 - Web hedefi kurulu değil (gerekli paketler eklenmedi).

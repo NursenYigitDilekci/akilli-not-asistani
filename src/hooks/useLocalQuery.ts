@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
-import { listPendingInputs } from '../data/noteInputRepository';
-import type { NoteInput } from '../domain/noteInput';
 
-/** Bekleyen girişleri yerel veritabanından okur; değişiklikten sonra `reload` ile yenilenir. */
-export function usePendingInputs() {
+/**
+ * Yerel veritabanından liste okur; değişiklikten sonra `reload` ile yenilenir.
+ * `load` modül düzeyinde sabit bir fonksiyon olmalıdır (her render'da yeniden oluşturulmamalı).
+ */
+export function useLocalQuery<T>(load: (db: SqlExecutor) => Promise<T[]>) {
   const db = useDatabase();
-  const [inputs, setInputs] = useState<NoteInput[]>([]);
+  const [data, setData] = useState<T[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
 
   // İlk yükleme: ekran kapanırsa geç gelen sonuç yok sayılır.
   useEffect(() => {
     let cancelled = false;
-    listPendingInputs(db).then(
+    load(db).then(
       (rows) => {
         if (!cancelled) {
-          setInputs(rows);
+          setData(rows);
           setLoadFailed(false);
         }
       },
@@ -29,16 +31,16 @@ export function usePendingInputs() {
     return () => {
       cancelled = true;
     };
-  }, [db]);
+  }, [db, load]);
 
   const reload = useCallback(async () => {
     try {
-      setInputs(await listPendingInputs(db));
+      setData(await load(db));
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);
     }
-  }, [db]);
+  }, [db, load]);
 
-  return { inputs, loadFailed, reload };
+  return { data, loadFailed, reload };
 }

@@ -13,12 +13,18 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CategoryManager } from '../components/CategoryManager';
 import { PendingInputList } from '../components/PendingInputList';
 import { EmptyState, Section } from '../components/Section';
+import { listCategories } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
-import { createPendingInput, deletePendingInput } from '../data/noteInputRepository';
+import {
+  createPendingInput,
+  deletePendingInput,
+  listPendingInputs,
+} from '../data/noteInputRepository';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
-import { usePendingInputs } from '../hooks/usePendingInputs';
+import { useLocalQuery } from '../hooks/useLocalQuery';
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
@@ -28,7 +34,16 @@ type Feedback = { kind: 'success' | 'error'; message: string };
  */
 export function HomeScreen() {
   const db = useDatabase();
-  const { inputs, loadFailed, reload } = usePendingInputs();
+  const {
+    data: inputs,
+    loadFailed: inputsLoadFailed,
+    reload: reloadInputs,
+  } = useLocalQuery(listPendingInputs);
+  const {
+    data: categories,
+    loadFailed: categoriesLoadFailed,
+    reload: reloadCategories,
+  } = useLocalQuery(listCategories);
 
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
@@ -72,7 +87,7 @@ export function HomeScreen() {
     setFeedback({ kind: 'success', message: 'Kaydedildi.' });
     savingRef.current = false;
     setSaving(false);
-    await reload();
+    await reloadInputs();
   }
 
   function handleDelete(input: NoteInput) {
@@ -87,7 +102,7 @@ export function HomeScreen() {
           } catch {
             Alert.alert('Silinemedi', 'Giriş silinemedi. Lütfen tekrar deneyin.');
           }
-          await reload();
+          await reloadInputs();
         },
       },
     ]);
@@ -148,7 +163,7 @@ export function HomeScreen() {
           )}
 
           <Section title="Bekleyen girişler">
-            {loadFailed ? (
+            {inputsLoadFailed ? (
               <Text style={styles.feedbackError}>Bekleyen girişler yüklenemedi.</Text>
             ) : (
               <PendingInputList inputs={inputs} onDelete={handleDelete} />
@@ -156,7 +171,11 @@ export function HomeScreen() {
           </Section>
 
           <Section title="Kategoriler">
-            <EmptyState message="Kategori yönetimi bir sonraki adımda eklenecek." />
+            {categoriesLoadFailed ? (
+              <Text style={styles.feedbackError}>Kategoriler yüklenemedi.</Text>
+            ) : (
+              <CategoryManager categories={categories} onChanged={reloadCategories} />
+            )}
           </Section>
 
           <Section title="Son notlar">

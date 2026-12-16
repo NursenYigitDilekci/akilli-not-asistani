@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 16.12.2026 | Versiyon: 1.5 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
+Tarih: 16.12.2026 | Versiyon: 1.6 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -45,6 +45,8 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 16.12.2026 | P1a otomatik (`npm test`, 17 test) | PASS | Kategori adı kuralı: boş/boşluk, kırpma, büyük/küçük harf, Türkçe İ/i ve I/ı (T12'nin kural kısmı). Şema: migration tekrarı, tek Gelen Kutusu, UNIQUE ad anahtarı, Gelen Kutusu adının kullanılamaması, boş metin CHECK, yabancı anahtar, transaction geri alma, dosya veritabanında kapat/aç kalıcılığı (T20'nin veri katmanı kısmı). Node `node:sqlite` üzerinde; cihazdaki expo-sqlite ayrıca kontrol edilecek. UI tarafı T12/T20 P1c–P1e'de. |
 | 16.12.2026 | P1a cihaz açılışı | PASS – fiziksel iPhone, Expo Go | expo-sqlite veritabanı açıldı ve şema kuruldu; hata ekranı yok; uygulama kapatıp açınca normal açıldı (kullanıcı bildirimi). |
 | 16.12.2026 | P1b otomatik (`npm test`, toplam 23 test) | PASS | Bekleyen giriş repository'si: ham metinle kayıt, boş/boşluk reddi (T14), aynı kimlikle mükerrer kayıt yok (T15 veri katmanı), en yeni önce, silme (T25 silme kısmı), dosya veritabanında kapat/aç sonrası giriş ve silme kararı korunur (T20 veri katmanı). Çift dokunma kilidi ve hata halinde metnin korunması (T16) UI'dadır; cihazda doğrulanacak. |
+| 16.12.2026 | P1b cihaz | PASS – fiziksel iPhone, Expo Go | Kaydet → bekleyen giriş, alan temizlenir; hızlı çoklu dokunmada tek giriş (T15); boşlukta Kaydet pasif (T14); en yeni üstte; Sil'de vazgeç/onay; düzenleme sunulmuyor (T25 UI); kapat/aç sonrası korunur (T20 kısmi). Kayıt hatası yolu (T16 hata) cihazda oluşturulamadı; kod düzeyinde. (kullanıcı bildirimi) |
+| 16.12.2026 | P1c otomatik (`npm test`, toplam 39 test) | PASS | Kategori: oluşturma ve kırpma, boş/boşluk, «market»/« Market »/«MARKET», «İş»/«iş», «Gelen Kutusu» adı reddi (T12); yeniden adlandırma, notlar korunur (T10); yalnız harf büyüklüğü değişikliği serbest; Gelen Kutusu adlandırma/silme reddi (T13); silmede notlar Gelen Kutusu'na, diğer kategoriler etkilenmez, silinen ad yeniden kullanılabilir (T11 veri katmanı). İptal ve onay ekranı (T11 UI) cihazda doğrulanacak. |
 
 P1'de kullanıcı not oluşturamadığı için (D-01) not düzenleme/silme/taşıma testleri P1'de otomatik çalışır; cihazdaki tekrarı P2'dedir.
 
