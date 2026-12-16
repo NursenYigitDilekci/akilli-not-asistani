@@ -2,7 +2,7 @@
 
 Local-first, metin tabanlı not uygulaması (React Native + TypeScript + Expo). Ürün ve teknik kararlar `docs/` altındadır; güncel iş paketi için `docs/IMPLEMENTATION_PLAN.md`'ye bakın.
 
-**Durum:** P0 tamamlandı (iPhone'da doğrulandı); P1 devam ediyor — Kaydet girişi cihazda «bekleyen giriş» olarak saklar; bekleyen girişler listelenir ve silinebilir. Kategoriler oluşturulur, yeniden adlandırılır, silinir (notlar Gelen Kutusu'na taşınır); kategori adına dokununca notları açılır. Not ekranında düzenleme, taşıma ve silme var. Kategorilere ayırma henüz yok (P2); bu yüzden P1'de telefonda not oluşmaz. Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
+**Durum:** P0 ve P1 tamamlandı (iPhone'da doğrulandı); sıradaki P2 — Kaydet girişi cihazda «bekleyen giriş» olarak saklar; bekleyen girişler listelenir ve silinebilir. Kategoriler oluşturulur, yeniden adlandırılır, silinir (notlar Gelen Kutusu'na taşınır); kategori adına dokununca notları açılır. Not ekranında düzenleme, taşıma ve silme var. Kategorilere ayırma henüz yok (P2); bu yüzden P1'de telefonda not oluşmaz. Backend, AI, giriş ve ses yok.
 
 ## Gereksinimler
 - Node.js LTS (geliştirmede 24.13 ile doğrulandı), npm
