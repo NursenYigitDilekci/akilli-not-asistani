@@ -1,38 +1,63 @@
 import { listCategories } from '../data/categoryRepository';
 import type { AppDatabase } from '../data/database';
-import { listPendingInputsOldestFirst } from '../data/noteInputRepository';
+import {
+  getNextProcessableInput,
+  getNextRetryAt,
+  recordFailure,
+} from '../data/noteInputRepository';
 import { applyProcessingResult } from '../data/processingRepository';
-import type { NoteInput } from '../domain/noteInput';
+import {
+  MAX_AUTO_ATTEMPTS,
+  retryDelayMs,
+  type FailureReason,
+  type NoteInput,
+} from '../domain/noteInput';
 import type { NoteProcessor, ProcessorKind } from './processor';
 import { validateProcessorOutput } from './validateOutput';
 
 /**
- * İşleme koordinatörü (uygulama katmanı). Bekleyen girişleri kayıt sırasıyla, tek tek işler:
- * kategorileri okur → işlemciyi çağırır → yanıtı doğrular → sonucu tek transaction'da uygular.
+ * İşleme koordinatörü (uygulama katmanı; ADR-014, ADR-015). Bekleyen girişleri kayıt sırasıyla,
+ * tek tek işler: kategorileri okur → işlemciyi zaman aşımıyla çağırır → yanıtı doğrular →
+ * sonucu tek transaction'da uygular.
  *
- * - Aynı anda yalnız bir çalışma olur; çalışırken gelen `run()` çağrısı, mevcut tur bitince
- *   yeni bir tur başlatır (işlem sürerken kaydedilen giriş de işlenir; AC-17).
- * - P2 kararı: işlemci hata verirse veya yanıt bozuksa giriş `pending` kalır ve bu oturumda
- *   «işlenemedi» olarak işaretlenir; aynı oturumda tekrar denenmez. Uygulama yeniden açılınca
- *   bir kez daha denenir. Otomatik tekrar deneme, kalıcı «İşlenemedi» durumu ve kart P3'tedir.
+ * - Aynı anda yalnız bir çalışma olur; çalışırken gelen `run()` mevcut turdan sonra yeni tur ister.
+ * - Hata/zaman aşımı: deneme sayacı artar, artan beklemeyle tekrar denenir; `maxAttempts`'a
+ *   ulaşınca giriş «işlenemedi» olur (D-02). Bozuk yanıt doğrudan «işlenemedi» (D-03).
+ *   Durum veritabanında tutulur; uygulama kapanıp açılsa da sayaç korunur.
+ * - İnternet gerektiren işlemci çevrimdışıyken çağrılmaz; deneme hakkı harcanmaz (D-02).
+ * - Zaman aşımından sonra gelen geç yanıt yok sayılır (uygulanmaz).
  * - Kullanıcı verisi loglanmaz.
  */
 
 export type ProcessOutcome =
   | { kind: 'applied'; inputId: string; created: number; inInbox: number }
   | { kind: 'discarded'; inputId: string }
-  | { kind: 'failed'; inputId: string; reason: 'error' | 'malformed' };
+  | {
+      kind: 'retrying';
+      inputId: string;
+      reason: FailureReason;
+      attemptCount: number;
+      nextAttemptAt: string;
+    }
+  | { kind: 'failed'; inputId: string; reason: FailureReason };
 
 export type QueueState = {
   processorKind: ProcessorKind;
   /** Şu an işlenen girişin kimliği. */
   processingId: string | null;
-  /** Bu oturumda işlenemeyen (bekleyen kalan) girişler. */
-  failedIds: ReadonlySet<string>;
-  /** En son tamamlanan işlemin sonucu (ekranda simülasyon bilgisi için). */
+  /** İşlemci internet gerektiriyor ve bağlantı yok; girişler bekliyor. */
+  offline: boolean;
+  /** En son tamamlanan işlemin sonucu (ekranda bilgi için). */
   lastOutcome: ProcessOutcome | null;
   /** Veri değiştikçe artar; ekranlar listeleri yeniden okur. */
   version: number;
+};
+
+type TimerHandle = ReturnType<typeof setTimeout>;
+
+export type Timers = {
+  setTimeout: (callback: () => void, ms: number) => TimerHandle;
+  clearTimeout: (handle: TimerHandle) => void;
 };
 
 export type ProcessingQueueDeps = {
@@ -41,30 +66,70 @@ export type ProcessingQueueDeps = {
   now: () => string;
   newId: () => string;
   onChange?: (state: QueueState) => void;
+  maxAttempts?: number;
+  /** İlk tekrar denemeden önceki bekleme; sonrakiler ikiye katlanır. */
+  retryBaseMs?: number;
+  /** Bağlantı var mı? Yalnız `processor.requiresNetwork` ise sorulur. */
+  isOnline?: () => Promise<boolean>;
+  timers?: Timers;
 };
 
-/** Tek bir girişi işler. Hata fırlatmaz; sonucu döndürür. */
-export async function processInput(
-  { db, processor, now, newId }: ProcessingQueueDeps,
-  input: NoteInput,
-): Promise<ProcessOutcome> {
+export const DEFAULT_RETRY_BASE_MS = 2000;
+
+const defaultTimers: Timers = {
+  setTimeout: (callback, ms) => setTimeout(callback, ms),
+  clearTimeout: (handle) => clearTimeout(handle),
+};
+
+class TimeoutError extends Error {}
+
+/** İşlemciyi çağırır; `timeoutMs` dolarsa TimeoutError ile reddedilir, geç yanıt yok sayılır. */
+function callWithTimeout<T>(task: Promise<T>, timeoutMs: number, timers: Timers): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const handle = timers.setTimeout(() => reject(new TimeoutError()), timeoutMs);
+    task.then(
+      (value) => {
+        timers.clearTimeout(handle);
+        resolve(value);
+      },
+      (error: unknown) => {
+        timers.clearTimeout(handle);
+        reject(error);
+      },
+    );
+  });
+}
+
+type Attempt =
+  | { kind: 'applied'; created: number; inInbox: number }
+  | { kind: 'discarded' }
+  | { kind: 'error'; reason: FailureReason };
+
+async function attempt(deps: ProcessingQueueDeps, input: NoteInput): Promise<Attempt> {
+  const { db, processor, now, newId } = deps;
+  const timers = deps.timers ?? defaultTimers;
+
   let raw: unknown;
   let validIds: Set<string>;
   try {
     const categories = (await listCategories(db)).filter((category) => !category.isInbox);
     validIds = new Set(categories.map((category) => category.id));
-    raw = await processor.process({
-      inputId: input.id,
-      rawText: input.rawText,
-      categories: categories.map(({ id, name }) => ({ id, name })),
-    });
-  } catch {
-    return { kind: 'failed', inputId: input.id, reason: 'error' };
+    raw = await callWithTimeout(
+      processor.process({
+        inputId: input.id,
+        rawText: input.rawText,
+        categories: categories.map(({ id, name }) => ({ id, name })),
+      }),
+      processor.timeoutMs,
+      timers,
+    );
+  } catch (error) {
+    return { kind: 'error', reason: error instanceof TimeoutError ? 'timeout' : 'error' };
   }
 
   const validated = validateProcessorOutput(raw, validIds);
   if (!validated.ok) {
-    return { kind: 'failed', inputId: input.id, reason: 'malformed' };
+    return { kind: 'error', reason: 'malformed' };
   }
 
   try {
@@ -75,11 +140,55 @@ export async function processInput(
       newId,
     });
     return result.kind === 'applied'
-      ? { kind: 'applied', inputId: input.id, created: result.created, inInbox: result.inInbox }
-      : { kind: 'discarded', inputId: input.id };
+      ? { kind: 'applied', created: result.created, inInbox: result.inInbox }
+      : { kind: 'discarded' };
   } catch {
     // Transaction geri alındı; giriş bekleyen olarak duruyor.
-    return { kind: 'failed', inputId: input.id, reason: 'error' };
+    return { kind: 'error', reason: 'error' };
+  }
+}
+
+/**
+ * Tek bir girişi işler ve başarısızlığı kaydeder. Yalnız veritabanı hata kaydını da yazamazsa
+ * fırlatır (kuyruk o zaman durur; sıcak döngüye girilmez).
+ */
+export async function processInput(
+  deps: ProcessingQueueDeps,
+  input: NoteInput,
+): Promise<ProcessOutcome> {
+  const result = await attempt(deps, input);
+  if (result.kind === 'applied') {
+    return {
+      kind: 'applied',
+      inputId: input.id,
+      created: result.created,
+      inInbox: result.inInbox,
+    };
+  }
+  if (result.kind === 'discarded') {
+    return { kind: 'discarded', inputId: input.id };
+  }
+  const baseMs = deps.retryBaseMs ?? DEFAULT_RETRY_BASE_MS;
+  const recorded = await recordFailure(deps.db, {
+    inputId: input.id,
+    reason: result.reason,
+    now: deps.now(),
+    maxAttempts: deps.maxAttempts ?? MAX_AUTO_ATTEMPTS,
+    delayMs: (failedAttempts) => retryDelayMs(failedAttempts, baseMs),
+  });
+  switch (recorded.kind) {
+    case 'gone':
+      return { kind: 'discarded', inputId: input.id };
+    case 'failed':
+      return { kind: 'failed', inputId: input.id, reason: result.reason };
+    case 'retry':
+      return {
+        kind: 'retrying',
+        inputId: input.id,
+        reason: result.reason,
+        attemptCount: recorded.attemptCount,
+        nextAttemptAt: recorded.nextAttemptAt,
+      };
   }
 }
 
@@ -87,21 +196,23 @@ export type ProcessingQueue = {
   /** Bekleyen girişleri işlemeye başlar; zaten çalışıyorsa bir tur daha ister. Tur bitince çözülür. */
   run(): Promise<void>;
   getState(): QueueState;
-  /** Bundan sonra durum bildirimi yapılmaz (ekran kapanınca). */
+  /** Zamanlayıcıları iptal eder; bundan sonra durum bildirilmez, yeni tur başlamaz. */
   dispose(): void;
 };
 
 export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueue {
+  const timers = deps.timers ?? defaultTimers;
   let state: QueueState = {
     processorKind: deps.processor.kind,
     processingId: null,
-    failedIds: new Set(),
+    offline: false,
     lastOutcome: null,
     version: 0,
   };
   let current: Promise<void> | null = null;
   let rerun = false;
   let disposed = false;
+  let retryTimer: TimerHandle | null = null;
 
   function update(patch: Partial<QueueState>) {
     state = { ...state, ...patch };
@@ -110,9 +221,43 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
     }
   }
 
-  async function nextInput(): Promise<NoteInput | null> {
-    const pending = await listPendingInputsOldestFirst(deps.db);
-    return pending.find((input) => !state.failedIds.has(input.id)) ?? null;
+  function clearRetryTimer() {
+    if (retryTimer !== null) {
+      timers.clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+  }
+
+  /** Bekleme süresi dolmamış giriş varsa en yakın zamanda yeni tur kurar. */
+  async function scheduleNextRetry() {
+    clearRetryTimer();
+    const now = deps.now();
+    const nextAt = await getNextRetryAt(deps.db, now);
+    if (nextAt === null || disposed) {
+      return;
+    }
+    const delay = Math.max(0, Date.parse(nextAt) - Date.parse(now));
+    retryTimer = timers.setTimeout(() => {
+      retryTimer = null;
+      void api.run();
+    }, delay);
+  }
+
+  /** false: bu turda devam edilmez (çevrimdışı). */
+  async function checkNetwork(): Promise<boolean> {
+    if (!deps.processor.requiresNetwork) {
+      return true;
+    }
+    let online: boolean;
+    try {
+      online = deps.isOnline === undefined ? true : await deps.isOnline();
+    } catch {
+      online = false;
+    }
+    if (online === state.offline) {
+      update({ offline: !online });
+    }
+    return online;
   }
 
   // `current`, son `rerun` kontrolünün hemen ardından (araya await girmeden) aynı fonksiyonun
@@ -125,9 +270,13 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
           if (disposed) {
             return;
           }
+          if (!(await checkNetwork())) {
+            // Bağlantı dönünce dışarıdan `run()` çağrılır; deneme hakkı harcanmaz.
+            break;
+          }
           let input: NoteInput | null;
           try {
-            input = await nextInput();
+            input = await getNextProcessableInput(deps.db, deps.now());
           } catch {
             // Okuma hatası: bir sonraki tetiklemede tekrar denenir.
             return;
@@ -136,15 +285,22 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
             break;
           }
           update({ processingId: input.id });
-          const outcome = await processInput(deps, input);
-          const failedIds =
-            outcome.kind === 'failed' ? new Set([...state.failedIds, input.id]) : state.failedIds;
-          update({
-            processingId: null,
-            failedIds,
-            lastOutcome: outcome,
-            version: state.version + 1,
-          });
+          let outcome: ProcessOutcome;
+          try {
+            outcome = await processInput(deps, input);
+          } catch {
+            // Hata kaydı bile yazılamadı: aynı girişi hemen tekrar denememek için dur.
+            update({ processingId: null });
+            return;
+          }
+          update({ processingId: null, lastOutcome: outcome, version: state.version + 1 });
+        }
+        if (!disposed && !state.offline) {
+          try {
+            await scheduleNextRetry();
+          } catch {
+            // Zamanlama okunamadı; sonraki tetiklemede yeniden kurulur.
+          }
         }
       } while (rerun);
     } finally {
@@ -152,7 +308,7 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
     }
   }
 
-  return {
+  const api: ProcessingQueue = {
     run() {
       if (disposed) {
         return Promise.resolve();
@@ -167,6 +323,8 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
     getState: () => state,
     dispose() {
       disposed = true;
+      clearRetryTimer();
     },
   };
+  return api;
 }

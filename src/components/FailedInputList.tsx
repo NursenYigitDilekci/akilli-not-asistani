@@ -1,0 +1,174 @@
+import { randomUUID } from 'expo-crypto';
+import { useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useDatabase } from '../data/DatabaseProvider';
+import {
+  deleteOpenInput,
+  retryFailedInput,
+  saveFailedInputAsNote,
+} from '../data/noteInputRepository';
+import { failureReasonMessage, type NoteInput } from '../domain/noteInput';
+
+type Props = {
+  inputs: readonly NoteInput[];
+  /** Bir işlemden sonra listeleri yenilemek ve (tekrar denemede) işlemeyi tetiklemek için. */
+  onChanged: () => void | Promise<void>;
+};
+
+/**
+ * «İşlenemedi» kartları (D-04, AC-25). Kart not değildir; ham metni gösterir ve üç seçenek sunar:
+ * «Tekrar dene» (girişi bekleyene döndürür), «Not olarak kaydet» (ham metni tek not olarak
+ * Gelen Kutusu'na yazar) ve «Sil». Aynı anda tek işlem; veritabanı da yalnız `failed` durumundaki
+ * girişi değiştirdiği için hızlı çift dokunma mükerrer sonuç üretmez.
+ */
+export function FailedInputList({ inputs, onChanged }: Props) {
+  const db = useDatabase();
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  async function runExclusive(task: () => Promise<void>) {
+    if (busyRef.current) {
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await task();
+    } catch {
+      Alert.alert('İşlem yapılamadı', 'Lütfen tekrar deneyin.');
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      await onChanged();
+    }
+  }
+
+  function handleRetry(input: NoteInput) {
+    void runExclusive(async () => {
+      await retryFailedInput(db, input.id);
+    });
+  }
+
+  function handleSaveAsNote(input: NoteInput) {
+    void runExclusive(async () => {
+      await saveFailedInputAsNote(db, {
+        id: input.id,
+        noteId: randomUUID(),
+        now: new Date().toISOString(),
+      });
+    });
+  }
+
+  function handleDelete(input: NoteInput) {
+    Alert.alert('Girişi sil', 'Bu işlenemeyen giriş kalıcı olarak silinecek.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: () =>
+          void runExclusive(async () => {
+            await deleteOpenInput(db, input.id);
+          }),
+      },
+    ]);
+  }
+
+  return (
+    <View>
+      {inputs.map((input) => (
+        <View key={input.id} style={styles.card}>
+          <Text style={styles.badge}>İşlenemedi</Text>
+          <Text style={styles.text} numberOfLines={6}>
+            {input.rawText.trim()}
+          </Text>
+          <Text style={styles.reason}>{failureReasonMessage(input.lastError)}</Text>
+          <View style={styles.actions}>
+            <Action label="Tekrar dene" disabled={busy} onPress={() => handleRetry(input)} />
+            <Action
+              label="Not olarak kaydet"
+              disabled={busy}
+              onPress={() => handleSaveAsNote(input)}
+            />
+            <Action label="Sil" destructive disabled={busy} onPress={() => handleDelete(input)} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Action({
+  label,
+  onPress,
+  disabled,
+  destructive = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+  destructive?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      hitSlop={6}
+      style={styles.action}
+    >
+      <Text style={[styles.actionText, destructive && styles.destructive, disabled && styles.disabled]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 8,
+    backgroundColor: '#fef2f2',
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#b91c1c',
+    marginBottom: 6,
+  },
+  text: {
+    fontSize: 15,
+    color: '#111827',
+    lineHeight: 21,
+  },
+  reason: {
+    marginTop: 6,
+    fontSize: 13,
+    color: '#6b7280',
+  },
+  actions: {
+    marginTop: 10,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  action: {
+    marginRight: 16,
+    paddingVertical: 4,
+  },
+  actionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2563eb',
+  },
+  destructive: {
+    color: '#b91c1c',
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+});

@@ -1,3 +1,4 @@
+import { failureReasonMessage, MAX_AUTO_ATTEMPTS } from '../domain/noteInput';
 import type { ProcessOutcome } from './processingQueue';
 import type { ProcessorKind } from './processor';
 
@@ -8,6 +9,8 @@ export function processorLabel(kind: ProcessorKind): string {
   switch (kind) {
     case 'mock':
       return 'simülasyon';
+    case 'remote':
+      return 'AI';
   }
 }
 
@@ -15,6 +18,7 @@ export function processorLabel(kind: ProcessorKind): string {
 export function outcomeMessage(
   outcome: ProcessOutcome | null,
   kind: ProcessorKind,
+  maxAttempts: number = MAX_AUTO_ATTEMPTS,
 ): OutcomeMessage | null {
   if (outcome === null) {
     return null;
@@ -28,10 +32,15 @@ export function outcomeMessage(
         text: `Son işlem (${label}): ${outcome.created} not oluşturuldu${inbox}.`,
       };
     }
+    case 'retrying':
+      return {
+        kind: 'error',
+        text: `Son işlem (${label}): ${failureReasonMessage(outcome.reason)} Deneme ${outcome.attemptCount}/${maxAttempts}; kısa süre sonra tekrar denenecek.`,
+      };
     case 'failed':
       return {
         kind: 'error',
-        text: `Son işlem (${label}): giriş işlenemedi, bekliyor. Uygulama yeniden açılınca tekrar denenir.`,
+        text: `Son işlem (${label}): ${failureReasonMessage(outcome.reason)} Giriş «İşlenemedi» olarak bekliyor; tekrar deneyebilir veya not olarak kaydedebilirsiniz.`,
       };
     case 'discarded':
       return null;

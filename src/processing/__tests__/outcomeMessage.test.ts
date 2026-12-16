@@ -25,3 +25,27 @@ describe('outcomeMessage', () => {
     expect(outcomeMessage(null, 'mock')).toBeNull();
   });
 });
+
+describe('outcomeMessage — P3', () => {
+  it('tekrar denenecek girişte deneme sayısını gösterir', () => {
+    expect(
+      outcomeMessage(
+        {
+          kind: 'retrying',
+          inputId: 'x',
+          reason: 'timeout',
+          attemptCount: 1,
+          nextAttemptAt: '2026-12-17T09:00:02.000Z',
+        },
+        'mock',
+      ),
+    ).toEqual({
+      kind: 'error',
+      text: 'Son işlem (simülasyon): İşlem zaman aşımına uğradı. Deneme 1/3; kısa süre sonra tekrar denenecek.',
+    });
+  });
+
+  it('gerçek işlemci «AI» olarak etiketlenir', () => {
+    expect(processorLabel('remote')).toBe('AI');
+  });
+});

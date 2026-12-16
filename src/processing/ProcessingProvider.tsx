@@ -12,6 +12,8 @@ import {
 import { AppState } from 'react-native';
 
 import { useDatabase } from '../data/DatabaseProvider';
+import { purgeProcessedInputs } from '../data/noteInputRepository';
+import { PROCESSED_RAW_TEXT_RETENTION_DAYS } from '../domain/noteInput';
 import { createMockProcessor } from './mockProcessor';
 import { createProcessingQueue, type ProcessingQueue, type QueueState } from './processingQueue';
 
@@ -26,7 +28,7 @@ const ProcessingContext = createContext<ProcessingContextValue | null>(null);
 const INITIAL_STATE: QueueState = {
   processorKind: 'mock',
   processingId: null,
-  failedIds: new Set(),
+  offline: false,
   lastOutcome: null,
   version: 0,
 };
@@ -41,8 +43,10 @@ export function useProcessing(): ProcessingContextValue {
 
 /**
  * Uygulama açıkken bekleyen girişleri işler (ADR-004: yalnız uygulama çalışırken).
- * P2'de işlemci deterministik mock'tur (ADR-014); P4'te güvenli backend adaptörü gelir.
- * Açılışta ve uygulama ön plana dönünce de tetiklenir.
+ * İşlemci şimdilik deterministik mock'tur (ADR-014); gerçek AI için güvenli backend adaptörü
+ * ADR-016'daki koşullar sağlanınca bağlanır.
+ * Açılışta önce süresi dolan işlenmiş ham metinler silinir (D-07), sonra kuyruk çalışır;
+ * uygulama ön plana dönünce de tetiklenir.
  */
 export function ProcessingProvider({ children }: { children: ReactNode }) {
   const db = useDatabase();
@@ -58,7 +62,19 @@ export function ProcessingProvider({ children }: { children: ReactNode }) {
       onChange: setState,
     });
     queueRef.current = queue;
-    void queue.run();
+
+    void (async () => {
+      try {
+        await purgeProcessedInputs(
+          db,
+          new Date().toISOString(),
+          PROCESSED_RAW_TEXT_RETENTION_DAYS,
+        );
+      } catch {
+        // Temizlik bir sonraki açılışta tekrar denenir; not alma etkilenmez.
+      }
+      await queue.run();
+    })();
 
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') {

@@ -15,8 +15,11 @@ import type { NoteProcessor, ProcessorCategory, ProcessRequest } from './process
  *    hiç eşleşme yoksa / birden çok eşleşme varsa / kullanıcıda o kategori yoksa `null` (Gelen Kutusu).
  * 3. Test işaretleri (yalnız geliştirme denemesi için):
  *    - Bir parçada `#bilinmeyen` → o not için var olmayan bir kategori kimliği döner (T05, AC-24).
- *    - Girişin herhangi bir yerinde `#bozuk` → yapısı bozuk yanıt döner (işlenemedi yolu).
+ *    - Girişin herhangi bir yerinde `#bozuk` → yapısı bozuk yanıt döner (doğrudan işlenemedi).
+ *    - `#hata` → her denemede servis hatası (otomatik denemeler tükenir, T06).
+ *    - `#yavas` → yanıt zaman aşımından geç gelir (timeout simülasyonu, T06).
  * 4. Gecikme: yanıt varsayılan olarak ~2 sn bekletilir; «işleniyor» durumu görülebilsin (T17).
+ *    Zaman aşımı 8 sn. Mock internet gerektirmez (çevrimdışı da çalışır).
  */
 
 type KeywordRule = {
@@ -112,18 +115,33 @@ export function mockProcess({ rawText, categories }: ProcessRequest): unknown {
   };
 }
 
+export const MOCK_ERROR_MARKER = '#hata';
+export const MOCK_SLOW_MARKER = '#yavas';
+export const MOCK_TIMEOUT_MS = 8000;
+
 export type MockProcessorOptions = {
   delayMs?: number;
+  timeoutMs?: number;
 };
+
+function sleep(ms: number): Promise<void> {
+  return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
+}
 
 export function createMockProcessor({
   delayMs = MOCK_DEFAULT_DELAY_MS,
+  timeoutMs = MOCK_TIMEOUT_MS,
 }: MockProcessorOptions = {}): NoteProcessor {
   return {
     kind: 'mock',
+    requiresNetwork: false,
+    timeoutMs,
     async process(request) {
-      if (delayMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      const text = toTurkishLowerCase(request.rawText);
+      // Yavaş yanıt: zaman aşımı süresini aşar (geç gelen yanıt kuyrukta yok sayılır).
+      await sleep(text.includes(MOCK_SLOW_MARKER) ? timeoutMs + 1000 : delayMs);
+      if (text.includes(MOCK_ERROR_MARKER)) {
+        throw new Error('Mock servis hatası simülasyonu');
       }
       return mockProcess(request);
     },

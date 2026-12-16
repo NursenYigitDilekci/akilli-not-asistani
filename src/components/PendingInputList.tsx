@@ -1,14 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { NoteInput } from '../domain/noteInput';
+import { MAX_AUTO_ATTEMPTS, type NoteInput } from '../domain/noteInput';
 import { EmptyState } from './Section';
 
 type Props = {
   inputs: readonly NoteInput[];
   /** Şu an işlenen giriş. */
   processingId: string | null;
-  /** Bu oturumda işlenemeyen girişler (P3'e kadar bekler). */
-  failedIds: ReadonlySet<string>;
+  /** İşlemci internet gerektiriyor ve bağlantı yok. */
+  offline: boolean;
   /** İşlemci etiketi, ör. «simülasyon». */
   processorLabel: string;
   onDelete: (input: NoteInput) => void;
@@ -26,21 +26,29 @@ function formatTime(iso: string): string {
 
 /**
  * Bekleyen girişler. Düzenleme sunulmaz; yalnız silinebilir (PRD D-01, AC-23).
- * Durum: Bekliyor / İşleniyor (işlemci etiketiyle) / İşlenemedi.
+ * Durum: Bekliyor / İşleniyor (işlemci etiketiyle) / Tekrar denenecek (deneme n/3) /
+ * Bağlantı bekleniyor. Otomatik denemeler tükenen giriş «İşlenemedi» kartına geçer (D-04).
  */
 export function PendingInputList({
   inputs,
   processingId,
-  failedIds,
+  offline,
   processorLabel,
   onDelete,
 }: Props) {
-  function statusText(id: string): string {
-    if (id === processingId) {
+  function isRetrying(input: NoteInput): boolean {
+    return input.id !== processingId && input.attemptCount > 0;
+  }
+
+  function statusText(input: NoteInput): string {
+    if (input.id === processingId) {
       return `İşleniyor (${processorLabel})…`;
     }
-    if (failedIds.has(id)) {
-      return 'İşlenemedi, bekliyor';
+    if (offline) {
+      return 'Bağlantı bekleniyor';
+    }
+    if (input.attemptCount > 0) {
+      return `Tekrar denenecek (deneme ${input.attemptCount}/${MAX_AUTO_ATTEMPTS})`;
     }
     return 'Bekliyor';
   }
@@ -58,10 +66,10 @@ export function PendingInputList({
           </Text>
           <View style={styles.footer}>
             <Text
-              style={[styles.meta, failedIds.has(input.id) && styles.metaError]}
+              style={[styles.meta, isRetrying(input) && styles.metaError]}
               accessibilityLiveRegion="polite"
             >
-              {statusText(input.id)} · {formatTime(input.createdAt)}
+              {statusText(input)} · {formatTime(input.createdAt)}
             </Text>
             <Pressable
               onPress={() => onDelete(input)}

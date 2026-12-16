@@ -22,11 +22,15 @@ export type ProcessRequest = {
   categories: readonly ProcessorCategory[];
 };
 
-/** `mock`: kural tabanlı simülasyon, gerçek AI değildir. P4'te `remote` eklenecek. */
-export type ProcessorKind = 'mock';
+/** `mock`: kural tabanlı simülasyon, gerçek AI değildir. `remote`: güvenli backend üzerinden AI (P4). */
+export type ProcessorKind = 'mock' | 'remote';
 
 export interface NoteProcessor {
   readonly kind: ProcessorKind;
+  /** İnternet gerektiriyor mu? Gerektiren işlemci çevrimdışıyken çağrılmaz, deneme hakkı harcanmaz (D-02). */
+  readonly requiresNetwork: boolean;
+  /** Tek çağrı için en uzun bekleme; aşılırsa zaman aşımı sayılır ve geç yanıt yok sayılır. */
+  readonly timeoutMs: number;
   /**
    * Beklenen yanıt yapısı: `{ notes: [{ text: string, categoryId: string | null }] }`.
    * Hata (ör. servis erişilemez) durumunda Promise reddedilir.

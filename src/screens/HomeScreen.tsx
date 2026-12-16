@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryManager } from '../components/CategoryManager';
+import { FailedInputList } from '../components/FailedInputList';
 import { NoteList } from '../components/NoteList';
 import { PendingInputList } from '../components/PendingInputList';
 import { Section } from '../components/Section';
@@ -23,6 +24,7 @@ import { useDatabase } from '../data/DatabaseProvider';
 import {
   createPendingInput,
   deleteOpenInput,
+  listFailedInputs,
   listPendingInputs,
 } from '../data/noteInputRepository';
 import { listRecentNotes } from '../data/noteRepository';
@@ -38,19 +40,22 @@ type Feedback = { kind: 'success' | 'error'; message: string };
 /**
  * Ana ekran. Kaydet, girişi cihazda kalıcı «bekleyen giriş» olarak saklar (FR-02, FR-04);
  * ardından işleme arka planda başlar ve kullanıcı yeni giriş yazabilir (ADR-004, AC-17).
- * P2'de işlemci kural tabanlı mock'tur; ekranda «simülasyon» olarak belirtilir (ADR-014).
+ * İşlemci kural tabanlı mock'tur; ekranda «simülasyon» olarak belirtilir (ADR-014).
+ * İşlenemeyen girişler ayrı «İşlenemedi» kartlarında görünür (D-04, D-11).
  */
 export function HomeScreen() {
   const db = useDatabase();
   const pending = useLocalQuery<NoteInput[]>(listPendingInputs, []);
+  const failed = useLocalQuery<NoteInput[]>(listFailedInputs, []);
   const categories = useLocalQuery<Category[]>(listCategories, []);
   const recentNotes = useLocalQuery<Note[]>(listRecentNotes, []);
-  const reloadInputs = pending.reload;
+  const reloadPending = pending.reload;
+  const reloadFailed = failed.reload;
   const reloadCategories = categories.reload;
   const reloadRecentNotes = recentNotes.reload;
   const processing = useProcessing();
   const { run: runProcessing } = processing;
-  const { processorKind, processingId, failedIds, lastOutcome, version } = processing.state;
+  const { processorKind, processingId, offline, lastOutcome, version } = processing.state;
   const label = processorLabel(processorKind);
   const lastMessage = outcomeMessage(lastOutcome, processorKind);
 
@@ -66,8 +71,14 @@ export function HomeScreen() {
     if (version === 0) {
       return;
     }
-    void Promise.all([reloadInputs(), reloadCategories(), reloadRecentNotes()]);
-  }, [version, reloadInputs, reloadCategories, reloadRecentNotes]);
+    void Promise.all([reloadPending(), reloadFailed(), reloadCategories(), reloadRecentNotes()]);
+  }, [version, reloadPending, reloadFailed, reloadCategories, reloadRecentNotes]);
+
+  // «İşlenemedi» kartında bir işlemden sonra: listeleri yenile, tekrar denemeyi başlat.
+  async function handleFailedChanged() {
+    await Promise.all([reloadPending(), reloadFailed(), reloadRecentNotes(), reloadCategories()]);
+    runProcessing();
+  }
 
   // Kategori silinince notlar Gelen Kutusu'na geçer; son notlardaki kategori adı da yenilenmeli.
   async function handleCategoriesChanged() {
@@ -116,7 +127,7 @@ export function HomeScreen() {
     setFeedback({ kind: 'success', message: 'Kaydedildi.' });
     savingRef.current = false;
     setSaving(false);
-    await reloadInputs();
+    await reloadPending();
     runProcessing();
   }
 
@@ -132,7 +143,7 @@ export function HomeScreen() {
           } catch {
             Alert.alert('Silinemedi', 'Giriş silinemedi. Lütfen tekrar deneyin.');
           }
-          await reloadInputs();
+          await reloadPending();
         },
       },
     ]);
@@ -192,6 +203,12 @@ export function HomeScreen() {
             </Text>
           )}
 
+          {failed.data.length > 0 && (
+            <Section title="İşlenemedi">
+              <FailedInputList inputs={failed.data} onChanged={handleFailedChanged} />
+            </Section>
+          )}
+
           <Section title="Bekleyen girişler">
             {pending.status === 'error' ? (
               <Text style={styles.feedbackError}>Bekleyen girişler yüklenemedi.</Text>
@@ -211,7 +228,7 @@ export function HomeScreen() {
                 <PendingInputList
                   inputs={pending.data}
                   processingId={processingId}
-                  failedIds={failedIds}
+                  offline={offline}
                   processorLabel={label}
                   onDelete={handleDelete}
                 />

@@ -176,3 +176,35 @@ describe('createMockProcessor', () => {
     }
   });
 });
+
+describe('mock hata simülasyonları (P3)', () => {
+  it('internet gerektirmez ve 8 sn zaman aşımı bildirir', () => {
+    const processor = createMockProcessor();
+    expect(processor.requiresNetwork).toBe(false);
+    expect(processor.timeoutMs).toBe(8000);
+  });
+
+  it('#hata servis hatası olarak reddedilir', async () => {
+    await expect(
+      createMockProcessor({ delayMs: 0 }).process(request('Süt al #HATA')),
+    ).rejects.toThrow();
+  });
+
+  it('#yavas yanıtı zaman aşımından geç verir', async () => {
+    jest.useFakeTimers();
+    try {
+      const processor = createMockProcessor({ delayMs: 0, timeoutMs: 1000 });
+      let done = false;
+      const promise = processor.process(request('Süt al #yavas')).then(() => {
+        done = true;
+      });
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(done).toBe(false);
+      await jest.advanceTimersByTimeAsync(1000);
+      await promise;
+      expect(done).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
