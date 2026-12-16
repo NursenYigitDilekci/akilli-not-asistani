@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 1.1 | Tarih: 16.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 1.2 | Tarih: 16.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -56,6 +56,17 @@ Bu etiketler veri modeli enum'larının kesinleştiği anlamına gelmez. Prototi
 
 Önceki görüşmede dört kavram ve ham metnin tutulması kabul edildi; tablolar, alanlar, anahtarlar, ilişkiler, kimlik ve indeks tasarımı final değildir. P1 öncesinde minimal ihtiyaç için şema öner ve PRD'ye karşı kontrol et.
 
+### P1 minimal şeması (kabul edildi, 16.12.2026)
+expo-sqlite (ADR-008). Kimlikler cihazda üretilen UUID metinleridir. Zamanlar ISO-8601 metindir.
+
+| Tablo | Alanlar | Kurallar |
+|---|---|---|
+| `categories` | `id`, `name`, `name_key`, `is_inbox`, `created_at` | `name_key` = kırpılmış ad, Türkçe kurallı küçük harf (D-06); UNIQUE. Gelen Kutusu sabit kimlikle ilk açılışta oluşturulur; yeniden adlandırılamaz/silinemez (AC-13). |
+| `notes` | `id`, `text`, `category_id`, `created_at`, `updated_at` | `category_id` her zaman geçerli bir kategori (FK). Kategori silinince notlar aynı transaction'da Gelen Kutusu'na taşınır (AC-11). Son 10 not `updated_at`'e göre. |
+| `note_inputs` | `id`, `raw_text`, `status`, `created_at` | Kaydet ile oluşan bekleyen giriş (FR-04). P1'de yalnız `pending`; yalnız silinebilir (D-01). P2/P3 durumları ve alanları migration ile eklenir. |
+
+Kapsam dışı bırakılanlar: işlem zamanı, deneme sayacı, hata bilgisi, 30 günlük temizlik (D-07), notun hangi girişten geldiği. Bunlar P2/P3'te eklenir.
+
 ## 6. Uygulama içi ayrım (öneri)
 - UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.
 - Application/business logic: kaydetme, kategori kuralları, işleme koordinasyonu.
@@ -64,7 +75,7 @@ Bu etiketler veri modeli enum'larının kesinleştiği anlamına gelmez. Prototi
 
 Bu fiziksel klasör yapısının bire bir dayatılması değildir. Küçük proje için mevcut Expo şablonuna uygun minimal modüler yapı yeterli.
 
-Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. Data access ve processor klasörleri ilgili paketlerde (P1/P2) eklenir.
+Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. P1'de `src/data/` (veritabanı arayüzü, şema/migration, repository'ler) eklenir; ekranlar expo-router ile `src/app/` altına taşınır (ADR-013). Processor klasörü P2'de.
 
 ## 7. Güvenlik ve gizlilik sınırları
 - Mobil client güvenilmeyen ortamdır. Sağlayıcının API anahtarı backend dışında saklanmaz.

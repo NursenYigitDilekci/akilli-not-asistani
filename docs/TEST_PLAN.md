@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 16.12.2026 | Versiyon: 1.2 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
+Tarih: 16.12.2026 | Versiyon: 1.4 | Durum: Onaylı – P0 iPhone testi geçti; diğer testler ilgili paketlerde
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -11,9 +11,9 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T04 | Çoklu giriş, fixture'da bir belirsiz düşünce | Bilinenler doğru, belirsiz Gelen Kutusu | AC-04 | P2/P4 |
 | T05 | Bir notta geçersiz kategori ID, diğerleri geçerli | Geçerliler kategorisine, geçersiz not Gelen Kutusu'na; yeni kategori oluşmaz | AC-05, AC-24 | P2/P4 |
 | T06 | Servis timeout/hata/geçersiz JSON, otomatik denemeler tükenir | Girdi Gelen Kutusu'nda «İşlenemedi» kartı, anlaşılır hata; deneme sayısı sınırlı | AC-06 | P3/P4 |
-| T07 | Not düzenle, uygulamayı kapat/aç | Güncel metin kalıcı | AC-07,20 | P1 |
+| T07 | Not düzenle, uygulamayı kapat/aç | Güncel metin kalıcı | AC-07,20 | P1 (otomatik), P2 (cihaz) |
 | T08 | Sil ve yeniden aç, gecikmiş yanıt simülasyonu | Silinen not geri gelmez | AC-08,21 | P1/P3 |
-| T09 | Market notunu Ev'e taşı | Tek doğru listede ve kalıcı | AC-09 | P1 |
+| T09 | Market notunu Ev'e taşı | Tek doğru listede ve kalıcı | AC-09 | P1 (otomatik), P2 (cihaz) |
 | T10 | Geçerli kategori ekle, yeniden adlandır | Ad güncel; notlar kaybolmaz | AC-10 | P1 |
 | T11 | Not bulunan kategori silme; önce iptal sonra onay | İptalde değişiklik yok; onayda notlar Gelen Kutusu | AC-11 | P1 |
 | T12 | Boş, yalnız boşluk, mükerrer kategori adı; «Market»/«market», « Market », «İş»/«iş» | Reddet, hata göster | AC-12 | P1 |
@@ -42,6 +42,9 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 |---|---|---|---|
 | 16.12.2026 | T01 (P0 ön kontrol) | — | P0 iskeleti: typecheck ve lint hatasız, expo-doctor 20/20, iOS/Android bundle derlendi, geliştirme sunucusu açıldı. Fiziksel iPhone'da Expo Go ile açılış henüz kullanıcı tarafından denenmedi. Bu ön kontroller AC-01'i tek başına karşılamaz; kalıcı kategori/not verisi P1'de. |
 | 16.12.2026 | T01 (P0 kapsamı) | PASS – fiziksel iPhone, Expo Go | 10 maddelik kontrol listesi kullanıcı tarafından geçti: başlık güvenli alanda, «kaydedilmiyor» uyarısı, giriş alanı ilk ekranda ve klavye açılıyor, boş/yalnız boşlukta Kaydet pasif, metinle aktif, Kaydet bilgi mesajı gösterip metni koruyor, mesaj düzenlemede kayboluyor, uzun metinde düğmeye kaydırarak ulaşılıyor, boş Kategoriler/Son notlar. Ön koşul: Expo CLI ve Expo Go'da aynı Expo hesabıyla giriş. Android denenmedi. Gerçek kategori/not verisiyle AC-01 tekrar P1/P5'te. |
+| 16.12.2026 | P1a otomatik (`npm test`, 17 test) | PASS | Kategori adı kuralı: boş/boşluk, kırpma, büyük/küçük harf, Türkçe İ/i ve I/ı (T12'nin kural kısmı). Şema: migration tekrarı, tek Gelen Kutusu, UNIQUE ad anahtarı, Gelen Kutusu adının kullanılamaması, boş metin CHECK, yabancı anahtar, transaction geri alma, dosya veritabanında kapat/aç kalıcılığı (T20'nin veri katmanı kısmı). Node `node:sqlite` üzerinde; cihazdaki expo-sqlite ayrıca kontrol edilecek. UI tarafı T12/T20 P1c–P1e'de. |
+
+P1'de kullanıcı not oluşturamadığı için (D-01) not düzenleme/silme/taşıma testleri P1'de otomatik çalışır; cihazdaki tekrarı P2'dedir.
 
 ## Test katmanları
 - Unit: boş girdi, kategori adı kuralları, processor sözleşmesi, geçerli kategori kimliği, durum ve idempotency.

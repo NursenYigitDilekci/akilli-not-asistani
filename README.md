@@ -2,7 +2,7 @@
 
 Local-first, metin tabanlı not uygulaması (React Native + TypeScript + Expo). Ürün ve teknik kararlar `docs/` altındadır; güncel iş paketi için `docs/IMPLEMENTATION_PLAN.md`'ye bakın.
 
-**Durum (P0):** çalışan iskelet; fiziksel iPhone'da Expo Go ile doğrulandı. Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
+**Durum:** P0 tamamlandı (iPhone'da doğrulandı); P1 devam ediyor — yerel veritabanı (expo-sqlite) açılışta hazırlanıyor. Ana ekranda not giriş alanı, Kaydet düğmesi ve boş «Kategoriler» / «Son notlar» alanları var. **Notlar henüz kaydedilmiyor** (kalıcı kayıt P1'de). Backend, AI, giriş ve ses yok.
 
 ## Gereksinimler
 - Node.js LTS (geliştirmede 24.13 ile doğrulandı), npm
@@ -29,9 +29,10 @@ Expo Go ile aynı QR kodu okutun veya emülatör açıkken terminalde `a` tuşun
 ```powershell
 npm run typecheck   # TypeScript (tsc --noEmit)
 npm run lint        # ESLint (eslint-config-expo)
+npm test            # Jest (jest-expo)
 npx expo-doctor     # bağımlılık/SDK uyumu
 ```
-Henüz otomatik test framework'ü yok; test edilecek iş mantığıyla birlikte P1'de eklenecek.
+Veri katmanı testleri, cihazdaki expo-sqlite yerine Node'un yerleşik `node:sqlite` modülüyle aynı SQL'i çalıştırır (`src/data/testing/`). Testlerdeki «ExperimentalWarning: SQLite» uyarısı Node'dan gelir ve beklenen bir durumdur.
 
 ## Klasör yapısı
 ```
@@ -39,6 +40,7 @@ App.tsx                 Kök bileşen (SafeAreaProvider + ana ekran)
 src/screens/            Ekranlar (şimdilik yalnız HomeScreen)
 src/components/         Küçük, tekrar kullanılan UI parçaları
 src/domain/             UI'dan bağımsız iş kuralları
+src/data/               Veritabanı arayüzü, expo-sqlite adaptörü, şema/migration
 docs/                   PRD, mimari, ADR, plan, test planı, backlog
 ```
 

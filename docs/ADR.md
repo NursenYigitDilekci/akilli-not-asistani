@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 16.12.2026 | Versiyon: 1.1 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 16.12.2026 | Versiyon: 1.2 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -52,11 +52,13 @@ Durum: Kabul edildi (v0.2'de saklama süresi netleşti).
 - Sonuç: tablo/alan tasarımı P1 öncesi minimal Domain Model'de yapılır.
 
 ## ADR-008 — Yerel veritabanı adayı
-Durum: Öneri; henüz kullanıcı tarafından kesin onaylanmadı.
+Durum: Kabul edildi (16.12.2026, P1 başlangıcı). Önceki durum: öneri.
 - Önerilen: expo-sqlite; ilişkili kategori/not bilgisi, kalıcılık, transaction, basit yerel sorgular.
 - Alternatif aday: basit key-value saklama (çok basit yapı için); daha büyük ilişkisel gereksinimlerde sınırlı olabilir.
 - Gerekçe: ayrı backend gerektirmez; notlar ve kategoriler için yapısal yerel veri sağlar.
 - P1 öncesinde Expo sürümü ve fiziksel cihaz uyumu doğrulanarak karar kesinleştirilir. Resmî kaynak: https://docs.expo.dev/versions/latest/sdk/sqlite/
+- Güncelleme (16.12.2026): expo-sqlite `~58.0.19` (SDK 58, Expo Go'da hazır) kesinleşti. Şema sürümü `PRAGMA user_version` ve sıralı migration listesiyle yönetilir. Kimlikler cihazda `expo-crypto` `randomUUID()` ile üretilir. Minimal şema ARCHITECTURE §5'te.
+- Test: `jest-expo`. Veri katmanı küçük bir veritabanı arayüzünün arkasındadır; testlerde aynı SQL Node'un yerleşik `node:sqlite` modülüyle çalıştırılır (ek bağımlılık yok). Cihazdaki davranış ayrıca manuel test edilir.
 
 ## ADR-009 — Backend erişimi: tek izinli hesapla giriş
 Durum: Kabul edildi (v0.2).
@@ -87,14 +89,23 @@ Durum: Kabul edildi (16.12.2026, P0 onayıyla).
 - Karar: Expo SDK 58 `blank-typescript`, router yok. Lint için `eslint-config-expo`, tip kontrolü `tsc --noEmit`. Güvenli alan için `react-native-safe-area-context`.
 - Gerekçe: en az bağımlılık; tek ekran için yönlendirme gereksiz. Şablonla gelen `AGENTS.md` (Expo Router zorunlu kılıyor) ve Claude eklenti ayarı projeye alınmadı.
 - Sonuç: ikinci ekran (ör. kategori detayı) gerektiğinde router ihtiyacı yeniden değerlendirilir ve bu kayda güncelleme notu düşülür.
+- Güncelleme (16.12.2026): navigasyon kısmının yerini aldı: ADR-013. Şablon ve lint/typecheck kararları geçerli.
+
+## ADR-013 — Navigasyon: expo-router
+Durum: Kabul edildi (16.12.2026, P1 başlangıcı).
+- Bağlam: PRD notların kategori altında görüntülenmesini ister; kategori detayı ikinci bir ekran gerektirir.
+- Alternatifler: router'sız state ile ekran değiştirme (bağımlılık yok, geri hareketleri elle yazılır); expo-router.
+- Karar: expo-router (SDK 58 uyumlu sürüm `npx expo install` ile). Ekranlar `src/app/` altına taşınır; ekran dışı kod (`components`, `domain`, `data`) `src/app/` dışında kalır.
+- Gerekçe: Expo'nun resmî yönlendirmesi; iOS geri kaydırma ve Android geri tuşu platforma uygun çalışır.
+- Sonuç: geçiş, kategori detayının eklendiği P1 alt adımında yapılır.
 
 ## Açık kararlar
 | Konu | Karar zamanı |
 |---|---|
-| Domain Model (tablolar/alanlar) | P1 öncesi minimal tasarım; P4 öncesi gizlilik kontrolü |
+| Domain Model (tablolar/alanlar) | P1 minimal şeması kabul edildi (ARCHITECTURE §5); P2/P3 alanları ilgili pakette; P4 öncesi gizlilik kontrolü |
 | Kimlik servisi seçimi | P4 öncesi |
 | ~~Router/uygulama şablonu, minimum UI yapılandırması~~ | Kapandı: ADR-012 |
-| Test araçları, veri deposu ve bağımlılıklar | İlgili iş paketi |
+| Test araçları, veri deposu ve bağımlılıklar | P1: expo-sqlite, expo-crypto, jest-expo kabul edildi (ADR-008); diğerleri ilgili pakette |
 | AI çıkış kontratı, doğruluk seti | P2'de mock kontratı; P4'te gerçek sağlayıcı doğrulaması |
 | AI sağlayıcı/model, backend platformu, erişim ve maliyet | P4 öncesi |
 | Arka plan yürütme, timeout süreleri, deneme aralıkları (kurallar ADR-010'da) | P2/P3 |

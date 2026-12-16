@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.2 | Tarih: 16.12.2026
-Durum: Onaylı – P0 tamamlandı (iPhone'da doğrulandı); sıradaki P1.
+Versiyon: 1.4 | Tarih: 16.12.2026
+Durum: Onaylı – P0 tamamlandı; P1 devam ediyor.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -8,7 +8,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | Paket | Çıktı | Durum |
 |---|---|---|
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
-| P1 | Kalıcı yerel not/kategori yönetimi | Sıradaki |
+| P1 | Kalıcı yerel not/kategori yönetimi | Devam ediyor (P1a) |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Bekliyor |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Bekliyor |
@@ -32,6 +32,16 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 - Geçersiz giriş ve kullanıcı bildirimleri.
 - DoD: sentetik notlar ve kategoriler tekrar açılışta kalır; CRUD, boş/mükerrer ad (büyük/küçük harf, Türkçe İ/ı dahil), kategori silme ve taşıma testleri geçer. UI yerel kayıt olmadan başarılı gibi davranmaz.
 - Öğrenme: Domain Model, CRUD, yerel veri tabanı, veri kalıcılığı.
+- Kararlar (16.12.2026): expo-sqlite ve minimal şema (ADR-008, ARCHITECTURE §5), expo-router (ADR-013). P1'de not oluşturan kullanıcı akışı yoktur (Kaydet bekleyen giriş üretir, D-01); not düzenle/sil/taşı P1'de **yalnız otomatik testlerle** doğrulanır, cihazda P2'de notlar oluştuğunda denenir.
+- Alt adımlar:
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P1a | Veritabanı arayüzü, şema/migration, Gelen Kutusu tohumu, kategori adı kuralı, Jest altyapısı | Kod tamam, otomatik testler geçti; cihazda açılış kontrolü bekliyor |
+| P1b | Kaydet → bekleyen giriş; bekleyen listesi ve silme | Bekliyor |
+| P1c | Kategori oluştur/yeniden adlandır/sil, Gelen Kutusu koruması | Bekliyor |
+| P1d | expo-router; son 10 not, kategori detayı, not düzenle/sil/taşı | Bekliyor |
+| P1e | Doküman ve cihaz testi | Bekliyor |
 
 ## P2 — Mock note processing
 - Basit tipli sözleşmeyi oluştur: ham metin + kategori listesi → not metni ve geçerli kategori kimliği veya belirsiz. Bölme kuralı PRD D-05.
