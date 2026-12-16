@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 16.12.2026 | Versiyon: 1.3 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 17.12.2026 | Versiyon: 1.4 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -100,15 +100,27 @@ Durum: Kabul edildi (16.12.2026, P1 başlangıcı).
 - Sonuç: geçiş, kategori detayının eklendiği P1 alt adımında yapılır.
 - Güncelleme (16.12.2026, P1d): uygulandı. `expo-router ~58.1.1` ve eşleri (`react-native-screens`, `expo-linking`, `expo-constants`) `npx expo install` ile kuruldu; `main` = `expo-router/entry`, `scheme` = `akillinot`. `App.tsx`/`index.ts` kaldırıldı. Rotalar: `src/app/_layout.tsx`, `index.tsx`, `category/[id].tsx`, `note/[id].tsx`; rota dosyaları ince, ekranlar `src/screens/`'te. Deneysel `typedRoutes` ve `@/` yol takma adı açılmadı (gerekmedi).
 
+## ADR-014 — Not işleme sözleşmesi ve deterministik mock (P2)
+Durum: Kabul edildi (17.12.2026, P2 başlangıcında kullanıcı onayıyla).
+- Bağlam: ADR-005 değiştirilebilir bir işlemci sözleşmesi ister; gerçek AI'dan önce akış, doğrulama ve Gelen Kutusu davranışı mock ile denenecek. Mock gerçek AI olarak sunulmaz.
+- Sözleşme (`src/processing/processor.ts`): `process({ inputId, rawText, categories: {id, name}[] }) → Promise<unknown>`. Beklenen yanıt `{ notes: [{ text, categoryId | null }] }`; `null` = belirsiz. Gelen Kutusu işlemciye gönderilmez. Yanıt güvenilmeyen girdidir ve her zaman `validateProcessorOutput`'tan geçer; mock da aynı yoldan geçer.
+- Doğrulama: `notes` 1–20 öğeli dizi değilse bozuk. Metni string olmayan/boş öğe atılır; hiç not kalmazsa bozuk. Kategori kimliği null, string değil veya mevcut listede yoksa → Gelen Kutusu (D-03). Fazladan alanlar yok sayılır; yeni kategori oluşmaz.
+- Mock kuralları (`src/processing/mockProcessor.ts`): `,` `;` satır sonu ve cümle sonu (`.!?` ardından boşluk/son) ayırıcıdır; «ve»den bölünmez (D-05). Anahtar kelime sözlüğü Market/İş/Ev adlarını önerir, kullanıcının kategorileriyle D-06 kuralına göre eşleşir; tek eşleşme → o kategori, aksi halde Gelen Kutusu. İlk harf büyütülür. Test işaretleri: `#bilinmeyen` → var olmayan kategori kimliği (T05); `#bozuk` → yapısı bozuk yanıt. Yanıt ~2 sn geciktirilir. Bilinen sınır: «Süt, ekmek ve yumurta al» 2 not olur (mock AI değildir).
+- Uygulama: sonuç tek transaction'da yazılır; önce giriş `pending → processed` yapılır, değişmediyse (silinmiş/işlenmiş) sonuç atılır; kategori uygulama anında yoksa not Gelen Kutusu'na (ADR-010, D-01, D-08). Aynı girişten çıkan notların sırası milisaniye farklı zaman damgalarıyla korunur.
+- Koordinatör: uygulama açıkken bekleyen girişleri kayıt sırasıyla tek tek işler; açılışta, ön plana dönüşte, ana ekran odağında ve kayıttan sonra tetiklenir. Aynı anda tek çalışma; çalışırken gelen tetikleme yeni tur başlatır.
+- P2 hata kararı (geçici, P3'te genişler): işlemci hatası veya bozuk yanıtta giriş `pending` kalır ve o oturumda «İşlenemedi, bekliyor» gösterilir; aynı oturumda tekrar denenmez, uygulama tamamen kapatılıp açılınca bir kez daha denenir. Otomatik tekrar deneme, kalıcı «işlenemedi» durumu ve kart P3'te (D-02, D-04).
+- Ekranda: ana ekran uyarısı işlemenin «kural tabanlı simülasyon, gerçek yapay zekâ değil» olduğunu söyler; işlenen kartta «İşleniyor (simülasyon)…», son işlem için «Son işlem (simülasyon): N not oluşturuldu» gösterilir.
+- Sonuç: P4'te aynı sözleşmeyi uygulayan HTTP adaptörü (`kind: 'remote'`) eklenir; doğrulayıcı ve uygulama değişmez.
+
 ## Açık kararlar
 | Konu | Karar zamanı |
 |---|---|
-| Domain Model (tablolar/alanlar) | P1 minimal şeması kabul edildi (ARCHITECTURE §5); P2/P3 alanları ilgili pakette; P4 öncesi gizlilik kontrolü |
+| Domain Model (tablolar/alanlar) | P1 minimal şeması ve P2 migration 2 kabul edildi (ARCHITECTURE §5); P3 alanları ilgili pakette; P4 öncesi gizlilik kontrolü |
 | Kimlik servisi seçimi | P4 öncesi |
 | ~~Router/uygulama şablonu, minimum UI yapılandırması~~ | Kapandı: ADR-012 |
 | Test araçları, veri deposu ve bağımlılıklar | P1: expo-sqlite, expo-crypto, jest-expo kabul edildi (ADR-008); diğerleri ilgili pakette |
-| AI çıkış kontratı, doğruluk seti | P2'de mock kontratı; P4'te gerçek sağlayıcı doğrulaması |
+| AI çıkış kontratı, doğruluk seti | P2 mock kontratı kabul edildi (ADR-014); P4'te gerçek sağlayıcı doğrulaması ve doğruluk seti |
 | AI sağlayıcı/model, backend platformu, erişim ve maliyet | P4 öncesi |
-| Arka plan yürütme, timeout süreleri, deneme aralıkları (kurallar ADR-010'da) | P2/P3 |
+| Arka plan yürütme, timeout süreleri, deneme aralıkları (kurallar ADR-010'da) | P2: yalnız uygulama açıkken işleme (ADR-014); timeout ve deneme aralıkları P3 |
 | Açık kayıt, kullanıcı izolasyonu ve senkronizasyon | Sonraki faz, genel erişim öncesi |
 | Dağıtım, build ve App Store/Google Play | Sonraki faz |

@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.9 | Tarih: 17.12.2026
-Durum: Onaylı – P0 ve P1 tamamlandı; sıradaki P2.
+Versiyon: 1.10 | Tarih: 17.12.2026
+Durum: Onaylı – P0 ve P1 tamamlandı; P2 kodu tamamlandı, iPhone testi bekliyor.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -9,7 +9,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 |---|---|---|
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
 | P1 | Kalıcı yerel not/kategori yönetimi | Tamamlandı – iPhone'da doğrulandı; not ekranının cihaz testi P2'de |
-| P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Sıradaki |
+| P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Kod ve otomatik testler tamamlandı – iPhone testi bekliyor |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Bekliyor |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Bekliyor |
 | P5 | İlk MVP iPhone + Android doğrulaması | Bekliyor |
@@ -51,6 +51,16 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 - Sonuçları doğrula; Bölme, kategorilendirme, Gelen Kutusu akışını tamamla.
 - DoD: PRD'deki örnekleri mock ile uçtan uca çalıştır, sonuçların simülasyon olduğunu göster. Bilinmeyen kategori kimlikli not Gelen Kutusu'na gider; yeni kategori oluşmaz (D-03). Bu aşamada gerçek AI veya API anahtarı yoktur.
 - Öğrenme: interface, adapter, mock, async çalışma, validation.
+- Kararlar (17.12.2026): sözleşme, doğrulama, mock kuralları ve P2 hata davranışı ADR-014'te; şema migration 2 ARCHITECTURE §5'te. Kullanıcı onayıyla: hata/bozuk yanıtta giriş bekler (otomatik deneme P3), `#bilinmeyen` test işareti, ~2 sn mock gecikmesi. Gece çalışmasında ajan kararıyla eklenenler (geri alınabilir): `#bozuk` test işareti, ön plana dönüşte işleme tetiklemesi; ayrıntı `docs/P2_TEST_VE_GECE_RAPORU.md`.
+- Sonuç (17.12.2026, cihaz testi öncesi): 110 otomatik test, typecheck, lint ve iOS/Android bundle başarılı. PRD örnekleri (T02, T03, T04, T05, T27) ve yarış senaryoları (T17, silinen giriş, silinen kategori, tekrar uygulama) otomatik testlerde geçti. Ek bağımlılık yok, ücretli servis yok. Cihaz testi bekliyor (kontrol listesi TEST_PLAN «P2 cihaz kontrol listesi»). Android denenmedi (P5).
+- Alt adımlar:
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P2a | Sözleşme tipleri, yanıt doğrulayıcı, deterministik mock | Tamamlandı (otomatik testler) |
+| P2b | Migration 2, sonucu tek transaction'da uygulama | Tamamlandı (otomatik testler) |
+| P2c | İşleme kuyruğu, ana ekranda «işleniyor/simülasyon» durumu | Kod tamamlandı (otomatik testler + bundle); iPhone testi bekliyor |
+| P2d | Dokümanlar (ADR-014, ARCHITECTURE, TEST_PLAN, README) | Tamamlandı; cihaz sonucu sonra işlenecek |
 
 ## P3 — Dayanıklılık ve veri güvenilirliği
 - Bekleme/çevrimdışı davranışı, bağlantı döndüğünde uygulama işlemi sürdürebildiğinde tekrar başlatma.

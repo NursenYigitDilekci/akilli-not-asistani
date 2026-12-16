@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 1.3 | Tarih: 16.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 1.4 | Tarih: 17.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -67,6 +67,13 @@ expo-sqlite (ADR-008). Kimlikler cihazda üretilen UUID metinleridir. Zamanlar I
 
 Kapsam dışı bırakılanlar: işlem zamanı, deneme sayacı, hata bilgisi, 30 günlük temizlik (D-07), notun hangi girişten geldiği. Bunlar P2/P3'te eklenir.
 
+### P2 değişikliği — migration 2 (kabul edildi, 17.12.2026)
+| Tablo | Değişiklik | Kurallar |
+|---|---|---|
+| `note_inputs` | `status` yalnız `pending` / `processed` (CHECK); yeni `processed_at` | `pending` ⇔ `processed_at IS NULL` (CHECK). SQLite mevcut sütuna CHECK ekleyemediği için tablo yeniden kurulup veriler kopyalanır. İşlenmiş girişin ham metni saklanır ama gösterilmez (D-07); 30 günlük temizlik P3'te `processed_at` ile. |
+
+Eklenmeyenler: notun hangi girişten geldiği (mükerrer önleme durum kontrolüyle sağlanıyor, ADR-014), deneme sayacı, hata bilgisi, «işlenemedi» durumu (P3).
+
 ## 6. Uygulama içi ayrım (öneri)
 - UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.
 - Application/business logic: kaydetme, kategori kuralları, işleme koordinasyonu.
@@ -75,7 +82,7 @@ Kapsam dışı bırakılanlar: işlem zamanı, deneme sayacı, hata bilgisi, 30 
 
 Bu fiziksel klasör yapısının bire bir dayatılması değildir. Küçük proje için mevcut Expo şablonuna uygun minimal modüler yapı yeterli.
 
-Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. P1 sonunda: `src/app/` yalnız rota dosyaları (expo-router, ADR-013), `src/screens/` ekranlar (Ana, Kategori, Not), `src/components/` UI parçaları, `src/hooks/useLocalQuery` (ekran odaklandığında yerel veriyi yeniden okur), `src/domain/` UI'dan bağımsız kurallar ve tipler, `src/data/` veritabanı arayüzü, expo-sqlite adaptörü, şema/migration ve repository'ler (`noteInput`, `category`, `note`). Processor klasörü P2'de.
+Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. P1 sonunda: `src/app/` yalnız rota dosyaları (expo-router, ADR-013), `src/screens/` ekranlar (Ana, Kategori, Not), `src/components/` UI parçaları, `src/hooks/useLocalQuery` (ekran odaklandığında yerel veriyi yeniden okur), `src/domain/` UI'dan bağımsız kurallar ve tipler, `src/data/` veritabanı arayüzü, expo-sqlite adaptörü, şema/migration ve repository'ler (`noteInput`, `category`, `note`). P2: `src/processing/` — sözleşme (`processor.ts`), yanıt doğrulayıcı (`validateOutput.ts`), mock (`mockProcessor.ts`), koordinatör (`processingQueue.ts`), React bağlamı (`ProcessingProvider.tsx`, kök düzende `DatabaseProvider` içinde) ve ekran mesajı (`outcomeMessage.ts`). Sonucu yazan transaction `src/data/processingRepository.ts`'te (ADR-014).
 
 ## 7. Güvenlik ve gizlilik sınırları
 - Mobil client güvenilmeyen ortamdır. Sağlayıcının API anahtarı backend dışında saklanmaz.

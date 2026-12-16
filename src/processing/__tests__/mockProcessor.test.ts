@@ -112,6 +112,13 @@ describe('mock işlemci — kategori kuralları', () => {
     expect(guessCategoryId('Eve erken git', CATEGORIES)).toBe('c-ev');
   });
 
+  it('cihaz test listesindeki örnekler beklenen kategoriye gider', () => {
+    expect(guessCategoryId('Toplantı notlarını hazırla', CATEGORIES)).toBe('c-is');
+    expect(guessCategoryId('Bulaşıkları yıka', CATEGORIES)).toBe('c-ev');
+    expect(guessCategoryId('Peynir al', CATEGORIES)).toBe('c-market');
+    expect(guessCategoryId('Faturayı öde', CATEGORIES)).toBeNull();
+  });
+
   it('büyük harfli ve Türkçe karakterli yazımı tanır', () => {
     expect(guessCategoryId('ÇAMAŞIRLARI KURUT', CATEGORIES)).toBe('c-ev');
     expect(guessCategoryId('İşe git', CATEGORIES)).toBe('c-is');

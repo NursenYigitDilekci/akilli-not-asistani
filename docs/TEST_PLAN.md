@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 17.12.2026 | Versiyon: 1.9 | Durum: Onaylı – P0 ve P1 testleri geçti; diğer testler ilgili paketlerde
+Tarih: 17.12.2026 | Versiyon: 1.10 | Durum: Onaylı – P0 ve P1 testleri geçti; P2 otomatik testleri geçti, P2 cihaz testi bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -51,6 +51,12 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 16.12.2026 | P1d otomatik (`npm test`, toplam 51 test) | PASS | Not: kategori adıyla okuma; son 10 not, en yeni önce (D-11); kategoriye göre liste; metin düzenleme ve boş metin reddi (T07); silinmiş notun düzenlemeyle geri gelmemesi (T08/AC-21 veri katmanı); taşıma, Gelen Kutusu'na taşıma, silinmiş kategoriye taşıma reddi (T09); silme (T08); dosya veritabanında düzenle/taşı/sil sonrası kapat/aç kalıcılığı (T07, T09, T20). Bundle: expo-router dört rotayı `src/app`'ten buldu. |
 | 16.12.2026 | P1 cihaz kontrol listesi (ilk tur) | 8/9 PASS, #4 FAIL → düzeltildi, tekrar test bekliyor | #4: kategori ekranında «Bu kategoride not yok.» iOS başlık çubuğunun altında kalıyor, aşağı çekince görünüyordu. Neden: native başlık altında ScrollView içerik boşluğu ayarlanmamıştı. Düzeltme: Kategori ve Not ekranındaki ScrollView'lara `contentInsetAdjustmentBehavior="automatic"`; Not ekranının hata/bulunamadı durumları da ScrollView içine alındı. Diğer maddeler geçti. (kullanıcı bildirimi) |
 | 17.12.2026 | P1 cihaz kontrol listesi #4 (tekrar) | PASS – fiziksel iPhone, Expo Go | Kategori ekranında boş durum metni başlık altında kalmadan görünüyor. P1 cihaz listesi 9/9 PASS. (kullanıcı bildirimi) |
+| 17.12.2026 | P2a otomatik (`npm test`, toplam 81 test) | PASS | Doğrulayıcı: bozuk yapı, boş dizi, 20'den fazla not, kısmen geçersiz öğeler (D-03), bilinmeyen/eksik kategori kimliği → Gelen Kutusu (AC-24), fazladan alanlar yok sayılır. Mock + doğrulayıcı: T02, T03, T04, T27 (D-05), T05 (`#bilinmeyen`), `#bozuk`; kategori adı D-06 eşleşmesi, kullanıcıda kategori yoksa Gelen Kutusu, çoklu eşleşme belirsiz, «evrak» ≠ Ev; bölme kuralları; ~2 sn gecikme. |
+| 17.12.2026 | P2b otomatik (toplam 95 test) | PASS | Migration 2: sürüm 1'deki bekleyen girişler korunur; durum/işlem zamanı CHECK'leri. Sonuç uygulama: notlar kategorilerine, sıra korunur, belirsiz/bilinmeyen → Gelen Kutusu, yeni kategori yok (T05), işlem sırasında silinen kategori → Gelen Kutusu (T28 veri katmanı), ikinci uygulama atılır (T19 veri katmanı), silinmiş girişin sonucu atılır (T25 veri katmanı), hata olursa hiçbir şey yazılmaz, dosya veritabanında kapat/aç sonrası mükerrer yok. |
+| 17.12.2026 | P2c otomatik (toplam 110 test) + bundle | PASS | Kuyruk mock ile uçtan uca: PRD örnekleri; kayıt sırası; bozuk yanıt/hata → giriş bekler, aynı oturumda tekrar denenmez, yeni oturumda işlenir; T17 (işlem sürerken kaydedilen giriş aynı çalışmada işlenir); paralel tetiklemede tek işlem; işlem sürerken silinen giriş → not yok (T25); işlem sürerken silinen kategori → Gelen Kutusu (T28); Gelen Kutusu işlemciye gönderilmez. Ekran mesajı «simülasyon» etiketli; cihaz listesindeki örnek cümlelerin kategorileri. `expo export` iOS ve Android bundle derlendi. Ekran bileşenlerinin otomatik render testi yok (ek bağımlılık eklenmedi); UI cihazda denenecek. |
+
+## P2 cihaz kontrol listesi
+Adım adım tarif ve beklenen sonuçlar: `docs/P2_TEST_VE_GECE_RAPORU.md` §2. Kapsadığı testler: T02, T03, T04, T05, T17, T25 (UI), T27, P2 hata davranışı (`#bozuk`) ve P1'den kalan cihaz testleri T07, T08, T09, notlu kategori detayı ve notlu kategori silme (T11). Sonuçlar bu tablonun «Sonuç kaydı»na işlenir.
 
 P1'de kullanıcı not oluşturamadığı için (D-01) not düzenleme/silme/taşıma testleri P1'de otomatik çalışır; cihazdaki tekrarı P2'dedir.
 

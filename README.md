@@ -2,7 +2,7 @@
 
 Local-first, metin tabanlı not uygulaması (React Native + TypeScript + Expo). Ürün ve teknik kararlar `docs/` altındadır; güncel iş paketi için `docs/IMPLEMENTATION_PLAN.md`'ye bakın.
 
-**Durum:** P0 ve P1 tamamlandı (iPhone'da doğrulandı); sıradaki P2 — Kaydet girişi cihazda «bekleyen giriş» olarak saklar; bekleyen girişler listelenir ve silinebilir. Kategoriler oluşturulur, yeniden adlandırılır, silinir (notlar Gelen Kutusu'na taşınır); kategori adına dokununca notları açılır. Not ekranında düzenleme, taşıma ve silme var. Kategorilere ayırma henüz yok (P2); bu yüzden P1'de telefonda not oluşmaz. Backend, AI, giriş ve ses yok.
+**Durum:** P0 ve P1 tamamlandı (iPhone'da doğrulandı); P2 kodu tamamlandı, iPhone testi bekliyor — Kaydet girişi cihazda «bekleyen giriş» olarak saklar; ardından uygulama açıkken giriş **kural tabanlı bir simülasyonla (mock, gerçek AI değil)** bağımsız notlara ayrılır ve mevcut kategorilere (yoksa Gelen Kutusu'na) yazılır. Kategoriler oluşturulur, yeniden adlandırılır, silinir (notlar Gelen Kutusu'na taşınır); kategori adına dokununca notları açılır. Not ekranında düzenleme, taşıma ve silme var. Backend, gerçek AI, giriş ve ses yok; veri cihaz dışına çıkmaz.
 
 ## Gereksinimler
 - Node.js LTS (geliştirmede 24.13 ile doğrulandı), npm
@@ -42,10 +42,13 @@ src/components/         Küçük, tekrar kullanılan UI parçaları
 src/domain/             UI'dan bağımsız iş kuralları
 src/data/               Veritabanı arayüzü, expo-sqlite adaptörü, şema/migration, repository'ler
 src/hooks/              Ekranların veri okuma hook'u (useLocalQuery)
+src/processing/         İşlemci sözleşmesi, yanıt doğrulayıcı, mock işlemci, işleme kuyruğu (ADR-014)
 docs/                   PRD, mimari, ADR, plan, test planı, backlog
 ```
 
 ## Bilinen sınırlar
-- Girişler işlenmez; «bekliyor» olarak kalır (işleme P2'de). Not ekranı telefonda P2'de notlar oluşunca denenebilir; P1'de otomatik testlerle doğrulandı.
+- Kategorilere ayırma bir **simülasyondur**: virgül/noktalı virgül/satır sonu/cümle sonundan böler, küçük bir anahtar kelime sözlüğüyle Market/İş/Ev adlı kategorileri bulur (bkz. ADR-014). «Süt, ekmek ve yumurta al» gibi virgüllü listeler 2 nota bölünür. Test işaretleri: `#bilinmeyen`, `#bozuk`.
+- İşlenemeyen giriş (hata/bozuk yanıt) bekler; otomatik tekrar deneme ve «İşlenemedi» kartı P3'te.
+- İşleme yalnız uygulama açıkken yapılır.
 - Android'de henüz denenmedi (iPhone testi geçti, bkz. `docs/TEST_PLAN.md` T01).
 - Web hedefi kurulu değil (gerekli paketler eklenmedi).
