@@ -1,0 +1,171 @@
+import {
+  createMockProcessor,
+  guessCategoryId,
+  MOCK_UNKNOWN_CATEGORY_ID,
+  mockProcess,
+  splitIntoParts,
+} from '../mockProcessor';
+import type { ProcessorCategory, ProcessRequest } from '../processor';
+import { validateProcessorOutput } from '../validateOutput';
+
+// Sentetik örnek kategoriler ve metinler; gerçek kullanıcı notu değildir.
+const CATEGORIES: ProcessorCategory[] = [
+  { id: 'c-market', name: 'Market' },
+  { id: 'c-is', name: 'İş' },
+  { id: 'c-ev', name: 'Ev' },
+];
+const IDS = new Set(CATEGORIES.map((c) => c.id));
+
+function request(rawText: string, categories = CATEGORIES): ProcessRequest {
+  return { inputId: 'input-1', rawText, categories };
+}
+
+/** Mock çıktısını uygulamanın kullandığı doğrulayıcıdan geçirir (uçtan uca sözleşme). */
+function processAndValidate(rawText: string, categories = CATEGORIES) {
+  return validateProcessorOutput(
+    mockProcess(request(rawText, categories)),
+    new Set(categories.map((c) => c.id)),
+  );
+}
+
+describe('mock işlemci — PRD örnekleri', () => {
+  it('T02: «Süt al» → Market\'te bir not (AC-02)', () => {
+    expect(processAndValidate('Süt al')).toEqual({
+      ok: true,
+      notes: [{ text: 'Süt al', categoryId: 'c-market' }],
+    });
+  });
+
+  it('T03: üç düşünce → Market, İş, Ev (AC-03)', () => {
+    expect(processAndValidate("Süt al, Zehra'ya mail at, çamaşırları kurut")).toEqual({
+      ok: true,
+      notes: [
+        { text: 'Süt al', categoryId: 'c-market' },
+        { text: "Zehra'ya mail at", categoryId: 'c-is' },
+        { text: 'Çamaşırları kurut', categoryId: 'c-ev' },
+      ],
+    });
+  });
+
+  it('T04: belirsiz düşünce Gelen Kutusu\'na, bilinenler kendi kategorisine (AC-04)', () => {
+    expect(processAndValidate('Süt al, kitabı geri ver')).toEqual({
+      ok: true,
+      notes: [
+        { text: 'Süt al', categoryId: 'c-market' },
+        { text: 'Kitabı geri ver', categoryId: null },
+      ],
+    });
+  });
+
+  it('T27: «Süt ve ekmek al» tek not (D-05, AC-26)', () => {
+    expect(processAndValidate('Süt ve ekmek al')).toEqual({
+      ok: true,
+      notes: [{ text: 'Süt ve ekmek al', categoryId: 'c-market' }],
+    });
+  });
+
+  it('T05: #bilinmeyen işaretli not Gelen Kutusu\'na, diğerleri kategorisine (AC-24)', () => {
+    const raw = mockProcess(request('Süt al, rapor yaz #bilinmeyen'));
+    expect(raw).toEqual({
+      notes: [
+        { text: 'Süt al', categoryId: 'c-market' },
+        { text: 'Rapor yaz #bilinmeyen', categoryId: MOCK_UNKNOWN_CATEGORY_ID },
+      ],
+    });
+    expect(validateProcessorOutput(raw, IDS)).toEqual({
+      ok: true,
+      notes: [
+        { text: 'Süt al', categoryId: 'c-market' },
+        { text: 'Rapor yaz #bilinmeyen', categoryId: null },
+      ],
+    });
+  });
+
+  it('#bozuk işareti yapısı bozuk yanıt üretir ve doğrulayıcı reddeder', () => {
+    expect(processAndValidate('Süt al #BOZUK')).toEqual({ ok: false, error: 'malformed' });
+  });
+});
+
+describe('mock işlemci — kategori kuralları', () => {
+  it('kullanıcıda o adla kategori yoksa Gelen Kutusu (yeni kategori oluşturmaz)', () => {
+    expect(processAndValidate('Süt al', [{ id: 'c-ev', name: 'Ev' }])).toEqual({
+      ok: true,
+      notes: [{ text: 'Süt al', categoryId: null }],
+    });
+  });
+
+  it('kategori adı D-06 kuralıyla eşleşir (« market », «İŞ»)', () => {
+    const categories = [
+      { id: 'm', name: ' market ' },
+      { id: 'i', name: 'İŞ' },
+    ];
+    expect(guessCategoryId('Süt al', categories)).toBe('m');
+    expect(guessCategoryId('Toplantıya katıl', categories)).toBe('i');
+  });
+
+  it('birden çok kategori eşleşirse belirsiz (Gelen Kutusu)', () => {
+    expect(guessCategoryId('Eve süt al', CATEGORIES)).toBeNull();
+  });
+
+  it('kısa kelimeler tam eşleşir: «evrak» Ev sayılmaz', () => {
+    expect(guessCategoryId('Evrakları getir', CATEGORIES)).toBeNull();
+    expect(guessCategoryId('Eve erken git', CATEGORIES)).toBe('c-ev');
+  });
+
+  it('büyük harfli ve Türkçe karakterli yazımı tanır', () => {
+    expect(guessCategoryId('ÇAMAŞIRLARI KURUT', CATEGORIES)).toBe('c-ev');
+    expect(guessCategoryId('İşe git', CATEGORIES)).toBe('c-is');
+  });
+});
+
+describe('splitIntoParts', () => {
+  it('virgül, noktalı virgül, satır sonu ve cümle sonundan böler', () => {
+    expect(splitIntoParts('Süt al; rapor yaz\nçamaşırları kurut. Faturayı öde! Ne var?')).toEqual([
+      'Süt al',
+      'rapor yaz',
+      'çamaşırları kurut',
+      'Faturayı öde',
+      'Ne var',
+    ]);
+  });
+
+  it('sayı içindeki noktadan bölmez', () => {
+    expect(splitIntoParts('2.5 kg un al')).toEqual(['2.5 kg un al']);
+  });
+
+  it('yalnız ayırıcıdan oluşan metni tek parça olarak korur', () => {
+    expect(splitIntoParts(' ,,, ')).toEqual([',,,']);
+  });
+
+  it('bilinen sınır: virgüllü liste bölünür (mock AI değildir)', () => {
+    expect(splitIntoParts('Süt, ekmek ve yumurta al')).toEqual(['Süt', 'ekmek ve yumurta al']);
+  });
+});
+
+describe('createMockProcessor', () => {
+  it('kind = mock ve gecikmesiz sonuç döner', async () => {
+    const processor = createMockProcessor({ delayMs: 0 });
+    expect(processor.kind).toBe('mock');
+    await expect(processor.process(request('Süt al'))).resolves.toEqual({
+      notes: [{ text: 'Süt al', categoryId: 'c-market' }],
+    });
+  });
+
+  it('gecikme süresi sonunda yanıt verir', async () => {
+    jest.useFakeTimers();
+    try {
+      const processor = createMockProcessor({ delayMs: 2000 });
+      let done = false;
+      const promise = processor.process(request('Süt al')).then(() => {
+        done = true;
+      });
+      await jest.advanceTimersByTimeAsync(1999);
+      expect(done).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await promise;
+      expect(done).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
