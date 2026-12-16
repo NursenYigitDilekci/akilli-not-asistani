@@ -5,6 +5,12 @@ import { EmptyState } from './Section';
 
 type Props = {
   inputs: readonly NoteInput[];
+  /** Şu an işlenen giriş. */
+  processingId: string | null;
+  /** Bu oturumda işlenemeyen girişler (P3'e kadar bekler). */
+  failedIds: ReadonlySet<string>;
+  /** İşlemci etiketi, ör. «simülasyon». */
+  processorLabel: string;
   onDelete: (input: NoteInput) => void;
 };
 
@@ -20,8 +26,25 @@ function formatTime(iso: string): string {
 
 /**
  * Bekleyen girişler. Düzenleme sunulmaz; yalnız silinebilir (PRD D-01, AC-23).
+ * Durum: Bekliyor / İşleniyor (işlemci etiketiyle) / İşlenemedi.
  */
-export function PendingInputList({ inputs, onDelete }: Props) {
+export function PendingInputList({
+  inputs,
+  processingId,
+  failedIds,
+  processorLabel,
+  onDelete,
+}: Props) {
+  function statusText(id: string): string {
+    if (id === processingId) {
+      return `İşleniyor (${processorLabel})…`;
+    }
+    if (failedIds.has(id)) {
+      return 'İşlenemedi, bekliyor';
+    }
+    return 'Bekliyor';
+  }
+
   if (inputs.length === 0) {
     return <EmptyState message="Bekleyen giriş yok." />;
   }
@@ -34,7 +57,12 @@ export function PendingInputList({ inputs, onDelete }: Props) {
             {input.rawText.trim()}
           </Text>
           <View style={styles.footer}>
-            <Text style={styles.meta}>Bekliyor · {formatTime(input.createdAt)}</Text>
+            <Text
+              style={[styles.meta, failedIds.has(input.id) && styles.metaError]}
+              accessibilityLiveRegion="polite"
+            >
+              {statusText(input.id)} · {formatTime(input.createdAt)}
+            </Text>
             <Pressable
               onPress={() => onDelete(input)}
               accessibilityRole="button"
@@ -71,8 +99,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   meta: {
+    flexShrink: 1,
+    marginRight: 12,
     fontSize: 13,
     color: '#6b7280',
+  },
+  metaError: {
+    color: '#b91c1c',
   },
   delete: {
     fontSize: 14,

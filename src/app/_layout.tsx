@@ -3,17 +3,20 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DatabaseProvider } from '../data/DatabaseProvider';
+import { ProcessingProvider } from '../processing/ProcessingProvider';
 
-/** Kök düzen: güvenli alan, yerel veritabanı ve ekran yığını (ADR-013). */
+/** Kök düzen: güvenli alan, yerel veritabanı, not işleme (P2: mock) ve ekran yığını (ADR-013). */
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <DatabaseProvider>
-        <Stack screenOptions={{ headerBackTitle: 'Geri' }}>
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="category/[id]" options={{ title: 'Kategori' }} />
-          <Stack.Screen name="note/[id]" options={{ title: 'Not' }} />
-        </Stack>
+        <ProcessingProvider>
+          <Stack screenOptions={{ headerBackTitle: 'Geri' }}>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="category/[id]" options={{ title: 'Kategori' }} />
+            <Stack.Screen name="note/[id]" options={{ title: 'Not' }} />
+          </Stack>
+        </ProcessingProvider>
       </DatabaseProvider>
       <StatusBar style="dark" />
     </SafeAreaProvider>

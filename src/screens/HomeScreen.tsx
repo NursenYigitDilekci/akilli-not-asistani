@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
-import { useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -29,12 +30,15 @@ import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
+import { outcomeMessage, processorLabel } from '../processing/outcomeMessage';
+import { useProcessing } from '../processing/ProcessingProvider';
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
 /**
- * Ana ekran. Kaydet, girişi cihazda kalıcı «bekleyen giriş» olarak saklar (FR-02, FR-04).
- * Kategorilere ayırma P2'de eklenecek; o zamana kadar girişler bekler.
+ * Ana ekran. Kaydet, girişi cihazda kalıcı «bekleyen giriş» olarak saklar (FR-02, FR-04);
+ * ardından işleme arka planda başlar ve kullanıcı yeni giriş yazabilir (ADR-004, AC-17).
+ * P2'de işlemci kural tabanlı mock'tur; ekranda «simülasyon» olarak belirtilir (ADR-014).
  */
 export function HomeScreen() {
   const db = useDatabase();
@@ -42,6 +46,28 @@ export function HomeScreen() {
   const categories = useLocalQuery<Category[]>(listCategories, []);
   const recentNotes = useLocalQuery<Note[]>(listRecentNotes, []);
   const reloadInputs = pending.reload;
+  const reloadCategories = categories.reload;
+  const reloadRecentNotes = recentNotes.reload;
+  const processing = useProcessing();
+  const { run: runProcessing } = processing;
+  const { processorKind, processingId, failedIds, lastOutcome, version } = processing.state;
+  const label = processorLabel(processorKind);
+  const lastMessage = outcomeMessage(lastOutcome, processorKind);
+
+  // Ekran her odaklandığında bekleyen girişlerin işlenmesini tetikle.
+  useFocusEffect(
+    useCallback(() => {
+      runProcessing();
+    }, [runProcessing]),
+  );
+
+  // Bir giriş işlendikçe (veya sonucu atıldıkça) listeleri yeniden oku.
+  useEffect(() => {
+    if (version === 0) {
+      return;
+    }
+    void Promise.all([reloadInputs(), reloadCategories(), reloadRecentNotes()]);
+  }, [version, reloadInputs, reloadCategories, reloadRecentNotes]);
 
   // Kategori silinince notlar Gelen Kutusu'na geçer; son notlardaki kategori adı da yenilenmeli.
   async function handleCategoriesChanged() {
@@ -91,6 +117,7 @@ export function HomeScreen() {
     savingRef.current = false;
     setSaving(false);
     await reloadInputs();
+    runProcessing();
   }
 
   function handleDelete(input: NoteInput) {
@@ -125,8 +152,8 @@ export function HomeScreen() {
 
           <View style={styles.notice}>
             <Text style={styles.noticeText}>
-              Geliştirme önizlemesi: girişler cihazda saklanır. Kategorilere ayırma henüz yok;
-              girişler «bekliyor» olarak kalır.
+              Geliştirme önizlemesi: kategorilere ayırma kural tabanlı bir simülasyondur, gerçek
+              yapay zekâ değildir. Veriler yalnız bu cihazda kalır.
             </Text>
           </View>
 
@@ -169,7 +196,26 @@ export function HomeScreen() {
             {pending.status === 'error' ? (
               <Text style={styles.feedbackError}>Bekleyen girişler yüklenemedi.</Text>
             ) : (
-              <PendingInputList inputs={pending.data} onDelete={handleDelete} />
+              <>
+                {lastMessage !== null && (
+                  <Text
+                    style={[
+                      styles.outcome,
+                      lastMessage.kind === 'error' && styles.feedbackError,
+                    ]}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {lastMessage.text}
+                  </Text>
+                )}
+                <PendingInputList
+                  inputs={pending.data}
+                  processingId={processingId}
+                  failedIds={failedIds}
+                  processorLabel={label}
+                  onDelete={handleDelete}
+                />
+              </>
             )}
           </Section>
 
@@ -188,7 +234,7 @@ export function HomeScreen() {
               <NoteList
                 notes={recentNotes.data}
                 showCategory
-                emptyMessage="Henüz not yok. Notlar, girişler kategorilere ayrıldığında (P2) burada görünecek."
+                emptyMessage="Henüz not yok. Kaydettiğin girişler kategorilere ayrılınca burada görünür."
               />
             )}
           </Section>
@@ -257,6 +303,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 14,
     color: '#047857',
+  },
+  outcome: {
+    marginBottom: 8,
+    fontSize: 13,
+    color: '#374151',
   },
   feedbackError: {
     fontSize: 14,
