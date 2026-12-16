@@ -1,9 +1,11 @@
 /**
  * Not girişi (NoteInput): kullanıcının Kaydet ile cihaza yazdığı ham metin.
- * P1'de yalnız «pending» (bekleyen) durumu vardır; işleme P2'de eklenir.
+ * - `pending`: kayıtlı, henüz işlenmedi (ekranda «Bekliyor» / «İşleniyor»).
+ * - `processed`: notlara ayrıldı; ham metin kullanıcıya gösterilmez (D-07).
  * Bekleyen giriş düzenlenemez, yalnız silinebilir (PRD D-01).
+ * «İşlenemedi» durumu ve otomatik tekrar deneme P3'te eklenir.
  */
-export type NoteInputStatus = 'pending';
+export type NoteInputStatus = 'pending' | 'processed';
 
 export type NoteInput = {
   id: string;

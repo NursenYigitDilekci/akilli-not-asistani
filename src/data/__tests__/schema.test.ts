@@ -149,3 +149,43 @@ describe('migrate — dosya veritabanı', () => {
     await db.close();
   });
 });
+
+describe('migration 2 — işlenmiş giriş durumu', () => {
+  let db: AppDatabase;
+
+  beforeEach(() => {
+    db = openNodeDatabase();
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  it('sürüm 1\'deki bekleyen girişleri kaybetmeden yükseltir', async () => {
+    await migrate(db, () => NOW, 1);
+    await db.run(
+      `INSERT INTO note_inputs (id, raw_text, status, created_at) VALUES ('i1', 'Süt al', 'pending', ?)`,
+      [NOW],
+    );
+    await migrate(db, () => NOW);
+    expect(await getSchemaVersion(db)).toBe(2);
+    expect(
+      await db.getAll('SELECT id, raw_text, status, created_at, processed_at FROM note_inputs'),
+    ).toEqual([
+      { id: 'i1', raw_text: 'Süt al', status: 'pending', created_at: NOW, processed_at: null },
+    ]);
+  });
+
+  it('bilinmeyen durumu ve durumla uyumsuz işlem zamanını reddeder', async () => {
+    await migrate(db, () => NOW);
+    const insert = (status: string, processedAt: string | null) =>
+      db.run(
+        `INSERT INTO note_inputs (id, raw_text, status, created_at, processed_at) VALUES (?, 'x', ?, ?, ?)`,
+        [`${status}-${processedAt}`, status, NOW, processedAt],
+      );
+    await expect(insert('failed', null)).rejects.toThrow(/CHECK/);
+    await expect(insert('pending', NOW)).rejects.toThrow(/CHECK/);
+    await expect(insert('processed', null)).rejects.toThrow(/CHECK/);
+    await expect(insert('processed', NOW)).resolves.toEqual({ changes: 1 });
+  });
+});

@@ -9,7 +9,7 @@ type NoteInputRow = {
 };
 
 function toNoteInput(row: NoteInputRow): NoteInput {
-  if (row.status !== 'pending') {
+  if (row.status !== 'pending' && row.status !== 'processed') {
     throw new Error('Bilinmeyen giriş durumu.');
   }
   return { id: row.id, rawText: row.raw_text, status: row.status, createdAt: row.created_at };
@@ -47,6 +47,16 @@ export async function listPendingInputs(db: SqlExecutor): Promise<NoteInput[]> {
     `SELECT id, raw_text, status, created_at FROM note_inputs
      WHERE status = 'pending'
      ORDER BY created_at DESC, id DESC`,
+  );
+  return rows.map(toNoteInput);
+}
+
+/** İşlenecek bekleyen girişler, en eskisi önce (kayıt sırasıyla işlenir). */
+export async function listPendingInputsOldestFirst(db: SqlExecutor): Promise<NoteInput[]> {
+  const rows = await db.getAll<NoteInputRow>(
+    `SELECT id, raw_text, status, created_at FROM note_inputs
+     WHERE status = 'pending'
+     ORDER BY created_at ASC, id ASC`,
   );
   return rows.map(toNoteInput);
 }

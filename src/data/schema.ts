@@ -51,6 +51,28 @@ const MIGRATIONS: readonly Migration[] = [
       );
     },
   },
+  {
+    // P2: işlenmiş giriş durumu ve işlem zamanı (D-07 temizliği P3'te bu alanı kullanır).
+    // SQLite mevcut sütuna CHECK ekleyemediği için tablo yeniden kurulur; veriler kopyalanır.
+    version: 2,
+    up: async (tx) => {
+      await tx.exec(`
+        CREATE TABLE note_inputs_v2 (
+          id TEXT PRIMARY KEY NOT NULL,
+          raw_text TEXT NOT NULL CHECK (length(trim(raw_text)) > 0),
+          status TEXT NOT NULL CHECK (status IN ('pending', 'processed')),
+          created_at TEXT NOT NULL,
+          processed_at TEXT,
+          CHECK ((status = 'pending') = (processed_at IS NULL))
+        );
+        INSERT INTO note_inputs_v2 (id, raw_text, status, created_at, processed_at)
+          SELECT id, raw_text, 'pending', created_at, NULL FROM note_inputs;
+        DROP TABLE note_inputs;
+        ALTER TABLE note_inputs_v2 RENAME TO note_inputs;
+        CREATE INDEX idx_note_inputs_status ON note_inputs(status, created_at);
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -67,6 +89,8 @@ export async function getSchemaVersion(db: SqlExecutor): Promise<number> {
 export async function migrate(
   db: AppDatabase,
   now: () => string = () => new Date().toISOString(),
+  /** Yalnız testler için: eski sürümden yükseltmeyi denemek üzere ara sürümde durur. */
+  targetVersion: number = LATEST_SCHEMA_VERSION,
 ): Promise<void> {
   const current = await getSchemaVersion(db);
   if (current > LATEST_SCHEMA_VERSION) {
@@ -76,7 +100,7 @@ export async function migrate(
   }
 
   for (const migration of MIGRATIONS) {
-    if (migration.version <= current) {
+    if (migration.version <= current || migration.version > targetVersion) {
       continue;
     }
     await db.transaction(async (tx) => {
