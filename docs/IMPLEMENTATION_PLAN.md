@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.12 | Tarih: 17.12.2026
-Durum: Onaylı – P0, P1 ve P2 tamamlandı (iPhone); P3 ve P4 kodu tamamlandı (cihaz testleri ve P4 hesap kurulumu kullanıcıda); P5 kontrol listesi hazır.
+Versiyon: 1.13 | Tarih: 17.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 kodu tamamlandı (cihaz testleri ve P4 hesap kurulumu kullanıcıda); P5 kontrol listesi hazır.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -10,7 +10,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
 | P1 | Kalıcı yerel not/kategori yönetimi | Tamamlandı – iPhone'da doğrulandı; not ekranının cihaz testi P2'de |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Tamamlandı – iPhone'da doğrulandı (17.12.2026); Android P5'te |
-| P3 | Kesinti, offline, hata ve veri bütünlüğü | Kod ve otomatik testler tamamlandı – iPhone testi bekliyor |
+| P3 | Kesinti, offline, hata ve veri bütünlüğü | Tamamlandı – iPhone'da doğrulandı (17.12.2026); uçak modu P4-A'da, Android P5'te |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Kod ve otomatik testler tamamlandı – kullanıcı kurulumu (hesaplar, anahtar, kredi) ve cihaz testi bekliyor |
 | P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
 
@@ -76,7 +76,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 |---|---|---|
 | P3a | Migration 3, «işlenemedi» durumu, Tekrar dene / Not olarak kaydet, 30 günlük temizlik | Tamamlandı (otomatik testler), commit 60fd835 |
 | P3b | Otomatik deneme, artan bekleme, zaman aşımı, çevrimdışı bekleme | Tamamlandı (otomatik testler) |
-| P3c | «İşlenemedi» kartları (ana ekran + Gelen Kutusu), durum metinleri | Kod tamamlandı (bundle), commit c67c5a1; iPhone testi bekliyor |
+| P3c | «İşlenemedi» kartları (ana ekran + Gelen Kutusu), durum metinleri | Tamamlandı – iPhone'da doğrulandı, commit c67c5a1 |
 | P3d | Dokümanlar (ADR-015, ARCHITECTURE, TEST_PLAN, rapor) | Tamamlandı |
 
 - Sonuç (17.12.2026, cihaz testi öncesi): 132 otomatik test, typecheck, lint, iOS/Android bundle başarılı. T06, T19, T25, T26, T28, T30 ve çevrimdışı davranış (T18'in kuyruk kısmı) otomatik testlerde geçti. Ek bağımlılık yok. Cihaz testi bekliyor: `docs/SABAH_RAPORU.md` §3.
