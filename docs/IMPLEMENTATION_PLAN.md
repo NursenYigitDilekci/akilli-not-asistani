@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.11 | Tarih: 17.12.2026
-Durum: Onaylı – P0 ve P1 tamamlandı; P2, P3 ve P4 kodu tamamlandı (cihaz testleri ve P4 hesap kurulumu kullanıcıda); P5 kontrol listesi hazır.
+Versiyon: 1.12 | Tarih: 17.12.2026
+Durum: Onaylı – P0, P1 ve P2 tamamlandı (iPhone); P3 ve P4 kodu tamamlandı (cihaz testleri ve P4 hesap kurulumu kullanıcıda); P5 kontrol listesi hazır.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -9,7 +9,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 |---|---|---|
 | P0 | Çalışan Expo başlangıç projesi ve ana ekran | Tamamlandı – iPhone'da doğrulandı (T01 PASS) |
 | P1 | Kalıcı yerel not/kategori yönetimi | Tamamlandı – iPhone'da doğrulandı; not ekranının cihaz testi P2'de |
-| P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Kod ve otomatik testler tamamlandı – iPhone testi bekliyor |
+| P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Tamamlandı – iPhone'da doğrulandı (17.12.2026); Android P5'te |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Kod ve otomatik testler tamamlandı – iPhone testi bekliyor |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Kod ve otomatik testler tamamlandı – kullanıcı kurulumu (hesaplar, anahtar, kredi) ve cihaz testi bekliyor |
 | P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
