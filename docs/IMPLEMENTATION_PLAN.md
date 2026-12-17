@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.13 | Tarih: 17.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 kodu tamamlandı (cihaz testleri ve P4 hesap kurulumu kullanıcıda); P5 kontrol listesi hazır.
+Versiyon: 1.14 | Tarih: 17.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4-A (Supabase + giriş + sunucu simülasyonu) iPhone'da doğrulandı; P4-B gerçek AI kredisi bekliyor; P5 kontrol listesi hazır.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -11,7 +11,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P1 | Kalıcı yerel not/kategori yönetimi | Tamamlandı – iPhone'da doğrulandı; not ekranının cihaz testi P2'de |
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Tamamlandı – iPhone'da doğrulandı (17.12.2026); Android P5'te |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Tamamlandı – iPhone'da doğrulandı (17.12.2026); uçak modu P4-A'da, Android P5'te |
-| P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Kod ve otomatik testler tamamlandı – kullanıcı kurulumu (hesaplar, anahtar, kredi) ve cihaz testi bekliyor |
+| P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | P4-A doğrulandı (iPhone, 17.12.2026; sunucu simülasyonu) – P4-B gerçek AI kredisi bekliyor (kullanıcı kararı, ücretli) |
 | P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
 
 ## P0 — Çalışan iskelet
@@ -96,9 +96,9 @@ Bu pakete gelmeden önce kullanıcı onayı: AI sağlayıcısı, model, backend/
 |---|---|---|
 | P4a | Ortak sözleşme, Edge Function (kimlik, izin, limit, doğrulama), Claude ve sunucu simülasyonu motorları, uygulamada giriş ekranı, uzak işlemci, girişsizken bekleme | Tamamlandı (otomatik testler + bundle), commit 60d4e71 |
 | P4b | Dokümanlar (ADR-016, kurulum rehberi, test listeleri, rapor) | Tamamlandı |
-| P4c | Supabase projesi, izinli hesap, fonksiyon dağıtımı, `.env.local` (kullanıcı; ücretsiz) | Bekliyor – `docs/P4_KURULUM.md` |
+| P4c | Supabase projesi, izinli hesap, fonksiyon dağıtımı, `.env.local` (kullanıcı; ücretsiz) | Tamamlandı (17.12.2026). Kurulumda giriş e-posta + parolaya çevrildi (ADR-016 güncellemesi); P4-A cihaz listesi 1–10 iPhone'da geçti, sunucu güvenlik kontrolleri geçti |
 | P4d | Anthropic hesabı, harcama limiti, kredi, `AI_ENGINE=claude` (kullanıcı; **ücretli**) | Bekliyor – kullanıcı kararı |
-| P4e | Kontrollü gerçek AI testi: PRD örnekleri, güvenlik (T22, T23, T29), maliyet ölçümü | P4c/P4d sonrası |
+| P4e | Kontrollü gerçek AI testi: PRD örnekleri, güvenlik (T22, T23, T29), maliyet ölçümü | Güvenlik kısmı P4-A'da geçti; gerçek AI ve maliyet P4d sonrası |
 
 - Sonuç (17.12.2026, kurulum öncesi): 186 otomatik test, typecheck, lint, iOS/Android bundle. Sunucu: kimliksiz/geçersiz belirteç 401, izinsiz hesap 403, boş izin listesi kimseyi kabul etmez, geçersiz istek 400, büyük gövde 413, hız sınırı 429, sağlayıcı hatası 502, reddetme/bozuk çıktı 422, loglarda metin ve e-posta yok. Claude isteği sahte `fetch` ile doğrulandı (model, şema, effort, reddetme yedeği); gerçek API çağrısı yapılmadı. Uygulama: girişsizken/izinsizken giriş bekler ve deneme harcanmaz; 401'de bir kez yenileme. Sunucu adresiyle derlenen bundle'da AI anahtarı/izi yok (T22'nin otomatik kısmı).
 

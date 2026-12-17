@@ -1,5 +1,5 @@
 # P4 — Kurulum rehberi (senin yapacağın adımlar)
-Tarih: 17.12.2026 | Versiyon: 1.1 | Durum: Kod hazır; hesaplar ve dağıtım kullanıcıda
+Tarih: 17.12.2026 | Versiyon: 1.2 | Durum: A tamamlandı ve doğrulandı (17.12.2026); B kullanıcı kararı
 
 Bu adımlar hesap açma, giriş yapma ve ödeme içerdiği için senin tarafından yapılmalı (CLAUDE.md: dış etkili işlemler açık onay ister). Kod, testler ve kararlar hazır (ADR-016).
 
@@ -100,5 +100,5 @@ PowerShell'de `curl.exe` kullan; `curl` takma adı farklı çalışır.
 | Bilinmeyen hesap | Uygulamada var olmayan bir e-postayla giriş dene | «E-posta veya parola hatalı.»; Supabase'de kullanıcı oluşmaz |
 | Yeni kayıt | Kayıt ucuna doğrudan istek: `POST https://PROJE_REF.supabase.co/auth/v1/signup` (`apikey` başlığıyla, sentetik e-posta/parola) | 422 «Signups not allowed»; Supabase'de kullanıcı oluşmaz |
 | İzinsiz hesap | Supabase'e ikinci bir kullanıcı ekle ama `ALLOWED_EMAILS` listesine ekleme. Onunla giriş yap ve not kaydet. | Ana ekranda «Bu hesabın sunucuyu kullanma izni yok»; giriş bekler, deneme harcanmaz |
-| Anahtar taraması | Proje klasöründe `git grep -n "sk-ant"` | Sonuç yok |
+| Anahtar taraması | Proje klasöründe `git grep -n "sk-ant" -- ":!docs"` | Sonuç yok (docs hariç; bu rehber örnek komutu içerir) |
 | Log taraması | Supabase → Edge Functions → process-note → Logs | Not metni ve e-posta yok; yalnız olay kodları ve token sayıları |

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
 import { AuthError } from '../auth/authClient';
@@ -24,11 +24,11 @@ export function AccountScreen() {
 
   if (config === null || client === null) {
     return (
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} contentInsetAdjustmentBehavior="automatic">
         <Text style={styles.body}>
           Sunucu yapılandırılmamış. Uygulama yerel simülasyonla çalışıyor; giriş gerekmez.
         </Text>
-      </View>
+      </ScrollView>
     );
   }
   const auth = client;
@@ -64,7 +64,7 @@ export function AccountScreen() {
 
   if (session !== null) {
     return (
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} contentInsetAdjustmentBehavior="automatic">
         <Text style={styles.body}>Giriş yapılan hesap:</Text>
         <Text style={styles.email}>{session.email}</Text>
         <Text style={styles.hint}>
@@ -78,7 +78,11 @@ export function AccountScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={styles.container}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.body}>
         Gerçek AI işleme için izinli hesabınızla giriş yapın. Girişsiz de not alabilirsiniz;
         girişler cihazda bekler.
