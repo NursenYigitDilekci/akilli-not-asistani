@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 17.12.2026 | Versiyon: 1.5 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 17.12.2026 | Versiyon: 1.6 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -138,6 +138,7 @@ Durum: Kabul edildi (17.12.2026; kullanıcının «AI sağlayıcısı, backend, 
 - Kimlik — karar: Supabase Auth, e-postaya gelen tek kullanımlık kod (OTP).
   - Alternatifler: sihirli bağlantı (Expo Go'da derin bağlantı/yönlendirme karmaşık), parola (saklama ve sıfırlama yükü), Apple/Google ile giriş (geliştirici hesabı ve yapılandırma).
   - Gerekçe: parola yok, derin bağlantı yok, Expo Go'da çalışır. Yeni kayıt sunucuda kapalı (`enable_signup = false`), istemci `create_user: false` ile kod ister; fonksiyon ayrıca e-postayı `ALLOWED_EMAILS` listesiyle karşılaştırır (üç katman).
+  - Güncelleme (17.12.2026, P4-A kurulumu; kullanıcı onayıyla): giriş yöntemi **e-posta + parola** oldu (`POST /auth/v1/token?grant_type=password`). Neden: Supabase, e-posta şablonunu (koda `{{ .Token }}` eklemek) artık yalnız özel SMTP kurulunca düzenletiyor; varsayılan e-posta yalnız bağlantı gönderiyor ve uygulamanın kod adımı çalışamıyordu. Alternatif ücretsiz SMTP (Gmail uygulama şifresi/Resend) ek servis ve hesap gerektirdiği için seçilmedi. Sonuç: e-posta gönderilmez (ücretsiz plan e-posta sınırı da sorun olmaz); parola uygulamada saklanmaz, yalnız oturum belirteçleri güvenli depoda durur; hatalı e-posta ve hatalı parola aynı mesajı verir. Kayıt kapalılığı iki katmanda kalır: Supabase ayarı («Allow new users to sign up» kapalı) ve fonksiyondaki `ALLOWED_EMAILS`; uygulamada kayıt çağrısı hiç yoktur. Parola unutulursa kullanıcı panelden silinip aynı e-postayla yeniden oluşturulur. OTP gerekçesindeki «parola yok» maddesi bu nedenle geçersiz.
   - İstemci: `@supabase/supabase-js` yerine Auth REST uçları doğrudan `fetch` ile (bağımlılık azaltma, test edilebilirlik). Oturum `expo-secure-store` ile Keychain/Keystore'da; belirteç süresi dolmadan yenilenir.
 - AI sağlayıcısı — karar: Anthropic Claude, Messages API, yapılandırılmış çıktı (JSON şeması API'de zorlanır).
   - Model: `ANTHROPIC_MODEL` ile seçilebilir; varsayılan `claude-opus-5-5`, `effort: low` (kısa sınıflandırma). Daha ucuz seçenek `claude-haiku-5-5`; seçim ve bütçe kullanıcı kararıdır (rapor: maliyet tahmini).

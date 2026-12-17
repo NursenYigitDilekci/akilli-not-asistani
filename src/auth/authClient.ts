@@ -1,10 +1,10 @@
 /**
- * Tek izinli hesapla giriş: Supabase Auth, e-posta ile tek kullanımlık kod (ADR-009, ADR-016).
+ * Tek izinli hesapla giriş: Supabase Auth, e-posta + parola (ADR-009, ADR-016 güncelleme 17.12.2026).
  *
  * Bağımlılık eklememek için Supabase Auth'un REST uçları doğrudan `fetch` ile çağrılır:
- * - `POST /auth/v1/otp` (`create_user: false`): yalnız var olan hesaba kod gönderir; buradan yeni
- *   hesap açılamaz. Sunucuda da kayıt kapalıdır ve Edge Function e-postayı izinli listeyle denetler.
- * - `POST /auth/v1/verify`: kodu doğrular, oturum döner.
+ * - `POST /auth/v1/token?grant_type=password`: yalnız var olan hesapla oturum açar; buradan yeni
+ *   hesap açılamaz. Sunucuda kayıt kapalıdır ve Edge Function e-postayı izinli listeyle denetler.
+ *   Hatalı e-posta ile hatalı parola aynı mesajı verir (hesap varlığı sızdırılmaz).
  * - `POST /auth/v1/token?grant_type=refresh_token`: süresi dolan erişim belirtecini yeniler.
  *
  * Oturum cihazın güvenli deposunda tutulur (`SessionStore`); belirteçler loglanmaz.
@@ -39,7 +39,7 @@ export type AuthClientDeps = {
 /** Kullanıcıya gösterilebilir hata; teknik ayrıntı (belirteç, sunucu yanıtı) içermez. */
 export class AuthError extends Error {
   constructor(
-    readonly code: 'invalid_email' | 'invalid_code' | 'not_allowed' | 'rate_limited' | 'network' | 'server',
+    readonly code: 'invalid_email' | 'invalid_credentials' | 'rate_limited' | 'network' | 'server',
     message: string,
   ) {
     super(message);
@@ -86,8 +86,7 @@ export type AuthClient = {
   /** Kayıtlı oturumu yükler (uygulama açılışında). */
   init(): Promise<Session | null>;
   getSession(): Session | null;
-  requestCode(email: string): Promise<void>;
-  verifyCode(email: string, code: string): Promise<Session>;
+  signInWithPassword(email: string, password: string): Promise<Session>;
   /**
    * Geçerli erişim belirteci; gerekirse yeniler. Oturum yoksa veya yenileme reddedilirse null
    * (oturum silinir). Ağ hatasında fırlatır (oturum korunur).
@@ -169,31 +168,15 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
 
     getSession: () => session,
 
-    async requestCode(rawEmail) {
+    async signInWithPassword(rawEmail, password) {
       const email = normalizeEmail(rawEmail);
       if (!EMAIL_PATTERN.test(email)) {
         throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi girin.');
       }
-      const response = await post('/otp', { email, create_user: false });
-      if (response.status === 429) {
-        throw new AuthError('rate_limited', 'Çok sık kod istendi. Biraz bekleyip tekrar deneyin.');
+      if (password.length === 0) {
+        throw new AuthError('invalid_credentials', 'Parolanızı girin.');
       }
-      if (response.status >= 500) {
-        throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar deneyin.');
-      }
-      if (!response.ok) {
-        // Kayıt kapalı: bilinmeyen e-postaya kod gönderilmez.
-        throw new AuthError('not_allowed', 'Bu e-posta ile giriş yapılamaz.');
-      }
-    },
-
-    async verifyCode(rawEmail, rawCode) {
-      const email = normalizeEmail(rawEmail);
-      const code = rawCode.replace(/\s+/g, '');
-      if (!/^\d{6,10}$/.test(code)) {
-        throw new AuthError('invalid_code', 'E-postadaki kodu girin.');
-      }
-      const response = await post('/verify', { type: 'email', email, token: code });
+      const response = await post('/token?grant_type=password', { email, password });
       if (response.status === 429) {
         throw new AuthError('rate_limited', 'Çok fazla deneme. Biraz bekleyip tekrar deneyin.');
       }
@@ -201,7 +184,7 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
         throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar deneyin.');
       }
       if (!response.ok) {
-        throw new AuthError('invalid_code', 'Kod hatalı veya süresi dolmuş.');
+        throw new AuthError('invalid_credentials', 'E-posta veya parola hatalı.');
       }
       const next = parseSessionResponse(await response.json().catch(() => null), now(), email);
       if (next === null) {

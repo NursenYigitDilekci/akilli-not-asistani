@@ -2,7 +2,7 @@
 
 Local-first, metin tabanlı not uygulaması (React Native + TypeScript + Expo). Ürün ve teknik kararlar `docs/` altındadır; güncel iş paketi için `docs/IMPLEMENTATION_PLAN.md`'ye bakın.
 
-**Durum:** P0 ve P1 tamamlandı (iPhone'da doğrulandı); P2, P3 ve P4 kodu tamamlandı, cihaz testleri bekliyor (`docs/SABAH_RAPORU.md`). Kaydet girişi cihazda «bekleyen giriş» olarak saklar; uygulama açıkken giriş bağımsız notlara ayrılır ve mevcut kategorilere (yoksa Gelen Kutusu'na) yazılır. Hata/zaman aşımında 3 kez otomatik denenir, sonra «İşlenemedi» kartı (Tekrar dene / Not olarak kaydet / Sil). İşleme iki yoldan biriyle yapılır: sunucu yapılandırılmamışsa **yerel kural tabanlı simülasyon (gerçek AI değil)**; yapılandırılmışsa e-posta koduyla giriş yapılan **güvenli sunucu** (Supabase Edge Function → Claude, ya da kredi açılana kadar sunucu simülasyonu). Notlar cihazda kalır; AI anahtarı uygulamada yoktur.
+**Durum:** P0 ve P1 tamamlandı (iPhone'da doğrulandı); P2, P3 ve P4 kodu tamamlandı, cihaz testleri bekliyor (`docs/SABAH_RAPORU.md`). Kaydet girişi cihazda «bekleyen giriş» olarak saklar; uygulama açıkken giriş bağımsız notlara ayrılır ve mevcut kategorilere (yoksa Gelen Kutusu'na) yazılır. Hata/zaman aşımında 3 kez otomatik denenir, sonra «İşlenemedi» kartı (Tekrar dene / Not olarak kaydet / Sil). İşleme iki yoldan biriyle yapılır: sunucu yapılandırılmamışsa **yerel kural tabanlı simülasyon (gerçek AI değil)**; yapılandırılmışsa e-posta ve parolayla giriş yapılan **güvenli sunucu** (Supabase Edge Function → Claude, ya da kredi açılana kadar sunucu simülasyonu). Notlar cihazda kalır; AI anahtarı uygulamada yoktur.
 
 ## Gereksinimler
 - Node.js LTS (geliştirmede 24.13 ile doğrulandı), npm
@@ -46,7 +46,7 @@ src/domain/             UI'dan bağımsız iş kuralları
 src/data/               Veritabanı arayüzü, expo-sqlite adaptörü, şema/migration, repository'ler
 src/hooks/              Ekranların veri okuma hook'u (useLocalQuery)
 src/processing/         İşlemci sözleşmesi, mock ve uzak işlemci, işleme kuyruğu (ADR-014/015/016)
-src/auth/               Supabase Auth (e-posta kodu) istemcisi, güvenli oturum deposu, AuthProvider
+src/auth/               Supabase Auth (e-posta + parola) istemcisi, güvenli oturum deposu, AuthProvider
 supabase/functions/     Edge Function process-note (Deno) ve ortak sözleşme _shared/noteContract.ts
 docs/                   PRD, mimari, ADR, plan, test planı, backlog
 ```

@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 1.5 | Tarih: 17.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 1.6 | Tarih: 17.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -11,7 +11,7 @@ Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak s
 | Yerel kalıcı veri | Onaylı: cihazda saklama. Önerilen aday: Expo SQLite (expo-sqlite). P1 öncesinde SDK uyumunu doğrula ve kısa karar kaydı ekle. |
 | Note processing | Asenkron işleme; aynı sözleşmeyi kullanan yerel mock (ADR-014) ve HTTP uzak işlemci (ADR-016). Backend yapılandırılmışsa uzak işlemci kullanılır. |
 | Backend | Supabase Edge Function `process-note` (Deno/TypeScript), ADR-016. AI anahtarı yalnız sunucu «secrets»ta. |
-| Kimlik (auth) | Supabase Auth, e-posta tek kullanımlık kod; kayıt kapalı + izinli e-posta listesi (ADR-009, ADR-016). Oturum `expo-secure-store`'da. |
+| Kimlik (auth) | Supabase Auth, e-posta + parola (ADR-016 güncellemesi); kayıt kapalı + izinli e-posta listesi (ADR-009, ADR-016). Oturum `expo-secure-store`'da. |
 | AI sağlayıcısı | Anthropic Claude, yapılandırılmış çıktı (ADR-016). Kredi açılana kadar sunucu ücretsiz simülasyon modunda (`AI_ENGINE=mock`). |
 
 ## 3. Sistem sınırı
@@ -24,7 +24,7 @@ flowchart LR
     WORK --> MOCK["Mock işlemci (prototip)"]
     WORK -. "HTTPS + oturum belirteci" .-> BACK["Supabase Edge Function process-note"]
     BACK <--> AI["Anthropic Claude (veya sunucu simülasyonu)"]
-    APP -. "E-posta koduyla giriş" .-> AUTH["Supabase Auth"]
+    APP -. "E-posta + parola ile giriş" .-> AUTH["Supabase Auth"]
     BACK -. "Belirteç doğrulama + izinli e-posta" .-> AUTH
 ```
 

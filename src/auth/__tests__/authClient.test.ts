@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { AuthError, createAuthClient, type Session, type SessionStore } from '../authClient';
+import { createAuthClient, type Session, type SessionStore } from '../authClient';
 import { readBackendConfig } from '../config';
 
 // Sentetik değerler; gerçek hesap veya belirteç değildir.
@@ -76,35 +76,10 @@ describe('readBackendConfig', () => {
 });
 
 describe('authClient', () => {
-  it('kod isterken yeni hesap açılmasına izin vermez (create_user: false)', async () => {
-    const f = fakeFetch(() => jsonResponse(200));
-    await client(f.fetch).requestCode('  Sahip@Ornek.com ');
-    expect(f.calls[0].url).toBe(`${URL}/auth/v1/otp`);
-    expect(f.calls[0].body).toEqual({ email: 'sahip@ornek.com', create_user: false });
-    expect((f.calls[0].init.headers as Record<string, string>).apikey).toBe('anon');
-  });
+  // Sentetik parola; gerçek bir hesaba ait değildir.
+  const PAROLA = 'ornek-parola-1';
 
-  it('geçersiz e-postada istek atmaz; bilinmeyen hesapta anlaşılır hata verir', async () => {
-    const f = fakeFetch(() => jsonResponse(422, { msg: 'Signups not allowed for otp' }));
-    await expect(client(f.fetch).requestCode('abc')).rejects.toMatchObject({ code: 'invalid_email' });
-    expect(f.calls).toHaveLength(0);
-    await expect(client(f.fetch).requestCode('yabanci@ornek.com')).rejects.toMatchObject({
-      code: 'not_allowed',
-    });
-  });
-
-  it('ağ hatası ve hız sınırı ayrı mesajla döner', async () => {
-    const down = fakeFetch(() => Promise.reject(new Error('ağ yok')));
-    await expect(client(down.fetch).requestCode('sahip@ornek.com')).rejects.toMatchObject({
-      code: 'network',
-    });
-    const limited = fakeFetch(() => jsonResponse(429));
-    await expect(client(limited.fetch).requestCode('sahip@ornek.com')).rejects.toBeInstanceOf(
-      AuthError,
-    );
-  });
-
-  it('kod doğrulanınca oturum güvenli depoya yazılır ve bildirilir', async () => {
+  it('parolayla giriş var olan hesabın oturumunu açar; depoya yazar ve bildirir', async () => {
     const store = memoryStore();
     const changes: (Session | null)[] = [];
     const f = fakeFetch(() =>
@@ -123,26 +98,51 @@ describe('authClient', () => {
       now: () => NOW,
       onChange: (s) => changes.push(s),
     });
-    const result = await auth.verifyCode('sahip@ornek.com', ' 123 456 ');
-    expect(f.calls[0].body).toEqual({ type: 'email', email: 'sahip@ornek.com', token: '123456' });
+    const result = await auth.signInWithPassword('  Sahip@Ornek.com ', PAROLA);
+    expect(f.calls[0].url).toBe(`${URL}/auth/v1/token?grant_type=password`);
+    expect(f.calls[0].body).toEqual({ email: 'sahip@ornek.com', password: PAROLA });
+    expect((f.calls[0].init.headers as Record<string, string>).apikey).toBe('anon');
     expect(result).toEqual(session);
     expect(store.value()).toEqual(session);
     expect(changes).toEqual([session]);
     expect(auth.getSession()).toEqual(session);
   });
 
-  it('hatalı kodda oturum açılmaz', async () => {
-    const store = memoryStore();
-    const f = fakeFetch(() => jsonResponse(403, { msg: 'Token has expired or is invalid' }));
-    const auth = client(f.fetch, store);
-    await expect(auth.verifyCode('sahip@ornek.com', '000000')).rejects.toMatchObject({
-      code: 'invalid_code',
+  it('geçersiz e-posta veya boş parolada istek atmaz', async () => {
+    const f = fakeFetch(() => jsonResponse(200));
+    await expect(client(f.fetch).signInWithPassword('abc', PAROLA)).rejects.toMatchObject({
+      code: 'invalid_email',
     });
-    await expect(auth.verifyCode('sahip@ornek.com', 'abc')).rejects.toMatchObject({
-      code: 'invalid_code',
+    await expect(client(f.fetch).signInWithPassword('sahip@ornek.com', '')).rejects.toMatchObject({
+      code: 'invalid_credentials',
+    });
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it('hatalı parola veya bilinmeyen hesapta oturum açılmaz; aynı mesaj döner', async () => {
+    const store = memoryStore();
+    const f = fakeFetch(() => jsonResponse(400, { error: 'invalid_grant' }));
+    const auth = client(f.fetch, store);
+    await expect(auth.signInWithPassword('sahip@ornek.com', 'yanlis')).rejects.toMatchObject({
+      code: 'invalid_credentials',
+      message: 'E-posta veya parola hatalı.',
+    });
+    await expect(auth.signInWithPassword('yabanci@ornek.com', PAROLA)).rejects.toMatchObject({
+      code: 'invalid_credentials',
+      message: 'E-posta veya parola hatalı.',
     });
     expect(store.value()).toBeNull();
-    expect(f.calls).toHaveLength(1);
+  });
+
+  it('ağ hatası ve hız sınırı ayrı mesajla döner', async () => {
+    const down = fakeFetch(() => Promise.reject(new Error('ağ yok')));
+    await expect(client(down.fetch).signInWithPassword('sahip@ornek.com', PAROLA)).rejects.toMatchObject({
+      code: 'network',
+    });
+    const limited = fakeFetch(() => jsonResponse(429));
+    await expect(
+      client(limited.fetch).signInWithPassword('sahip@ornek.com', PAROLA),
+    ).rejects.toMatchObject({ code: 'rate_limited' });
   });
 
   it('geçerli belirteç yenilenmeden döner; oturum yoksa null', async () => {

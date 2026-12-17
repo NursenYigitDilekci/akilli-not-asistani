@@ -1,5 +1,5 @@
 # P4 — Kurulum rehberi (senin yapacağın adımlar)
-Tarih: 17.12.2026 | Versiyon: 1.0 | Durum: Kod hazır; hesaplar ve dağıtım kullanıcıda
+Tarih: 17.12.2026 | Versiyon: 1.1 | Durum: Kod hazır; hesaplar ve dağıtım kullanıcıda
 
 Bu adımlar hesap açma, giriş yapma ve ödeme içerdiği için senin tarafından yapılmalı (CLAUDE.md: dış etkili işlemler açık onay ister). Kod, testler ve kararlar hazır (ADR-016).
 
@@ -18,14 +18,12 @@ Ekran ve menü adları sağlayıcılar arayüzü değiştirdikçe farklılaşabi
 
 ### A2. Kayıt kapalı, tek hesap
 1. **Authentication → Sign In / Providers** ekranında **Allow new users to sign up** seçeneğini **kapat**. Email sağlayıcısı açık kalsın.
-2. **Authentication → Users → Add user → Create new user** ile kendi e-postanı ekle ve **Auto Confirm** seç. Parola rastgele olabilir; uygulama parola kullanmaz.
+2. **Authentication → Users → Add user → Create new user** ile kendi e-postanı ekle ve **Auto Confirm** seç.
+3. **Güçlü bir parola** ver (ör. parola yöneticisinin ürettiği 16+ karakter) ve parola yöneticine kaydet. Uygulamaya bu parolayla girersin. Parolayı sohbete, koda veya dosyaya yazma.
+4. Parolayı unutursan: kullanıcıyı **Users** ekranından sil ve aynı e-postayla yeniden oluştur. Notların telefonda olduğu için kaybolmaz.
 
-### A3. E-postada kod gelsin
-Varsayılan e-posta bir bağlantı içerir. Uygulama ise 6 haneli kod bekler.
-1. **Authentication → Emails → Templates → Magic Link** şablonunu aç.
-2. Gövdeye kodu ekle, örneğin `<p>Giriş kodun: {{ .Token }}</p>`.
-
-Not: Ücretsiz planın yerleşik e-posta gönderimi saatte birkaç e-postayla sınırlıdır. Tek kullanıcı için yeterli.
+### A3. (Kaldırıldı)
+Eski sürümde e-posta şablonuna kod ekleniyordu. Supabase artık şablonu yalnız özel SMTP ile düzenletiyor; bu yüzden giriş e-posta + parolaya çevrildi (ADR-016 güncellemesi). Bu adımı atla.
 
 ### A4. Fonksiyonu dağıt
 Proje klasöründe PowerShell'de çalıştır. Supabase CLI kurulum gerektirmez, `npx` ile çalışır.
@@ -99,7 +97,8 @@ PowerShell'de `curl.exe` kullan; `curl` takma adı farklı çalışır.
 |---|---|---|
 | Girişsiz istek | `curl.exe -i -X POST https://PROJE_REF.supabase.co/functions/v1/process-note` | 401 |
 | Sahte belirteç | Aynı komuta `-H "Authorization: Bearer sahte"` ekle | 401 |
-| Yeni kayıt | Uygulamada **izinli olmayan** bir e-postayla «Kod gönder» | «Bu e-posta ile giriş yapılamaz»; Supabase'de kullanıcı oluşmaz |
+| Bilinmeyen hesap | Uygulamada var olmayan bir e-postayla giriş dene | «E-posta veya parola hatalı.»; Supabase'de kullanıcı oluşmaz |
+| Yeni kayıt | Kayıt ucuna doğrudan istek: `POST https://PROJE_REF.supabase.co/auth/v1/signup` (`apikey` başlığıyla, sentetik e-posta/parola) | 422 «Signups not allowed»; Supabase'de kullanıcı oluşmaz |
 | İzinsiz hesap | Supabase'e ikinci bir kullanıcı ekle ama `ALLOWED_EMAILS` listesine ekleme. Onunla giriş yap ve not kaydet. | Ana ekranda «Bu hesabın sunucuyu kullanma izni yok»; giriş bekler, deneme harcanmaz |
 | Anahtar taraması | Proje klasöründe `git grep -n "sk-ant"` | Sonuç yok |
 | Log taraması | Supabase → Edge Functions → process-note → Logs | Not metni ve e-posta yok; yalnız olay kodları ve token sayıları |
