@@ -99,6 +99,26 @@ const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    // 20.12.2026 genişlemesi (ADR-018): not türü (not/görev, BL-03), tamamlanma (BL-04), tarih
+    // (BL-05) ve küçük ayar tablosu (BL-18). Mevcut notlar «not» olur; tarih ve tamamlanma boştur.
+    // `due_date` cihazın yerel tarihi (YYYY-MM-DD); saat yok. `completed_at` yalnız görevlerde dolu
+    // olur (uygulama kuralı; SQLite ALTER ile sütunlar arası CHECK eklenemez).
+    version: 4,
+    up: async (tx) => {
+      await tx.exec(`
+        ALTER TABLE notes ADD COLUMN kind TEXT NOT NULL DEFAULT 'note' CHECK (kind IN ('note', 'task'));
+        ALTER TABLE notes ADD COLUMN due_date TEXT CHECK (due_date IS NULL OR due_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');
+        ALTER TABLE notes ADD COLUMN completed_at TEXT;
+        CREATE INDEX idx_notes_open_tasks ON notes(kind, completed_at, due_date);
+
+        CREATE TABLE app_settings (
+          key TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

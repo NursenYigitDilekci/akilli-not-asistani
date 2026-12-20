@@ -14,11 +14,13 @@ import {
   getNote,
   listNotesByCategory,
   listRecentNotes,
+  getResurfacedNote,
   moveNote,
   searchNotes,
   updateNoteText,
 } from '../noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../schema';
+import { setSetting } from '../settingsRepository';
 import { openNodeDatabase } from '../testing/nodeDatabase';
 
 // Sentetik örnek veriler; gerçek kullanıcı notu değildir.
@@ -61,6 +63,9 @@ describe('noteRepository', () => {
       categoryName: 'Market',
       createdAt: T0,
       updatedAt: T0,
+      kind: 'note',
+      dueDate: null,
+      completedAt: null,
     });
     expect(await getNote(db, 'yok')).toBeNull();
   });
@@ -78,6 +83,41 @@ describe('noteRepository', () => {
   it('kategoriye göre listeler', async () => {
     expect((await listNotesByCategory(db, 'm')).map((n) => n.id)).toEqual(['n1']);
     expect(await listNotesByCategory(db, INBOX_CATEGORY_ID)).toEqual([]);
+  });
+
+  describe('getResurfacedNote (BL-18)', () => {
+    // Yerel saatle «bugün»: 20.12.2026 öğlen. Seed notları 16.12'de (4 gün) — aday değil.
+    const NOW = new Date(2026, 11, 20, 12, 0);
+    const OLD = new Date(2026, 11, 10, 9, 0).toISOString();
+
+    it('7 günden yeni not yoksa bir şey göstermez', async () => {
+      expect(await getResurfacedNote(db, NOW)).toBeNull();
+    });
+
+    it('eski notu gösterir; gün içinde aynı kalır', async () => {
+      await addNote(db, 'o1', 'Eski fikir', 'm', OLD);
+      await addNote(db, 'o2', 'Başka eski fikir', 'e', OLD);
+      const first = await getResurfacedNote(db, NOW);
+      expect(['o1', 'o2']).toContain(first?.note.id);
+      expect(first?.ageDays).toBe(10);
+      const later = await getResurfacedNote(db, new Date(2026, 11, 20, 22, 0));
+      expect(later?.note.id).toBe(first?.note.id);
+    });
+
+    it('tamamlanmış görevi göstermez', async () => {
+      await addNote(db, 'o1', 'Bitmiş iş', 'm', OLD);
+      await db.run("UPDATE notes SET kind = 'task', completed_at = ? WHERE id = 'o1'", [T9]);
+      expect(await getResurfacedNote(db, NOW)).toBeNull();
+    });
+
+    it('bugün gizlenince yarına kadar, kapatılınca hiç göstermez', async () => {
+      await addNote(db, 'o1', 'Eski fikir', 'm', OLD);
+      await setSetting(db, 'resurface_hidden_on', '2026-12-20');
+      expect(await getResurfacedNote(db, NOW)).toBeNull();
+      expect((await getResurfacedNote(db, new Date(2026, 11, 21, 8, 0)))?.note.id).toBe('o1');
+      await setSetting(db, 'resurface_enabled', '0');
+      expect(await getResurfacedNote(db, new Date(2026, 11, 21, 8, 0))).toBeNull();
+    });
   });
 
   describe('searchNotes (BL-19)', () => {

@@ -1,7 +1,15 @@
 import { RECENT_NOTES_LIMIT, type Note, type NoteResult } from '../domain/note';
 import { isBlankNoteText } from '../domain/noteInput';
+import { addDays, localDateKey } from '../domain/localDate';
+import {
+  RESURFACE_ENABLED_KEY,
+  RESURFACE_HIDDEN_ON_KEY,
+  RESURFACE_MIN_AGE_DAYS,
+  resurfaceIndex,
+} from '../domain/resurface';
 import { matchesSearch, SEARCH_RESULT_LIMIT, searchTerms } from '../domain/search';
 import type { AppDatabase, SqlExecutor } from './database';
+import { getSetting } from './settingsRepository';
 
 type NoteRow = {
   id: string;
@@ -10,10 +18,14 @@ type NoteRow = {
   category_name: string;
   created_at: string;
   updated_at: string;
+  kind: string;
+  due_date: string | null;
+  completed_at: string | null;
 };
 
 const SELECT_NOTE = `
-  SELECT n.id, n.text, n.category_id, c.name AS category_name, n.created_at, n.updated_at
+  SELECT n.id, n.text, n.category_id, c.name AS category_name, n.created_at, n.updated_at,
+         n.kind, n.due_date, n.completed_at
   FROM notes n
   JOIN categories c ON c.id = n.category_id`;
 
@@ -25,6 +37,9 @@ function toNote(row: NoteRow): Note {
     categoryName: row.category_name,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    kind: row.kind === 'task' ? 'task' : 'note',
+    dueDate: row.due_date,
+    completedAt: row.completed_at,
   };
 }
 
@@ -74,6 +89,41 @@ export async function searchNotes(
     }
   }
   return found;
+}
+
+export type ResurfacedNote = { note: Note; ageDays: number };
+
+/**
+ * Bugün yeniden gösterilecek eski not (BL-18). Kapalıysa, bugün gizlendiyse veya uygun not yoksa
+ * `null`. Adaylar: en az `RESURFACE_MIN_AGE_DAYS` gün önce oluşturulmuş, tamamlanmamış notlar.
+ * Seçim gün boyunca aynıdır (notlar değişmedikçe).
+ */
+export async function getResurfacedNote(db: SqlExecutor, now: Date): Promise<ResurfacedNote | null> {
+  const today = localDateKey(now);
+  if ((await getSetting(db, RESURFACE_ENABLED_KEY)) === '0') {
+    return null;
+  }
+  if ((await getSetting(db, RESURFACE_HIDDEN_ON_KEY)) === today) {
+    return null;
+  }
+  // Yerel gün başlangıcından geriye sayılır; oluşturma zamanı ISO (UTC) olarak saklıdır.
+  const [y, m, d] = addDays(today, -RESURFACE_MIN_AGE_DAYS).split('-').map(Number);
+  const cutoff = new Date(y, m - 1, d + 1).toISOString();
+  const rows = await db.getAll<NoteRow>(
+    `${SELECT_NOTE} WHERE n.created_at < ? AND n.completed_at IS NULL ORDER BY n.id`,
+    [cutoff],
+  );
+  const index = resurfaceIndex(today, rows.length);
+  if (index === null) {
+    return null;
+  }
+  const note = toNote(rows[index]);
+  const created = new Date(note.createdAt);
+  const ageDays = Math.max(
+    RESURFACE_MIN_AGE_DAYS,
+    Math.round((now.getTime() - created.getTime()) / 86_400_000),
+  );
+  return { note, ageDays };
 }
 
 export async function getNote(db: SqlExecutor, id: string): Promise<Note | null> {

@@ -1,3 +1,6 @@
+/** Not türü (BL-03): bilgi notu ya da yapılacak iş. */
+export type NoteKind = 'note' | 'task';
+
 /** Kullanıcının görüntüleyip düzenleyebildiği, bir kategoriye bağlı bağımsız not. */
 export type Note = {
   id: string;
@@ -6,6 +9,11 @@ export type Note = {
   categoryName: string;
   createdAt: string;
   updatedAt: string;
+  kind: NoteKind;
+  /** Cihazın yerel tarihi, `YYYY-MM-DD` (BL-05); yoksa `null`. */
+  dueDate: string | null;
+  /** Görev tamamlandıysa zamanı (BL-04); notlarda her zaman `null`. */
+  completedAt: string | null;
 };
 
 export type NoteError = 'empty' | 'not_found' | 'category_not_found';

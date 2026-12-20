@@ -198,3 +198,50 @@ describe('migration 2 — işlenmiş giriş durumu', () => {
     await expect(insert('processed', NOW)).resolves.toEqual({ changes: 1 });
   });
 });
+
+describe('migration 4 — not türü, tarih, tamamlanma ve ayarlar (ADR-018)', () => {
+  let db: AppDatabase;
+
+  beforeEach(() => {
+    db = openNodeDatabase();
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  it('sürüm 3 verisini korur; eski notlar «not» olur, tarih ve tamamlanma boştur', async () => {
+    await migrate(db, () => NOW, 3);
+    await db.run(
+      'INSERT INTO notes (id, text, category_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      ['n1', 'Süt al', INBOX_CATEGORY_ID, NOW, NOW],
+    );
+    await migrate(db, () => NOW);
+    expect(await getSchemaVersion(db)).toBe(4);
+    const row = await db.getFirst<{ text: string; kind: string; due_date: null; completed_at: null }>(
+      'SELECT text, kind, due_date, completed_at FROM notes WHERE id = ?',
+      ['n1'],
+    );
+    expect(row).toEqual({ text: 'Süt al', kind: 'note', due_date: null, completed_at: null });
+  });
+
+  it('geçersiz tür ve tarih biçimini reddeder', async () => {
+    await migrate(db, () => NOW);
+    const insert = (kind: string, due: string | null) =>
+      db.run(
+        'INSERT INTO notes (id, text, category_id, created_at, updated_at, kind, due_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [`n-${kind}-${due}`, 'Deneme', INBOX_CATEGORY_ID, NOW, NOW, kind, due],
+      );
+    await expect(insert('event', null)).rejects.toThrow(/CHECK/);
+    await expect(insert('task', '25.12.2026')).rejects.toThrow(/CHECK/);
+    await expect(insert('task', '2026-12-25')).resolves.toBeDefined();
+  });
+
+  it('ayar tablosu anahtar başına tek değer tutar', async () => {
+    await migrate(db, () => NOW);
+    await db.run('INSERT INTO app_settings (key, value) VALUES (?, ?)', ['a', '1']);
+    await expect(
+      db.run('INSERT INTO app_settings (key, value) VALUES (?, ?)', ['a', '2']),
+    ).rejects.toThrow(/UNIQUE|PRIMARY/);
+  });
+});

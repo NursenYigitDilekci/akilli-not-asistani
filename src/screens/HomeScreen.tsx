@@ -20,6 +20,7 @@ import { CategoryChip } from '../components/CategoryChip';
 import { FailedInputList } from '../components/FailedInputList';
 import { NoteList } from '../components/NoteList';
 import { PendingInputList } from '../components/PendingInputList';
+import { ResurfaceCard } from '../components/ResurfaceCard';
 import { Section } from '../components/Section';
 import { listCategories } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
@@ -29,10 +30,13 @@ import {
   listFailedInputs,
   listPendingInputs,
 } from '../data/noteInputRepository';
-import { listRecentNotes } from '../data/noteRepository';
+import { getResurfacedNote, listRecentNotes, type ResurfacedNote } from '../data/noteRepository';
+import { setSetting } from '../data/settingsRepository';
 import type { Category } from '../domain/category';
+import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
+import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import {
   blockedMessage,
@@ -53,6 +57,9 @@ import {
 } from '../ui/theme';
 
 type Feedback = { kind: 'success' | 'error'; message: string };
+
+const loadResurfaced = (db: Parameters<typeof getResurfacedNote>[0]) =>
+  getResurfacedNote(db, new Date());
 
 /** Uyarı metni: işlemenin nerede ve neyle yapıldığını dürüstçe söyler (mock AI gibi sunulmaz). */
 function processingNotice(kind: ProcessorKind, engine: RemoteEngine | null): string {
@@ -108,6 +115,7 @@ export function HomeScreen() {
   const failed = useLocalQuery<NoteInput[]>(listFailedInputs, []);
   const categories = useLocalQuery<Category[]>(listCategories, []);
   const recentNotes = useLocalQuery<Note[]>(listRecentNotes, []);
+  const resurfaced = useLocalQuery<ResurfacedNote | null>(loadResurfaced, null);
   const reloadPending = pending.reload;
   const reloadFailed = failed.reload;
   const reloadCategories = categories.reload;
@@ -190,6 +198,15 @@ export function HomeScreen() {
     setSaving(false);
     await reloadPending();
     runProcessing();
+  }
+
+  async function handleHideResurfaced() {
+    try {
+      await setSetting(db, RESURFACE_HIDDEN_ON_KEY, localDateKey(new Date()));
+    } catch {
+      // Gizlenemezse kart yerinde kalır; veri kaybı yok.
+    }
+    await resurfaced.reload();
   }
 
   function handleDelete(input: NoteInput) {
@@ -361,6 +378,10 @@ export function HomeScreen() {
               </ScrollView>
             )}
           </Section>
+
+          {resurfaced.data !== null && (
+            <ResurfaceCard item={resurfaced.data} onHideToday={handleHideResurfaced} />
+          )}
 
           <Section title="Son notlar">
             {recentNotes.status === 'error' ? (
