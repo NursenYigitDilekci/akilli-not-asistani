@@ -13,6 +13,7 @@ import {
 import { AppState } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
+import { hasAiConsent } from '../data/consentRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import { purgeProcessedInputs } from '../data/noteInputRepository';
 import { PROCESSED_RAW_TEXT_RETENTION_DAYS } from '../domain/noteInput';
@@ -93,6 +94,8 @@ export function ProcessingProvider({ children }: { children: ReactNode }) {
       onChange: setState,
       isOnline,
       isSignedIn: async () => authClient !== null && authClient.getSession() !== null,
+      // Yalnız veri cihaz dışına (sunucu → AI sağlayıcısı) gidiyorsa onay sorulur (BL-13).
+      ...(processor.kind === 'remote' ? { hasConsent: () => hasAiConsent(db) } : {}),
     });
     queueRef.current = queue;
 

@@ -45,8 +45,11 @@ export type ProcessOutcome =
   /** Oturum yok veya hesap izinsiz: giriş bekliyor, deneme sayılmadı. */
   | { kind: 'blocked'; inputId: string; reason: BlockReason };
 
-/** `signed_out`: giriş yapılmamış/oturum düştü. `forbidden`: hesap izinli listede değil. */
-export type BlockReason = 'signed_out' | 'forbidden';
+/**
+ * `signed_out`: giriş yapılmamış/oturum düştü. `forbidden`: hesap izinli listede değil.
+ * `consent`: kullanıcı notların AI servisine gönderilmesine henüz onay vermedi (BL-13, D-12).
+ */
+export type BlockReason = 'signed_out' | 'forbidden' | 'consent';
 
 export type QueueState = {
   processorKind: ProcessorKind;
@@ -82,6 +85,11 @@ export type ProcessingQueueDeps = {
   isOnline?: () => Promise<boolean>;
   /** Oturum var mı? Yalnız `processor.requiresSignIn` ise sorulur. */
   isSignedIn?: () => Promise<boolean>;
+  /**
+   * Veri gönderim onayı verildi mi (BL-13)? Verilmişse her turda, oturum kontrolünden sonra sorulur;
+   * onay yoksa işlemci çağrılmaz, girişler bekler ve deneme hakkı harcanmaz.
+   */
+  hasConsent?: () => Promise<boolean>;
   timers?: Timers;
 };
 
@@ -287,10 +295,30 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
     return online;
   }
 
-  /** false: bu turda devam edilmez (oturum yok). */
+  /** Veri gönderim onayı (BL-13); onay sorulmuyorsa geçer. false: bu turda devam edilmez. */
+  async function checkConsentOnly(): Promise<boolean> {
+    let consented: boolean;
+    try {
+      consented = deps.hasConsent === undefined ? true : await deps.hasConsent();
+    } catch {
+      consented = false;
+    }
+    if (!consented) {
+      if (state.blocked !== 'consent') {
+        update({ blocked: 'consent' });
+      }
+      return false;
+    }
+    if (state.blocked !== null) {
+      update({ blocked: null });
+    }
+    return true;
+  }
+
+  /** false: bu turda devam edilmez (oturum veya onay yok). */
   async function checkSignIn(): Promise<boolean> {
     if (!deps.processor.requiresSignIn) {
-      return true;
+      return deps.hasConsent === undefined ? true : checkConsentOnly();
     }
     let signedIn: boolean;
     try {
@@ -304,11 +332,7 @@ export function createProcessingQueue(deps: ProcessingQueueDeps): ProcessingQueu
       }
       return false;
     }
-    // İzin hatası da yeniden denenebilsin diye her oturumlu turda temizlenir.
-    if (state.blocked !== null) {
-      update({ blocked: null });
-    }
-    return true;
+    return checkConsentOnly();
   }
 
   // `current`, son `rerun` kontrolünün hemen ardından (araya await girmeden) aynı fonksiyonun

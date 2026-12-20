@@ -15,7 +15,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useAuth } from '../auth/AuthProvider';
 import { CategoryChip } from '../components/CategoryChip';
 import { FailedInputList } from '../components/FailedInputList';
 import { NoteList } from '../components/NoteList';
@@ -44,6 +43,7 @@ import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import {
+  blockedAction,
   blockedMessage,
   outcomeMessage,
   processorLabel,
@@ -135,7 +135,6 @@ export function HomeScreen() {
     processing.state;
   const label = processorLabel(processorKind, engine);
   const lastMessage = outcomeMessage(lastOutcome, label);
-  const auth = useAuth();
   const [showNotice, setShowNotice] = useState(false);
   const isSimulation = processorKind === 'mock' || engine === 'mock';
 
@@ -273,11 +272,9 @@ export function HomeScreen() {
               >
                 Ara
               </Link>
-              {auth.config !== null && (
-                <Link href="/account" style={styles.headerLink} accessibilityRole="link">
-                  {auth.session !== null ? 'Hesap' : 'Giriş yap'}
-                </Link>
-              )}
+              <Link href="/settings" style={styles.headerLink} accessibilityRole="link">
+                Ayarlar
+              </Link>
             </View>
           </View>
 
@@ -301,8 +298,12 @@ export function HomeScreen() {
           {blocked !== null && pending.data.length > 0 && (
             <View style={styles.blocked}>
               <Text style={styles.blockedText}>{blockedMessage(blocked)}</Text>
-              <Link href="/account" style={styles.headerLink} accessibilityRole="link">
-                {blocked === 'signed_out' ? 'Giriş yap' : 'Hesabı değiştir'}
+              <Link
+                href={blockedAction(blocked).href}
+                style={styles.headerLink}
+                accessibilityRole="link"
+              >
+                {blockedAction(blocked).label}
               </Link>
             </View>
           )}

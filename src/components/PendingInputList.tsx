@@ -14,7 +14,7 @@ type Props = {
   /** İşlemci internet gerektiriyor ve bağlantı yok. */
   offline: boolean;
   /** Giriş yapılmadığı / hesap izinsiz olduğu için bekleniyor (D-09). */
-  blocked: 'signed_out' | 'forbidden' | null;
+  blocked: 'signed_out' | 'forbidden' | 'consent' | null;
   /** İşlemci etiketi, ör. «simülasyon». */
   processorLabel: string;
   onDelete: (input: NoteInput) => void;
@@ -60,6 +60,9 @@ export function PendingInputList({
     }
     if (blocked === 'forbidden') {
       return 'Hesap izni bekleniyor';
+    }
+    if (blocked === 'consent') {
+      return 'Onay bekleniyor';
     }
     if (input.attemptCount > 0) {
       return `Tekrar denenecek (deneme ${input.attemptCount}/${MAX_AUTO_ATTEMPTS})`;

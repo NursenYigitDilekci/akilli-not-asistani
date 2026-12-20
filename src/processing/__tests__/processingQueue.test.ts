@@ -512,6 +512,70 @@ describe('işleme kuyruğu', () => {
     );
   });
 
+  describe('veri gönderim onayı (BL-13)', () => {
+    it('onay yokken çağrılmaz, «onay bekleniyor» olur, deneme sayılmaz; onaydan sonra işlenir', async () => {
+      const { processor, calls } = controllableProcessor({ requiresSignIn: true });
+      let consented = false;
+      const queue = createProcessingQueue(
+        makeDeps(db, processor, clock, {
+          isSignedIn: async () => true,
+          hasConsent: async () => consented,
+        }),
+      );
+      const id = await addInput(db, 'Süt al');
+
+      await queue.run();
+      expect(calls).toHaveLength(0);
+      expect(queue.getState().blocked).toBe('consent');
+      expect(await attemptCount(db, id)).toEqual({ attempt_count: 0, status: 'pending' });
+      expect(clock.pendingDelays()).toEqual([]);
+
+      consented = true;
+      const done = queue.run();
+      await flush();
+      expect(queue.getState().blocked).toBeNull();
+      expect(calls).toHaveLength(1);
+      calls[0].resolve({ notes: [{ text: 'Süt al', categoryId: 'm' }] });
+      await done;
+      expect(await listPendingInputs(db)).toEqual([]);
+    });
+
+    it('oturum yoksa önce giriş istenir; onay kontrolü hata verirse onay yok sayılır', async () => {
+      const { processor, calls } = controllableProcessor({ requiresSignIn: true });
+      await addInput(db, 'Süt al');
+      const signedOut = createProcessingQueue(
+        makeDeps(db, processor, clock, {
+          isSignedIn: async () => false,
+          hasConsent: async () => false,
+        }),
+      );
+      await signedOut.run();
+      expect(signedOut.getState().blocked).toBe('signed_out');
+
+      const broken = createProcessingQueue(
+        makeDeps(db, processor, clock, {
+          isSignedIn: async () => true,
+          hasConsent: () => Promise.reject(new Error('okunamadı')),
+        }),
+      );
+      await broken.run();
+      expect(broken.getState().blocked).toBe('consent');
+      expect(calls).toHaveLength(0);
+    });
+
+    it('onay sorulmayan (yerel) işlemci etkilenmez', async () => {
+      const { processor, calls } = controllableProcessor();
+      const queue = createProcessingQueue(makeDeps(db, processor, clock));
+      await addInput(db, 'Süt al');
+      const done = queue.run();
+      await flush();
+      expect(calls).toHaveLength(1);
+      expect(queue.getState().blocked).toBeNull();
+      calls[0].resolve({ notes: [{ text: 'Süt al', categoryId: null }] });
+      await done;
+    });
+  });
+
   it('dispose sonrası yeni tur başlamaz, durum bildirilmez, zamanlayıcı iptal edilir', async () => {
     const deps = makeDeps(db, failingProcessor(), clock);
     const queue = createProcessingQueue(deps);

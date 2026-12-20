@@ -56,7 +56,7 @@ export function ResurfaceSetting() {
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     row: {
-      marginTop: spacing.xxl,
+      marginTop: spacing.lg,
       padding: spacing.lg,
       borderRadius: radius.md,
       backgroundColor: colors.surface,

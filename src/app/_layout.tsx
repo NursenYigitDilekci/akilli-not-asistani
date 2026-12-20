@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../auth/AuthProvider';
 import { DatabaseProvider } from '../data/DatabaseProvider';
 import { ReminderKeeper } from '../notifications/ReminderKeeper';
+import { ThemeKeeper } from '../components/ThemeSetting';
 import { ProcessingProvider } from '../processing/ProcessingProvider';
 import { useColors, useColorSchemeName } from '../ui/theme';
 
@@ -16,6 +17,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <DatabaseProvider>
         <ReminderKeeper />
+        <ThemeKeeper />
         <AuthProvider>
           <ProcessingProvider>
             <Stack
@@ -34,6 +36,9 @@ export default function RootLayout() {
               <Stack.Screen name="note/[id]" options={{ title: 'Not' }} />
               <Stack.Screen name="account" options={{ title: 'Hesap' }} />
               <Stack.Screen name="search" options={{ title: 'Ara' }} />
+              <Stack.Screen name="consent" options={{ title: 'Veri gönderimi' }} />
+              <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
+              <Stack.Screen name="privacy" options={{ title: 'Gizlilik' }} />
             </Stack>
           </ProcessingProvider>
         </AuthProvider>

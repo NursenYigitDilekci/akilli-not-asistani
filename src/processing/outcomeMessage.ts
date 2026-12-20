@@ -27,9 +27,26 @@ export function processorLabel(kind: ProcessorKind, engine: RemoteEngine | null 
 
 /** Girişlerin neden beklediğini anlatan kısa metin. */
 export function blockedMessage(reason: BlockReason): string {
-  return reason === 'signed_out'
-    ? 'Gerçek AI işleme için giriş yapın; notlarınız bu arada cihazda bekliyor.'
-    : 'Bu hesabın sunucuyu kullanma izni yok; girişler cihazda bekliyor.';
+  switch (reason) {
+    case 'signed_out':
+      return 'Gerçek AI işleme için giriş yapın; notlarınız bu arada cihazda bekliyor.';
+    case 'forbidden':
+      return 'Bu hesabın sunucuyu kullanma izni yok; girişler cihazda bekliyor.';
+    case 'consent':
+      return 'Girişlerin AI ile ayrılması için önce veri gönderimine onay ver; o zamana kadar cihazda bekler.';
+  }
+}
+
+/** Engel kartındaki bağlantı: hedef ekran ve metni. */
+export function blockedAction(reason: BlockReason): { href: '/account' | '/consent'; label: string } {
+  switch (reason) {
+    case 'signed_out':
+      return { href: '/account', label: 'Giriş yap' };
+    case 'forbidden':
+      return { href: '/account', label: 'Hesabı değiştir' };
+    case 'consent':
+      return { href: '/consent', label: 'Gönderilen veriyi gör ve onayla' };
+  }
 }
 
 /** Son işlem sonucunun kullanıcıya gösterilecek kısa açıklaması. Atılan sonuç için mesaj yok. */

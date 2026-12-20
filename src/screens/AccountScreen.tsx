@@ -3,8 +3,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native
 
 import { useAuth } from '../auth/AuthProvider';
 import { AuthError } from '../auth/authClient';
-import { InboxReminderSetting } from '../components/InboxReminderSetting';
-import { ResurfaceSetting } from '../components/ResurfaceSetting';
 import { useProcessing } from '../processing/ProcessingProvider';
 import {
   type Palette,
@@ -37,8 +35,6 @@ export function AccountScreen() {
         <Text style={styles.body}>
           Sunucu yapılandırılmamış. Uygulama yerel simülasyonla çalışıyor; giriş gerekmez.
         </Text>
-        <ResurfaceSetting />
-        <InboxReminderSetting />
       </ScrollView>
     );
   }
@@ -84,8 +80,6 @@ export function AccountScreen() {
         </Text>
         <Button label={busy ? 'Çıkış yapılıyor…' : 'Çıkış yap'} onPress={signOut} disabled={busy} />
         {message !== null && <Feedback {...message} />}
-        <ResurfaceSetting />
-        <InboxReminderSetting />
       </ScrollView>
     );
   }
@@ -132,8 +126,6 @@ export function AccountScreen() {
         disabled={busy || email.trim().length === 0 || password.length === 0}
       />
       {message !== null && <Feedback {...message} />}
-      <ResurfaceSetting />
-      <InboxReminderSetting />
     </ScrollView>
   );
 }
