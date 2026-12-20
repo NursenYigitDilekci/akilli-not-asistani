@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { Section } from '../components/Section';
+import { TaskControls } from '../components/TaskControls';
 import { listCategories } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
@@ -32,7 +33,7 @@ type NoteDetail = { note: Note | null; categories: Category[] };
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
-/** Not düzenleme (AC-07), kategori değiştirme (AC-09) ve silme (AC-08). */
+/** Not düzenleme (AC-07), tür/tamamlanma/tarih (ADR-018), kategori değiştirme (AC-09) ve silme (AC-08). */
 export function NoteScreen({ noteId }: Props) {
   const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
@@ -182,6 +183,14 @@ export function NoteScreen({ noteId }: Props) {
             {feedback.message}
           </Text>
         )}
+
+        <TaskControls
+          note={note}
+          onChanged={(result) => {
+            setFeedback(result);
+            void reload();
+          }}
+        />
 
         <Section title="Kategori">
           {data.categories.map((category) => {

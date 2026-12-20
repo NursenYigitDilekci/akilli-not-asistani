@@ -98,6 +98,26 @@ describe('applyProcessingResult', () => {
     ]);
   });
 
+  it('tür ve tarihi yazar; verilmezse not ve tarihsiz (ADR-018)', async () => {
+    await applyProcessingResult(db, {
+      inputId: 'in1',
+      notes: [
+        { text: 'Süt al', categoryId: 'm', kind: 'task', dueDate: '2026-12-21' },
+        { text: 'Toplantı güzeldi', categoryId: 'i' },
+      ],
+      now: T1,
+      newId: idGenerator(),
+    });
+    expect(
+      (await listNotesByCategory(db, 'm')).map(({ kind, dueDate, completedAt }) => ({
+        kind,
+        dueDate,
+        completedAt,
+      })),
+    ).toEqual([{ kind: 'task', dueDate: '2026-12-21', completedAt: null }]);
+    expect((await listNotesByCategory(db, 'i'))[0]).toMatchObject({ kind: 'note', dueDate: null });
+  });
+
   it('belirsiz (null) not Gelen Kutusu\'na gider (AC-04)', async () => {
     const result = await applyProcessingResult(db, {
       inputId: 'in1',

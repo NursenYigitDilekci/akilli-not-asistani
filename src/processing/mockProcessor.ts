@@ -1,4 +1,5 @@
 import { categoryNameKey, toTurkishLowerCase } from '../domain/categoryName';
+import { addDays } from '../domain/localDate';
 import type { NoteProcessor, ProcessorCategory, ProcessRequest } from './processor';
 
 /**
@@ -18,7 +19,10 @@ import type { NoteProcessor, ProcessorCategory, ProcessRequest } from './process
  *    - Girişin herhangi bir yerinde `#bozuk` → yapısı bozuk yanıt döner (doğrudan işlenemedi).
  *    - `#hata` → her denemede servis hatası (otomatik denemeler tükenir, T06).
  *    - `#yavas` → yanıt zaman aşımından geç gelir (timeout simülasyonu, T06).
- * 4. Gecikme: yanıt varsayılan olarak ~2 sn bekletilir; «işleniyor» durumu görülebilsin (T17).
+ * 4. Tür ve tarih (ADR-018): parçanın son kelimesi küçük bir emir listesindeyse («al», «yaz»,
+ *    «ara»…) görev, değilse not. «bugün» / «yarın» kelimesi varsa ve istekte `today` geldiyse o gün
+ *    tarih olur; başka tarih ifadesi tanınmaz (gerçek AI «cuma» gibi ifadeleri de çözer).
+ * 5. Gecikme: yanıt varsayılan olarak ~2 sn bekletilir; «işleniyor» durumu görülebilsin (T17).
  *    Zaman aşımı 8 sn. Mock internet gerektirmez (çevrimdışı da çalışır).
  */
 
@@ -100,8 +104,36 @@ export function guessCategoryId(
   return categories.find((category) => categoryNameKey(category.name) === key)?.id ?? null;
 }
 
+const TASK_VERBS = new Set([
+  'al', 'at', 'ara', 'yap', 'yaz', 'kurut', 'gönder', 'öde', 'ver', 'getir', 'bitir',
+  'hazırla', 'temizle', 'yıka', 'iste', 'sor', 'söyle', 'git', 'bak', 'oku', 'süpür',
+]);
+const MARKER_WORDS = new Set(['bilinmeyen', 'bozuk', 'hata', 'yavas']);
+
+/** Son kelime emir mi? (kural 4) */
+export function guessKind(part: string): 'note' | 'task' {
+  const textWords = words(part).filter((word) => !MARKER_WORDS.has(word));
+  const last = textWords[textWords.length - 1];
+  return last !== undefined && TASK_VERBS.has(last) ? 'task' : 'note';
+}
+
+/** «bugün» / «yarın» → tarih (kural 4). */
+export function guessDueDate(part: string, today: string | undefined): string | null {
+  if (today === undefined) {
+    return null;
+  }
+  const textWords = words(part);
+  if (textWords.includes('bugün')) {
+    return today;
+  }
+  if (textWords.includes('yarın')) {
+    return addDays(today, 1);
+  }
+  return null;
+}
+
 /** Gecikmesiz, saf mock sonucu. Testler ve `createMockProcessor` kullanır. */
-export function mockProcess({ rawText, categories }: ProcessRequest): unknown {
+export function mockProcess({ rawText, categories, today }: ProcessRequest): unknown {
   if (toTurkishLowerCase(rawText).includes(MOCK_MALFORMED_MARKER)) {
     return { notes: 'bozuk yanıt simülasyonu' };
   }
@@ -111,6 +143,8 @@ export function mockProcess({ rawText, categories }: ProcessRequest): unknown {
       categoryId: toTurkishLowerCase(part).includes(MOCK_UNKNOWN_MARKER)
         ? MOCK_UNKNOWN_CATEGORY_ID
         : guessCategoryId(part, categories),
+      kind: guessKind(part),
+      dueDate: guessDueDate(part, today),
     })),
   };
 }

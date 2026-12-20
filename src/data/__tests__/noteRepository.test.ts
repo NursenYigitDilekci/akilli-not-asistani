@@ -15,8 +15,12 @@ import {
   listNotesByCategory,
   listRecentNotes,
   getResurfacedNote,
+  listOpenTasks,
   moveNote,
   searchNotes,
+  setNoteDueDate,
+  setNoteKind,
+  setTaskCompleted,
   updateNoteText,
 } from '../noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../schema';
@@ -83,6 +87,56 @@ describe('noteRepository', () => {
   it('kategoriye göre listeler', async () => {
     expect((await listNotesByCategory(db, 'm')).map((n) => n.id)).toEqual(['n1']);
     expect(await listNotesByCategory(db, INBOX_CATEGORY_ID)).toEqual([]);
+  });
+
+  describe('görevler (BL-03, BL-04, BL-05)', () => {
+    it('notu göreve çevirir, tarih koyar; açık görevler tarihe göre sıralanır', async () => {
+      await addNote(db, 'n3', 'Rapor yaz', 'm', T9);
+      expect(await setNoteKind(db, 'n1', 'task', T9)).toEqual({ ok: true });
+      expect(await setNoteKind(db, 'n2', 'task', T9)).toEqual({ ok: true });
+      expect(await setNoteKind(db, 'n3', 'task', T9)).toEqual({ ok: true });
+      await setNoteDueDate(db, 'n1', '2026-12-25', T9);
+      await setNoteDueDate(db, 'n2', '2026-12-21', T9);
+      expect((await listOpenTasks(db)).map((n) => n.id)).toEqual(['n2', 'n1', 'n3']);
+      expect((await getNote(db, 'n2'))?.dueDate).toBe('2026-12-21');
+    });
+
+    it('açık görev «Son notlar»da tekrar edilmez; tamamlanınca orada görünür', async () => {
+      await setNoteKind(db, 'n1', 'task', T9);
+      expect((await listRecentNotes(db)).map((n) => n.id)).toEqual(['n2']);
+      expect(await setTaskCompleted(db, 'n1', true, T9)).toEqual({ ok: true });
+      expect(await listOpenTasks(db)).toEqual([]);
+      expect((await listRecentNotes(db)).map((n) => n.id)).toContain('n1');
+    });
+
+    it('tamamlama tekrarında ilk zaman kalır; yeniden açılabilir', async () => {
+      await setNoteKind(db, 'n1', 'task', T0);
+      await setTaskCompleted(db, 'n1', true, T0);
+      await setTaskCompleted(db, 'n1', true, T9);
+      expect((await getNote(db, 'n1'))?.completedAt).toBe(T0);
+      await setTaskCompleted(db, 'n1', false, T9);
+      expect((await getNote(db, 'n1'))?.completedAt).toBeNull();
+    });
+
+    it('not tamamlanamaz; nota dönen görevin tamamlanma bilgisi silinir', async () => {
+      expect(await setTaskCompleted(db, 'n1', true, T9)).toEqual({ ok: false, error: 'not_task' });
+      await setNoteKind(db, 'n1', 'task', T9);
+      await setTaskCompleted(db, 'n1', true, T9);
+      await setNoteKind(db, 'n1', 'note', T9);
+      expect(await getNote(db, 'n1')).toMatchObject({ kind: 'note', completedAt: null });
+    });
+
+    it('geçersiz tarihi reddeder, tarihi kaldırabilir; olmayan not not_found', async () => {
+      expect(await setNoteDueDate(db, 'n1', '2026-02-30', T9)).toEqual({
+        ok: false,
+        error: 'invalid_date',
+      });
+      await setNoteDueDate(db, 'n1', '2026-12-25', T9);
+      await setNoteDueDate(db, 'n1', null, T9);
+      expect((await getNote(db, 'n1'))?.dueDate).toBeNull();
+      expect(await setNoteKind(db, 'yok', 'task', T9)).toEqual({ ok: false, error: 'not_found' });
+      expect(await setTaskCompleted(db, 'yok', true, T9)).toEqual({ ok: false, error: 'not_found' });
+    });
   });
 
   describe('getResurfacedNote (BL-18)', () => {

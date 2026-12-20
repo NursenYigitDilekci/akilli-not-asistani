@@ -15,12 +15,26 @@ export type ProcessRequest = {
   inputId: string;
   rawText: string;
   categories: readonly ProcessorCategory[];
+  /**
+   * Cihazın bugünkü yerel tarihi, `YYYY-MM-DD` (ADR-018). «Yarın», «cuma» gibi ifadeler buna göre
+   * tarihe çevrilir. Eski istemciler göndermez; o zaman tarih çıkarılmaz.
+   */
+  today?: string;
 };
 
-/** Doğrulanmış tek not. `categoryId === null` → Gelen Kutusu. */
+/** Not türü: bilgi notu ya da yapılacak iş (BL-03). */
+export type NoteKind = 'note' | 'task';
+
+/**
+ * Doğrulanmış tek not. `categoryId === null` → Gelen Kutusu.
+ * `kind` ve `dueDate` eski sunucu yanıtlarında yoktur; o zaman `note` ve `null` sayılır.
+ */
 export type ValidatedNote = {
   text: string;
   categoryId: string | null;
+  kind: NoteKind;
+  /** `YYYY-MM-DD`, geçerli bir takvim günü; yoksa `null`. */
+  dueDate: string | null;
 };
 
 export type ValidatedOutput =
@@ -38,6 +52,22 @@ export const REQUEST_LIMITS = {
   maxCategoryNameLength: 100,
 } as const;
 
+/** `YYYY-MM-DD` biçiminde, gerçek bir takvim günü mü? (2026-02-30 geçersiz.) */
+export function isValidDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return (
+    y >= 2000 &&
+    y <= 2100 &&
+    date.getUTCFullYear() === y &&
+    date.getUTCMonth() === m - 1 &&
+    date.getUTCDate() === d
+  );
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -49,6 +79,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * - Metni string olmayan veya kırpınca boş kalan öğeler atılır; hiç not kalmazsa → bozuk.
  * - Kategori kimliği string değilse, `null` ise veya geçerli kimlikler arasında değilse → `null`
  *   (Gelen Kutusu). Yeni kategori asla oluşturulmaz.
+ * - `kind` yalnız tam olarak `"task"` ise görev; başka her değer veya yokluğu → `note`.
+ * - `dueDate` geçerli bir `YYYY-MM-DD` takvim günü değilse → `null`. Geçersiz tür/tarih notu
+ *   düşürmez; yalnız o alan boş kalır.
  *
  * Yanıttaki diğer alanlar yok sayılır; yanıt hiçbir zaman komut olarak işletilmez.
  */
@@ -77,7 +110,9 @@ export function validateProcessorOutput(
       typeof item.categoryId === 'string' && validCategoryIds.has(item.categoryId)
         ? item.categoryId
         : null;
-    notes.push({ text, categoryId });
+    const kind: NoteKind = item.kind === 'task' ? 'task' : 'note';
+    const dueDate = isValidDateKey(item.dueDate) ? item.dueDate : null;
+    notes.push({ text, categoryId, kind, dueDate });
   }
 
   return notes.length === 0 ? { ok: false, error: 'malformed' } : { ok: true, notes };
@@ -95,7 +130,7 @@ export function validateProcessRequest(body: unknown): RequestValidation {
   if (!isRecord(body)) {
     return { ok: false, error: 'body_not_object' };
   }
-  const { inputId, rawText, categories } = body;
+  const { inputId, rawText, categories, today } = body;
   if (
     typeof inputId !== 'string' ||
     inputId.length === 0 ||
@@ -128,5 +163,16 @@ export function validateProcessRequest(body: unknown): RequestValidation {
     }
     cleaned.push({ id: category.id, name: category.name });
   }
-  return { ok: true, request: { inputId, rawText, categories: cleaned } };
+  if (today !== undefined && !isValidDateKey(today)) {
+    return { ok: false, error: 'invalid_today' };
+  }
+  return {
+    ok: true,
+    request: {
+      inputId,
+      rawText,
+      categories: cleaned,
+      ...(today === undefined ? {} : { today }),
+    },
+  };
 }

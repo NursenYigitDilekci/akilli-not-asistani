@@ -89,7 +89,12 @@ export function SearchScreen() {
                 : `${state.notes.length} not`}
           </Text>
           {state.notes.length > 0 && (
-            <NoteList notes={state.notes} showCategory emptyMessage="" />
+            <NoteList
+              notes={state.notes}
+              showCategory
+              emptyMessage=""
+              onChanged={() => void runSearch(query)}
+            />
           )}
         </>
       )}

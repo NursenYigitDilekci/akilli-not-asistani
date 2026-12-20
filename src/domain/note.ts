@@ -16,7 +16,7 @@ export type Note = {
   completedAt: string | null;
 };
 
-export type NoteError = 'empty' | 'not_found' | 'category_not_found';
+export type NoteError = 'empty' | 'not_found' | 'category_not_found' | 'invalid_date' | 'not_task';
 
 export type NoteResult = { ok: true } | { ok: false; error: NoteError };
 
@@ -31,5 +31,9 @@ export function noteErrorMessage(error: NoteError): string {
       return 'Not bulunamadı; silinmiş olabilir.';
     case 'category_not_found':
       return 'Hedef kategori bulunamadı; silinmiş olabilir.';
+    case 'invalid_date':
+      return 'Geçersiz tarih. GG.AA.YYYY biçiminde yazın (ör. 25.12.2026).';
+    case 'not_task':
+      return 'Yalnız görevler tamamlanabilir.';
   }
 }

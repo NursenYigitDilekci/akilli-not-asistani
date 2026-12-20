@@ -136,12 +136,20 @@ export function CategoryScreen({ categoryId }: Props) {
           {data.failed.length > 0 ? (
             <Section title="Notlar">
               {deleteAllButton}
-              <NoteList notes={data.notes} emptyMessage="Bu kategoride not yok." />
+              <NoteList
+                notes={data.notes}
+                emptyMessage="Bu kategoride not yok."
+                onChanged={() => void reload()}
+              />
             </Section>
           ) : (
             <>
               {deleteAllButton}
-              <NoteList notes={data.notes} emptyMessage="Bu kategoride not yok." />
+              <NoteList
+                notes={data.notes}
+                emptyMessage="Bu kategoride not yok."
+                onChanged={() => void reload()}
+              />
             </>
           )}
         </>

@@ -1,4 +1,5 @@
 import { listCategories } from '../data/categoryRepository';
+import { localDateKey } from '../domain/localDate';
 import type { AppDatabase } from '../data/database';
 import {
   getNextProcessableInput,
@@ -129,6 +130,8 @@ async function attempt(deps: ProcessingQueueDeps, input: NoteInput): Promise<Att
         inputId: input.id,
         rawText: input.rawText,
         categories: categories.map(({ id, name }) => ({ id, name })),
+        // Göreli tarihler («yarın») cihazın yerel gününe göre çözülür (ADR-018).
+        today: localDateKey(new Date(now())),
       }),
       processor.timeoutMs,
       timers,

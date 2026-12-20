@@ -272,7 +272,11 @@ describe('işleme kuyruğu', () => {
       const done = queue.run();
       await flush();
       const { categories, ...rest } = calls[0].request;
-      expect(rest).toEqual({ inputId: id, rawText: 'Süt al' });
+      expect(rest).toEqual({
+        inputId: id,
+        rawText: 'Süt al',
+        today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      });
       // Aynı anda oluşturulan kategoriler kimliğe göre sıralanır; sıra sözleşmenin parçası değil.
       expect([...categories].sort((a, b) => a.id.localeCompare(b.id))).toEqual([
         { id: 'e', name: 'Ev' },

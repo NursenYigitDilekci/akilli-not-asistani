@@ -54,11 +54,13 @@ export function createRemoteProcessor(deps: RemoteProcessorDeps): NoteProcessor 
         apikey: deps.anonKey,
         'Content-Type': 'application/json',
       },
-      // Yalnız gerekli alanlar gönderilir: giriş kimliği, ham metin, kategori kimlik/adları.
+      // Yalnız gerekli alanlar gönderilir: giriş kimliği, ham metin, kategori kimlik/adları ve
+      // göreli tarihler için cihazın bugünkü tarihi.
       body: JSON.stringify({
         inputId: request.inputId,
         rawText: request.rawText,
         categories: request.categories.map(({ id, name }) => ({ id, name })),
+        ...(request.today === undefined ? {} : { today: request.today }),
       }),
     });
   }

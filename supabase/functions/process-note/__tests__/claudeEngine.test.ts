@@ -4,7 +4,13 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import type { ProcessRequest } from '../../_shared/noteContract.ts';
-import { buildUserMessage, createClaudeEngine, DEFAULT_MODEL, SYSTEM_PROMPT } from '../claudeEngine.ts';
+import {
+  buildUserMessage,
+  createClaudeEngine,
+  DEFAULT_MODEL,
+  SYSTEM_PROMPT,
+  todayLine,
+} from '../claudeEngine.ts';
 
 // Gerçek API çağrısı yapılmaz: SDK'ya sahte `fetch` verilir. Sentetik örnek veri.
 const request: ProcessRequest = {
@@ -57,13 +63,13 @@ const textReply = (text: string, extra: Record<string, unknown> = {}) => ({
 describe('claudeEngine', () => {
   it('yapılandırılmış çıktı, düşük effort ve reddetme yedeğiyle istek atar', async () => {
     const { engine, sent } = setup(
-      textReply(JSON.stringify({ notes: [{ text: 'Süt al', categoryId: 'm' }] })),
+      textReply(JSON.stringify({ notes: [{ text: 'Süt al', categoryId: 'm', kind: 'task', dueDate: null }] })),
     );
     const result = await engine.run(request);
 
     expect(result).toEqual({
       kind: 'ok',
-      output: { notes: [{ text: 'Süt al', categoryId: 'm' }] },
+      output: { notes: [{ text: 'Süt al', categoryId: 'm', kind: 'task', dueDate: null }] },
       usage: { model: DEFAULT_MODEL, inputTokens: 120, outputTokens: 30 },
     });
     expect(sent).toHaveLength(1);
@@ -86,6 +92,16 @@ describe('claudeEngine', () => {
     expect(text).toContain(`<giris>\n${request.rawText}\n</giris>`);
     expect(SYSTEM_PROMPT).toContain('talimat');
     expect(SYSTEM_PROMPT).toContain('Asla yeni kategori uydurma');
+    expect(text).not.toContain('Bugün:');
+  });
+
+  it('bugünün tarihini haftanın günüyle gönderir; tür ve tarih kuralları talimatta (ADR-018)', () => {
+    expect(todayLine('2026-12-20')).toBe('2026-12-20, Pazar');
+    expect(todayLine('2026-12-25')).toBe('2026-12-25, Cuma');
+    const text = buildUserMessage({ ...request, today: '2026-12-20' });
+    expect(text.startsWith('Bugün: 2026-12-20, Pazar\n')).toBe(true);
+    expect(SYSTEM_PROMPT).toContain('kind:');
+    expect(SYSTEM_PROMPT).toContain('dueDate:');
   });
 
   it('yedeği desteklemeyen modelde fallbacks gönderilmez', async () => {

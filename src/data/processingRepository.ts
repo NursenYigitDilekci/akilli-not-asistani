@@ -1,11 +1,20 @@
-import type { ValidatedNote } from '../processing/processor';
+import type { NoteKind } from '../domain/note';
 import type { AppDatabase, SqlExecutor } from './database';
 import { INBOX_CATEGORY_ID } from './schema';
+
+/** Uygulanacak not. Tür ve tarih verilmezse not ve tarihsiz sayılır (ADR-018). */
+export type NoteToApply = {
+  text: string;
+  categoryId: string | null;
+  kind?: NoteKind;
+  /** Doğrulanmış `YYYY-MM-DD`. */
+  dueDate?: string | null;
+};
 
 export type ApplyProcessingParams = {
   inputId: string;
   /** `validateProcessorOutput` ile doğrulanmış notlar; boş olmamalı. */
-  notes: readonly ValidatedNote[];
+  notes: readonly NoteToApply[];
   /** İşlem zamanı (ISO-8601). */
   now: string;
   /** Yeni not kimliği üretir (uygulamada `randomUUID`). */
@@ -69,8 +78,9 @@ export async function applyProcessingResult(
       }
       const at = new Date(base - index).toISOString();
       await tx.run(
-        'INSERT INTO notes (id, text, category_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
-        [newId(), note.text, categoryId, at, at],
+        `INSERT INTO notes (id, text, category_id, created_at, updated_at, kind, due_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [newId(), note.text, categoryId, at, at, note.kind ?? 'note', note.dueDate ?? null],
       );
     }
     return { kind: 'applied', created: notes.length, inInbox } as const;

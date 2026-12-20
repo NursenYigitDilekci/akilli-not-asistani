@@ -1,6 +1,8 @@
 import {
   createMockProcessor,
   guessCategoryId,
+  guessDueDate,
+  guessKind,
   MOCK_UNKNOWN_CATEGORY_ID,
   mockProcess,
   splitIntoParts,
@@ -20,12 +22,18 @@ function request(rawText: string, categories = CATEGORIES): ProcessRequest {
   return { inputId: 'input-1', rawText, categories };
 }
 
-/** Mock çıktısını uygulamanın kullandığı doğrulayıcıdan geçirir (uçtan uca sözleşme). */
+/**
+ * Mock çıktısını uygulamanın kullandığı doğrulayıcıdan geçirir (uçtan uca sözleşme). Bu testler
+ * bölme ve kategoriye odaklanır; tür ve tarih ayrı testlerde.
+ */
 function processAndValidate(rawText: string, categories = CATEGORIES) {
-  return validateProcessorOutput(
+  const result = validateProcessorOutput(
     mockProcess(request(rawText, categories)),
     new Set(categories.map((c) => c.id)),
   );
+  return result.ok
+    ? { ok: true, notes: result.notes.map(({ text, categoryId }) => ({ text, categoryId })) }
+    : result;
 }
 
 describe('mock işlemci — PRD örnekleri', () => {
@@ -68,21 +76,52 @@ describe('mock işlemci — PRD örnekleri', () => {
     const raw = mockProcess(request('Süt al, rapor yaz #bilinmeyen'));
     expect(raw).toEqual({
       notes: [
-        { text: 'Süt al', categoryId: 'c-market' },
-        { text: 'Rapor yaz #bilinmeyen', categoryId: MOCK_UNKNOWN_CATEGORY_ID },
+        { text: 'Süt al', categoryId: 'c-market', kind: 'task', dueDate: null },
+        {
+          text: 'Rapor yaz #bilinmeyen',
+          categoryId: MOCK_UNKNOWN_CATEGORY_ID,
+          kind: 'task',
+          dueDate: null,
+        },
       ],
     });
     expect(validateProcessorOutput(raw, IDS)).toEqual({
       ok: true,
       notes: [
-        { text: 'Süt al', categoryId: 'c-market' },
-        { text: 'Rapor yaz #bilinmeyen', categoryId: null },
+        { text: 'Süt al', categoryId: 'c-market', kind: 'task', dueDate: null },
+        { text: 'Rapor yaz #bilinmeyen', categoryId: null, kind: 'task', dueDate: null },
       ],
     });
   });
 
   it('#bozuk işareti yapısı bozuk yanıt üretir ve doğrulayıcı reddeder', () => {
     expect(processAndValidate('Süt al #BOZUK')).toEqual({ ok: false, error: 'malformed' });
+  });
+});
+
+describe('mock işlemci — tür ve tarih (ADR-018)', () => {
+  it('emirle biten parça görev, diğerleri not', () => {
+    expect(guessKind('Süt al')).toBe('task');
+    expect(guessKind('Yarın toplantı var')).toBe('note');
+    expect(guessKind('Rapor yaz #bozuk')).toBe('task');
+  });
+
+  it('«bugün» ve «yarın» istekteki güne göre tarihe çevrilir', () => {
+    expect(guessDueDate('Yarın Zehra’yı ara', '2026-12-31')).toBe('2027-01-01');
+    expect(guessDueDate('Bugün fatura öde', '2026-12-20')).toBe('2026-12-20');
+    expect(guessDueDate('Cuma mail at', '2026-12-20')).toBeNull();
+    expect(guessDueDate('Yarın ara', undefined)).toBeNull();
+  });
+
+  it('uçtan uca: tür ve tarih doğrulayıcıdan geçer', () => {
+    const raw = mockProcess({ ...request('Yarın Zehra’yı ara, toplantı güzeldi'), today: '2026-12-20' });
+    expect(validateProcessorOutput(raw, IDS)).toEqual({
+      ok: true,
+      notes: [
+        { text: 'Yarın Zehra’yı ara', categoryId: null, kind: 'task', dueDate: '2026-12-21' },
+        { text: 'Toplantı güzeldi', categoryId: 'c-is', kind: 'note', dueDate: null },
+      ],
+    });
   });
 });
 
@@ -154,7 +193,7 @@ describe('createMockProcessor', () => {
     const processor = createMockProcessor({ delayMs: 0 });
     expect(processor.kind).toBe('mock');
     await expect(processor.process(request('Süt al'))).resolves.toEqual({
-      notes: [{ text: 'Süt al', categoryId: 'c-market' }],
+      notes: [{ text: 'Süt al', categoryId: 'c-market', kind: 'task', dueDate: null }],
     });
   });
 

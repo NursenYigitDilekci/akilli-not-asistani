@@ -1,6 +1,6 @@
-import { RECENT_NOTES_LIMIT, type Note, type NoteResult } from '../domain/note';
+import { RECENT_NOTES_LIMIT, type Note, type NoteKind, type NoteResult } from '../domain/note';
 import { isBlankNoteText } from '../domain/noteInput';
-import { addDays, localDateKey } from '../domain/localDate';
+import { addDays, isDateKey, localDateKey } from '../domain/localDate';
 import {
   RESURFACE_ENABLED_KEY,
   RESURFACE_HIDDEN_ON_KEY,
@@ -43,16 +43,99 @@ function toNote(row: NoteRow): Note {
   };
 }
 
-/** Son güncellenen notlar, en yenisi önce (D-11: son 10). */
+/**
+ * Son güncellenen notlar, en yenisi önce (D-11: son 10). Açık görevler ana ekranda
+ * «Yapılacaklar»da göründüğü için burada tekrar edilmez (ADR-018).
+ */
 export async function listRecentNotes(
   db: SqlExecutor,
   limit: number = RECENT_NOTES_LIMIT,
 ): Promise<Note[]> {
   const rows = await db.getAll<NoteRow>(
-    `${SELECT_NOTE} ORDER BY n.updated_at DESC, n.id DESC LIMIT ?`,
+    `${SELECT_NOTE}
+     WHERE NOT (n.kind = 'task' AND n.completed_at IS NULL)
+     ORDER BY n.updated_at DESC, n.id DESC LIMIT ?`,
     [limit],
   );
   return rows.map(toNote);
+}
+
+/** Açık görevler (BL-03/05): tarihi olanlar en yakın önce, tarihsizler sonda ve en yeni önce. */
+export async function listOpenTasks(db: SqlExecutor): Promise<Note[]> {
+  const rows = await db.getAll<NoteRow>(
+    `${SELECT_NOTE}
+     WHERE n.kind = 'task' AND n.completed_at IS NULL
+     ORDER BY n.due_date IS NULL, n.due_date, n.created_at DESC, n.id DESC`,
+  );
+  return rows.map(toNote);
+}
+
+/**
+ * Notun türünü değiştirir (BL-03). Göreve dönüşen not açık başlar; nota dönüşen görevin tamamlanma
+ * bilgisi silinir. Kullanıcının elle yaptığı değişikliktir; arka plan işlemi bunu ezmez.
+ */
+export async function setNoteKind(
+  db: SqlExecutor,
+  id: string,
+  kind: NoteKind,
+  updatedAt: string,
+): Promise<NoteResult> {
+  const result = await db.run(
+    'UPDATE notes SET kind = ?, completed_at = NULL, updated_at = ? WHERE id = ?',
+    [kind, updatedAt, id],
+  );
+  return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+}
+
+/** Tarih koyar veya kaldırır (`null`) (BL-05). Tarih `YYYY-MM-DD` ve gerçek bir gün olmalı. */
+export async function setNoteDueDate(
+  db: SqlExecutor,
+  id: string,
+  dueDate: string | null,
+  updatedAt: string,
+): Promise<NoteResult> {
+  if (dueDate !== null && !isDateKey(dueDate)) {
+    return { ok: false, error: 'invalid_date' };
+  }
+  const result = await db.run('UPDATE notes SET due_date = ?, updated_at = ? WHERE id = ?', [
+    dueDate,
+    updatedAt,
+    id,
+  ]);
+  return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+}
+
+/**
+ * Görevi tamamlar veya yeniden açar (BL-04). Yalnız görevler; tekrar çağrı etkisizdir
+ * (tamamlanma zamanı ilk dokunuştaki kalır).
+ */
+export async function setTaskCompleted(
+  db: AppDatabase,
+  id: string,
+  completed: boolean,
+  now: string,
+): Promise<NoteResult> {
+  return db.transaction(async (tx) => {
+    const row = await tx.getFirst<{ kind: string; completed_at: string | null }>(
+      'SELECT kind, completed_at FROM notes WHERE id = ?',
+      [id],
+    );
+    if (row === null) {
+      return { ok: false, error: 'not_found' } as const;
+    }
+    if (row.kind !== 'task') {
+      return { ok: false, error: 'not_task' } as const;
+    }
+    if (completed === (row.completed_at !== null)) {
+      return { ok: true } as const;
+    }
+    await tx.run('UPDATE notes SET completed_at = ?, updated_at = ? WHERE id = ?', [
+      completed ? now : null,
+      now,
+      id,
+    ]);
+    return { ok: true } as const;
+  });
 }
 
 /** Bir kategorideki tüm notlar, en yenisi önce. */

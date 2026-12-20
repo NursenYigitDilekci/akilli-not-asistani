@@ -30,7 +30,12 @@ import {
   listFailedInputs,
   listPendingInputs,
 } from '../data/noteInputRepository';
-import { getResurfacedNote, listRecentNotes, type ResurfacedNote } from '../data/noteRepository';
+import {
+  getResurfacedNote,
+  listOpenTasks,
+  listRecentNotes,
+  type ResurfacedNote,
+} from '../data/noteRepository';
 import { setSetting } from '../data/settingsRepository';
 import type { Category } from '../domain/category';
 import { localDateKey } from '../domain/localDate';
@@ -116,6 +121,9 @@ export function HomeScreen() {
   const categories = useLocalQuery<Category[]>(listCategories, []);
   const recentNotes = useLocalQuery<Note[]>(listRecentNotes, []);
   const resurfaced = useLocalQuery<ResurfacedNote | null>(loadResurfaced, null);
+  const openTasks = useLocalQuery<Note[]>(listOpenTasks, []);
+  const reloadOpenTasks = openTasks.reload;
+  const reloadResurfaced = resurfaced.reload;
   const reloadPending = pending.reload;
   const reloadFailed = failed.reload;
   const reloadCategories = categories.reload;
@@ -143,8 +151,24 @@ export function HomeScreen() {
     if (version === 0) {
       return;
     }
-    void Promise.all([reloadPending(), reloadFailed(), reloadCategories(), reloadRecentNotes()]);
-  }, [version, reloadPending, reloadFailed, reloadCategories, reloadRecentNotes]);
+    void Promise.all([
+      reloadPending(),
+      reloadFailed(),
+      reloadCategories(),
+      reloadRecentNotes(),
+      reloadOpenTasks(),
+    ]);
+  }, [version, reloadPending, reloadFailed, reloadCategories, reloadRecentNotes, reloadOpenTasks]);
+
+  // Bir görev tamamlanınca/yeniden açılınca ilgili listeler.
+  const handleNotesChanged = useCallback(() => {
+    void Promise.all([
+      reloadOpenTasks(),
+      reloadRecentNotes(),
+      reloadResurfaced(),
+      reloadCategories(),
+    ]);
+  }, [reloadOpenTasks, reloadRecentNotes, reloadResurfaced, reloadCategories]);
 
   // «İşlenemedi» kartında bir işlemden sonra: listeleri yenile, tekrar denemeyi başlat.
   async function handleFailedChanged() {
@@ -350,6 +374,17 @@ export function HomeScreen() {
             </Section>
           )}
 
+          {openTasks.data.length > 0 && (
+            <Section title="Yapılacaklar">
+              <NoteList
+                notes={openTasks.data}
+                showCategory
+                emptyMessage=""
+                onChanged={handleNotesChanged}
+              />
+            </Section>
+          )}
+
           <Section
             title="Kategoriler"
             action={{ label: 'Düzenle', onPress: () => router.push('/categories') }}
@@ -391,6 +426,7 @@ export function HomeScreen() {
                 notes={recentNotes.data}
                 showCategory
                 emptyMessage="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür."
+                onChanged={handleNotesChanged}
               />
             )}
           </Section>
