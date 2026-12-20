@@ -4,34 +4,48 @@ import { Platform } from 'react-native';
 import type { ReminderTrigger } from '../domain/inboxReminder';
 import { INBOX_REMINDER_ID, type ReminderNotificationsApi } from './inboxReminderSync';
 
-/** Android bildirim kanalı (Android 8+ zorunlu; 13+ izin penceresi için önce kanal gerekir). */
+/** Android bildirim kanalı (Android 8+). */
 const CHANNEL_ID = 'inbox-reminder';
 
-async function ensureChannel(): Promise<void> {
-  if (Platform.OS === 'android') {
+/**
+ * Kanalı oluşturmayı dener; kanal kimliğini ya da `undefined` döner. Expo Go'nun Android sürümünde
+ * kanal oluşturma yerel tarafta hata verebiliyor (20.12.2026 emülatörde görüldü); o zaman bildirim
+ * Expo'nun varsayılan kanalıyla kurulur. iOS'ta kanal yoktur.
+ */
+async function ensureChannel(): Promise<string | undefined> {
+  if (Platform.OS !== 'android') {
+    return undefined;
+  }
+  try {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: 'Gelen Kutusu hatırlatması',
       // Paket bu enum'u `export *` ile yeniden dışa verir; eslint-plugin-import bunu çözemiyor.
       // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+    return CHANNEL_ID;
+  } catch {
+    return undefined;
   }
 }
 
-function toTrigger(trigger: ReminderTrigger): Notifications.NotificationTriggerInput {
+function toTrigger(
+  trigger: ReminderTrigger,
+  channelId: string | undefined,
+): Notifications.NotificationTriggerInput {
   return trigger.type === 'daily'
     ? {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
         hour: trigger.hour,
         minute: trigger.minute,
-        channelId: CHANNEL_ID,
+        ...(channelId === undefined ? {} : { channelId }),
       }
     : {
         type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
         weekday: trigger.weekday,
         hour: trigger.hour,
         minute: trigger.minute,
-        channelId: CHANNEL_ID,
+        ...(channelId === undefined ? {} : { channelId }),
       };
 }
 
@@ -48,11 +62,11 @@ export const expoReminderApi: ReminderNotificationsApi = {
     await Notifications.cancelScheduledNotificationAsync(id);
   },
   async schedule(id, content, trigger) {
-    await ensureChannel();
+    const channelId = await ensureChannel();
     await Notifications.scheduleNotificationAsync({
       identifier: id,
       content,
-      trigger: toTrigger(trigger),
+      trigger: toTrigger(trigger, channelId),
     });
   },
 };
