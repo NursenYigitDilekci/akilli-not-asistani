@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 20.12.2026 | Versiyon: 1.8 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 20.12.2026 | Versiyon: 1.9 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -178,6 +178,17 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - **Doğruluk seti (BL-16):** `scripts/aiEval/` — 15 sentetik giriş; betik Edge Function'ı izinli hesapla çağırır (anahtar istemcide yok), `--onayla` olmadan istek atmaz; her çalıştırma ücretlidir.
 - Sonuç: Yeni bağımlılık yok. Sunucu fonksiyonu yeniden dağıtılana kadar gerçek AI tür/tarih önermez (her şey not gelir); elle düzeltme çalışır. CLAUDE.md'deki «görev/tamamlanma, tarihler kapsam dışı» kuralı kullanıcı isteğiyle güncellendi; bildirim, saat ve tekrarlayan görev hâlâ kapsam dışı.
 - Ertelenenler: tarih hatırlatma bildirimi (BL-06 ile birlikte), tarih seçici bileşeni, tema elle seçimi.
+
+## ADR-019 — AI kategori önerisi, düzeltme örnekleri, Gelen Kutusu hatırlatması, ekran testleri (20.12.2026)
+- Bağlam: Kullanıcı backlog'da Expo Go ile hemen yapılabilen maddelerin sırayla yapılmasını istedi (BL-07, BL-08, BL-06, BL-17). Development build, hesap veya ücret gerektirenler (BL-01, 02, 12, 15) ve çok kullanıcı/senkron (BL-09, 10, 11, 13) bekletildi. BL-14 (kalıcı hız sınırı) çok kullanıcıdan önce gereken bir sunucu veritabanı değişikliği olduğu için bu turda yapılmadı.
+- Karar:
+  - **Kategori önerisi (BL-07):** Sözleşme notu `suggestedCategory` (string | null) taşır; doğrulayıcı yalnız `categoryId` boşsa ve ad 1–40 karakter, tek satırsa tutar. Öneri `notes.suggested_category`'de saklanır; Gelen Kutusu'nda aynı adlı (D-06) öneriler gruplanır. Kabul tek transaction: kategori yoksa oluşturulur, varsa kullanılır; yalnız kullanıcının gördüğü ve hâlâ Gelen Kutusu'ndaki notlar taşınır. ADR-014'teki «AI yeni kategori oluşturmaz» kuralı korunur: oluşturan kullanıcıdır.
+  - **Düzeltme örnekleri (BL-08):** `moveNote` ve öneri kabulü `notes.category_corrected_at`'i doldurur. İstek isteğe bağlı `examples` (en fazla 10, metin ≤ 300) taşır; sunucu silinmiş kategoriye ait örneği atlar, bozuk örnekte 400 döner. Claude'a `<duzeltmeler>` veri bölümünde gider (talimat enjeksiyonu kuralı kapsar). Ayrı tablo yok: not silinirse örnek de kalmaz. Mock aynı metni örnekteki kategoriye koyar.
+  - **Şema — migration 5:** `notes.suggested_category` (boş olmayan CHECK), `notes.category_corrected_at`, kısmi indeks.
+  - **Hatırlatma (BL-06):** `expo-notifications` (SDK 58 uyumlu) ile yalnız yerel bildirim; push yok, sunucu yok. Tek kimlikli takvim (`inbox-reminder`) her senkronda önce silinir, sonra gerekirse kurulur. Uygulama kapalıyken kod çalışmadığından senkron açılışta, arka plana geçişte ve ayar değişince yapılır (Gelen Kutusu yalnız uygulama açıkken değişir). Ayarlar `app_settings`'te. Expo Go Android'de özel kanal oluşturma yerel hata verdiği için (emülatörde görüldü) kanal oluşturulamazsa varsayılan kanal kullanılır.
+  - **Ekran testleri (BL-17):** `@testing-library/react-native` 14 ve `test-renderer` (yalnız geliştirme bağımlılığı). Bileşenler gerçek Node SQLite ile test edilir; gezinme ve kimlik üretimi sahtedir. RNTL 14'te `render`/`fireEvent` asenkrondur.
+- Sonuç: Sunucu fonksiyonu yeniden dağıtılana kadar AI öneri yapmaz ve örnekleri yok sayar (eski sunucu fazladan alanları atar); uygulama çalışmaya devam eder. Gizlilik: düzeltme örnekleri, zaten aynı servise gönderilmiş not metinleridir; yine de istek başına gönderilen metin artar.
+- Ertelenenler: bildirime soğuk açılışta dokunmanın Gelen Kutusu'nu açması (yalnız uygulama çalışırken dinleniyor), öneriyi not ekranında gösterme, BL-14.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

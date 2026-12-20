@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.21 | Tarih: 20.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018): kod tamam, cihaz testi bekliyor.
+Versiyon: 1.22 | Tarih: 20.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -14,7 +14,8 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Tamamlandı – iPhone'da doğrulandı: P4-A (17.12.2026, sunucu simülasyonu), P4-B (20.12.2026, gerçek AI, `claude-haiku-5-5`). Doğruluk metriği sayısı ve gerçek maliyet ölçümü kayda geçmedi |
 | P-UI | ADHD dostu arayüz (ADR-017) | Tamamlandı – iPhone'da doğrulandı (20.12.2026, T33); Android P5'te |
 | P5 | İlk MVP iPhone + Android doğrulaması | Devam ediyor – Android kabul listesi emülatörde geçti (20.12.2026, T31); kullanım metriği (T24), doğruluk/maliyet ve son rapor bekliyor |
-| P6 | Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema, AI doğruluk seti (ADR-018) | Kod tamamlandı (20.12.2026, 239 test); sunucu dağıtımı ve iPhone + Android birleşik listesi (T34–T39) bekliyor |
+| P6 | Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema, AI doğruluk seti (ADR-018) | Kod tamamlandı (20.12.2026, 239 test); sunucu dağıtıldı (kullanıcı, 20.12.2026); iPhone + Android birleşik listesi (T34–T39) bekliyor |
+| P7 | Backlog: AI kategori önerisi, düzeltmelerden öğrenme, Gelen Kutusu hatırlatması, ekran testleri (ADR-019) | Kod tamamlandı (20.12.2026, 276 test); emülatörde hatırlatma doğrulandı; sunucu yeniden dağıtımı ve cihaz listesi (T40–T43) bekliyor |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -141,10 +142,24 @@ Kullanıcı isteği (20.12.2026): Expo Go'da hemen yapılabilecek backlog maddel
 | P6c | BL-18 eski not: migration 4 `app_settings`, günlük kart, «Bugün gizle», Hesap anahtarı | Kod tamam; 7 günlük not olmadığı için emülatörde görülmedi |
 | P6d | BL-03/04/05 tür, tamamlanma, tarih: migration 4 sütunları, sözleşme `kind`/`dueDate`/`today`, Claude talimatı, mock, not ekranı kontrolleri, «Yapılacaklar» | Kod tamam; emülatörde elle Görev/Tamamlandı ve «Yapılacaklar» görüldü. Gerçek AI tür/tarihi için sunucu fonksiyonunun yeniden dağıtılması gerekir (kullanıcı çalıştırır) |
 | P6e | BL-16 doğruluk seti: `scripts/aiEval/`, `npm run eval:ai` | Kod tamam; ücretli olduğu için çalıştırılmadı (`--onayla` ile kullanıcı onayıyla) |
-| P6f | Birleşik iPhone + Android cihaz listesi (TEST_PLAN T34–T39) | Bekliyor |
+| P6f | Birleşik iPhone + Android cihaz listesi (TEST_PLAN T34–T39) | Bekliyor. Sunucu fonksiyonu kullanıcı tarafından dağıtıldı (20.12.2026) |
 
 - DoD: typecheck, lint, tüm testler geçer; sunucu dağıtılır; birleşik liste iPhone ve Android'de geçer.
 - Öğrenme: SQLite migration ile sütun ekleme, tema kancaları, sözleşmede geriye uyumluluk, ücretli ölçümü kontrollü çalıştırma.
+
+## P7 — Backlog: öneri, düzeltme, hatırlatma, ekran testleri (ADR-019)
+Kullanıcı isteği (20.12.2026): backlog'da hemen yapılabilen maddeler sırayla. Development build/hesap/ücret gerektirenler ve çok kullanıcı/senkron bekletildi (kullanıcı kararı).
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P7a | BL-07 AI kategori önerisi: sözleşme `suggestedCategory`, migration 5, Gelen Kutusu öneri kartı («Oluştur ve taşı» / «Taşı» / «Yoksay»), not kartında «Öneri:» | Kod tamam; render testleri geçti. Gerçek AI önerisi için sunucunun yeniden dağıtılması gerekir |
+| P7b | BL-08 düzeltmelerden öğrenme: `category_corrected_at`, istekte `examples`, Claude `<duzeltmeler>` bölümü, mock eşleşmesi | Kod tamam; sunucu yeniden dağıtımı gerekir |
+| P7c | BL-06 Gelen Kutusu hatırlatması: `expo-notifications`, Hesap ekranı ayarı, açılış/arka plan senkronu | Kod tamam; emülatörde izin penceresi, alarmın kurulması (ertesi gün 18:00) ve «Kapalı»da silinmesi doğrulandı. Emülatörde bulunan kanal hatası düzeltildi. Bildirimin gelmesi cihazda bekliyor |
+| P7d | BL-17 ekran render testleri (React Native Testing Library) | Tamamlandı – 10 test (NoteList, SuggestionList, ResurfaceCard, TaskControls) |
+| P7e | Cihaz listesi T40–T43 (iPhone + Android) | Bekliyor |
+
+- DoD: typecheck, lint, testler geçer; sunucu yeniden dağıtılır; T40–T43 iki platformda geçer.
+- Öğrenme: transaction ile «oluştur ya da kullan», AI'ya örnek verme (few-shot) ve gizlilik dengesi, yerel bildirim ve izinler, bileşen testi.
 
 ## Sonraki ürün iterasyonları
 Sesli giriş; ardından açık kullanıcı kaydı/veri izolasyonu ve dağıtım. Ayrıntılı kapsam, backlog önceliklendirme görüşmesinde belirlenir. Şu an uygulanmaz.

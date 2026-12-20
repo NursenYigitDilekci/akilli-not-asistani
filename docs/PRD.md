@@ -1,5 +1,5 @@
 # PRD — Akıllı Not Asistanı
-Versiyon: 1.3 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.3: Kullanıcı isteğiyle kapsam genişledi (20.12.2026, ADR-018): not/görev, tamamlanma, tarih, arama, eski notu yeniden gösterme, koyu tema (FR-11–FR-14, D-13–D-16, AC-30–AC-35). 1.2: Ekran tasarımı kararı kapandı – ADHD dostu arayüz (ADR-017); davranış ve kabul kriterleri değişmedi. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
+Versiyon: 1.4 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.4: Kullanıcı isteğiyle (20.12.2026, ADR-019) AI kategori önerisi (onayla oluşturma), düzeltmelerden öğrenme ve Gelen Kutusu hatırlatması kapsama alındı (FR-15–FR-17, D-17–D-19, AC-36–AC-39). 1.3: Kullanıcı isteğiyle kapsam genişledi (20.12.2026, ADR-018): not/görev, tamamlanma, tarih, arama, eski notu yeniden gösterme, koyu tema (FR-11–FR-14, D-13–D-16, AC-30–AC-35). 1.2: Ekran tasarımı kararı kapandı – ADHD dostu arayüz (ADR-017); davranış ve kabul kriterleri değişmedi. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
 
 ## 1. Ürün vizyonu
 Kullanıcı gün içinde aklına gelen düşünceleri organize etmek zorunda kalmadan hızlıca kaydeder; organizasyon sorumluluğunu yapay zekâya devreder. Nihai ürün sesli ve yazılı girişe sahip, çok kullanıcılı bir mobil uygulamadır.
@@ -31,14 +31,17 @@ Farklı konularda akla gelen düşünceleri tek tek not almak ve elle doğru kat
 - (1.3) Tüm notlarda metin araması.
 - (1.3) Ana ekranda günde bir eski notu yeniden gösterme; bugün gizlenebilir, ayarlardan kapatılabilir.
 - (1.3) Telefonun görünüm ayarını izleyen koyu tema.
+- (1.4) AI, Gelen Kutusu'na giden notlar için yeni kategori adı önerebilir; kategori yalnız kullanıcı onaylarsa oluşur.
+- (1.4) Kullanıcının elle taşıdığı son notlar sonraki sınıflandırmalarda AI'ya örnek olarak gider.
+- (1.4) Gelen Kutusu hatırlatması: seçilen sıklık ve saatte yerel bildirim; kutu boşsa bildirim yok.
 
 Örnek kategoriler: Market, İş, Ev, Defne, Okul. Bunlar örnektir, kullanıcıya zorunlu olarak dayatılmayacaktır.
 
 ### Kapsam dışında
 - Sesli giriş/speech-to-text, işletim sistemi kısayolları.
 - Saat, tekrarlayan görevler ve tarih/görev hatırlatmaları (1.3'te tür, tamamlanma ve gün düzeyinde tarih kapsama alındı).
-- Günlük/haftalık bildirimler ve hatırlatmalar.
-- AI'ın otomatik kategori oluşturması ve geçmiş düzeltmelerden öğrenmesi.
+- Uzak (push) bildirimler; Gelen Kutusu dışındaki hatırlatmalar (1.4'te yalnız Gelen Kutusu yerel hatırlatması kapsama alındı).
+- AI'ın kendiliğinden (onaysız) kategori oluşturması; model eğitimi (1.4'te onaylı öneri ve düzeltme örnekleri kapsama alındı).
 - Açık kullanıcı kaydı, çok kullanıcı, bulut eşitleme veya herkese açık yayın.
 - Ücretli abonelikler, paylaşım ve belirlenmemiş ek özellikler.
 Ayrıntı: BACKLOG.md.
@@ -62,6 +65,9 @@ Ayrıntı: BACKLOG.md.
 | D-14 | Görev listesi (1.3) | Açık görevler ana ekranda «Yapılacaklar»da: tarihi olanlar en yakın önce, tarihsizler sonda. Açık görev «Son notlar»da tekrar edilmez; tamamlanınca orada ve kategorisinde üstü çizili görünür. Tamamlanmamış görevin geçmiş tarihi «Gecikti» diye kırmızı gösterilir. |
 | D-15 | Arama (1.3) | Tüm notların metninde, Türkçe büyük/küçük harf kuralıyla (İ/ı) ve tüm kelimeleri içeren eşleşme; en yeni önce, en fazla 50 sonuç. |
 | D-16 | Eski notu yeniden gösterme (1.3) | Günde bir, en az 7 gün önce oluşturulmuş, tamamlanmamış not; gün içinde aynı not. «Bugün gizle» ertesi güne kadar saklar; Hesap ekranındaki anahtar tamamen kapatır. |
+| D-17 | Kategori önerisi (1.4) | AI yalnız Gelen Kutusu'na giden not için kısa bir kategori adı önerebilir (en fazla 40 karakter, tek satır). Aynı adlı öneriler (D-06) Gelen Kutusu'nda tek kartta toplanır: «Oluştur ve taşı» kategoriyi oluşturur (bu adda kategori varsa onu kullanır, «Taşı» der) ve kartı gören kullanıcının gördüğü notları taşır; «Yoksay» öneriyi siler. Gelen Kutusu adı önerilemez. AI hiçbir zaman kendiliğinden kategori oluşturmaz. |
+| D-18 | Düzeltmelerden öğrenme (1.4) | Kullanıcının elle başka kategoriye taşıdığı son 10 not (en fazla 300 karakter, Gelen Kutusu'na taşımalar hariç) sonraki işlemlerde AI'ya «örnek» olarak metin + kategori kimliği ile gönderilir. Silinen not örnek olmaz. Model eğitilmez; örnekler kural 3'ü (yalnız mevcut kategoriler) değiştirmez. |
+| D-19 | Gelen Kutusu hatırlatması (1.4) | Hesap ekranında Kapalı / Her gün / Pazar ve 09:00, 13:00, 18:00, 21:00. Varsayılan kapalı; açarken bildirim izni istenir. Bildirim yereldir, not metni içermez. Gelen Kutusu boşsa bildirim kurulmaz; takvim açılışta, uygulama arka plana geçerken ve ayar değişince yeniden hesaplanır. Bildirime dokununca Gelen Kutusu açılır. |
 
 ## 5. Kullanıcı akışları
 ### Ana akış
@@ -97,6 +103,9 @@ Ayrıntı: BACKLOG.md.
 | FR-12 | Tüm notlarda arama (D-15). |
 | FR-13 | Eski notu yeniden gösterme (D-16). |
 | FR-14 | Koyu tema: telefonun görünüm ayarı izlenir. |
+| FR-15 | AI kategori önerisi ve kullanıcı onayıyla oluşturma (D-17). |
+| FR-16 | Elle düzeltmelerin sonraki sınıflandırmaya örnek olması (D-18). |
+| FR-17 | Gelen Kutusu yerel hatırlatması (D-19). |
 
 ## 7. Kabul kriterleri (Given–When–Then)
 | ID | Given — başlangıç | When — eylem | Then — beklenen |
@@ -137,6 +146,10 @@ Ayrıntı: BACKLOG.md.
 | AC-33 | Farklı kategorilerde notlar var | «Ara» ekranında «İSTANBUL» veya «istanbul» yazılır | «İstanbul» geçen notlar kategori etiketiyle listelenir; eşleşme yoksa «Eşleşen not yok.» |
 | AC-34 | En az 7 günlük not var | Ana ekran açılır; «Bugün gizle»ye dokunulur | «Hatırlıyor musun?» kartı görünür, dokununca not açılır; gizleyince ertesi güne kadar görünmez; Hesap'tan kapatılınca hiç görünmez. |
 | AC-35 | Telefon koyu görünümde | Uygulama açılır, tüm ekranlar gezilir | Zemin koyu, yazılar okunur, kategori renkleri ayırt edilir; açık görünüme dönünce eski renkler. |
+| AC-36 | Market ve İş var; Spor yok | «Yarın koşuya çık» kaydedilir (gerçek AI) | Not Gelen Kutusu'na gider, «Öneri: Spor» etiketi ve Gelen Kutusu'nda öneri kartı görünür; «Oluştur ve taşı» ile Spor kategorisi oluşur ve not taşınır. Onaysız kategori oluşmaz. |
+| AC-37 | Öneri kartı var | «Yoksay» seçilir | Not Gelen Kutusu'nda kalır, kart ve etiket kaybolur, kapat/aç sonrası geri gelmez. |
+| AC-38 | Kullanıcı «Vitamin al» notunu elle Ev'e taşıdı | Yeni bir «Vitamin al» veya benzeri giriş kaydedilir | AI isteğinde örnek gönderilir; benzer not Ev'e gitme eğilimindedir (AI kararıdır, garanti değildir). |
+| AC-39 | Gelen Kutusu'nda not var | Hesap'ta «Her gün» ve bir saat seçilir; izin verilir | Seçilen saatte not metni içermeyen bildirim gelir; dokununca Gelen Kutusu açılır. Kapalı seçilince veya kutu boşalınca bildirim gelmez. İzin verilmezse ayar kapalı kalır. |
 
 AC-19 ve AC-21, önceki veri kaybı/mükerrerlik risklerinin teknik olarak test edilebilir hale getirilmesidir; ayrıntılı mekanizma P1/P3'te seçilir. D-01 (bekleyen giriş düzenlenemez) AC-21'in kapsamını küçültür.
 

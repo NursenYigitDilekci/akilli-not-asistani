@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 20.12.2026 | Versiyon: 1.21 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39) cihaz testi bekliyor
+Tarih: 20.12.2026 | Versiyon: 1.22 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39) ve P7 (T40–T43) cihaz testi bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -44,6 +44,10 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T37 | Arama: büyük/küçük harf, İ/ı, çok kelime, eşleşme yok | Doğru notlar, kategori etiketiyle; «Eşleşen not yok.» | AC-33, D-15 | P6 |
 | T38 | Eski not kartı (≥7 gün), «Bugün gizle», Hesap anahtarı | Kart görünür/gizlenir/kapanır; dokununca not açılır | AC-34, D-16 | P6 |
 | T39 | Koyu tema tüm ekranlar | Okunur, kategori renkleri ayırt edilir; açık temaya dönüş | AC-35 | P6 |
+| T40 | AI kategori önerisi: uymayan not; «Oluştur ve taşı», mevcut adda «Taşı», «Yoksay» | Öneri etiketi ve kart; onayla kategori oluşur/kullanılır, notlar taşınır; yoksayınca kart gider; onaysız kategori oluşmaz | AC-36, AC-37, D-17 | P7 |
+| T41 | Düzeltme örneği: notu elle taşı, benzer giriş kaydet | Örnek istekte gider; benzer not aynı kategoriye eğilimli | AC-38, D-18 | P7 |
+| T42 | Gelen Kutusu hatırlatması: aç (izin), saat seç, kutu dolu/boş, kapat; bildirime dokun | Seçilen saatte not metnisiz bildirim; boşken/kapalıyken yok; dokununca Gelen Kutusu | AC-39, D-19 | P7 |
+| T43 | Ekran render testleri (otomatik) | NoteList, SuggestionList, ResurfaceCard, TaskControls davranışları | BL-17 | P7 |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -79,6 +83,8 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 20.12.2026 | T31 Android kabul listesi 1–17 (emülatör `Pixel_7_A36`, Android 36, Expo Go, gerçek AI `claude-haiku-5-5`) | PASS – Android emülatörü | Kullanıcı «testlerin hepsi geçti» bildirdi: AC-01, 02, 03, 04, 05, 07–18, 20, 23, 26, 27, 29 ve T33 görünüm. Gözlem: emülatör boş başladı; kategoriler iPhone'dan gelmedi — beklenen (local-first, bulut senkronu yok, PRD D-09, BL-11). AC-06, 19, 21, 24, 25 Android'de elle denenmedi (gerçek AI modunda tetiklenemiyor); otomatik testlerde ve iPhone'da geçti; kullanıcı kararıyla (20.12.2026) Android için yeterli sayıldı. Fiziksel Android cihaz denenmedi. (kullanıcı bildirimi) |
 | 20.12.2026 | P6 otomatik (toplam 239 test) | PASS | Migration 4: v3 verisi korunur, `kind`/`due_date` CHECK'leri, `app_settings`. Repository: açık görevler en yakın tarih önce, «Son notlar» açık görevleri dışlar, tamamlama yalnız görevde ve tekrar çağrıda etkisiz, nota çevirince tamamlanma silinir, geçersiz tarih reddi, arama (Türkçe İ/ı, çok kelime, sınır 50), eski not seçimi (≥7 gün, tamamlanmamış, aynı gün aynı not). Sözleşme: bilinmeyen tür → not, geçersiz tarih → null, `today` doğrulaması; Claude talimatında «Bugün» satırı; mock tür/tarih tahmini. Tarih etiketleri (Bugün/Yarın/Dün/gün adı/Gecikti). Doğruluk seti puanlama. Typecheck, lint temiz. |
 | 20.12.2026 | P6 emülatör ön kontrolü (Claude tarafından, `Pixel_7_A36`) | PASS (kısmi) | Migration 4 mevcut verili cihazda sorunsuz açıldı; not ekranında Tür/Tarih/Tamamlandı kontrolleri; elle Görev + Tamamlandı → «Son notlar»da üstü çizili; yeniden açınca «Yapılacaklar»a taşındı; koyu temada ana ekran ve arama okunur; «kitab» araması «Kitabı geri ver»i buldu. Sunucu henüz dağıtılmadığı için AI tür/tarih, 7 günlük not olmadığı için eski not kartı görülmedi. iPhone denenmedi. |
+| 20.12.2026 | P7 otomatik (toplam 276 test) | PASS | Migration 5: v4 verisi korunur, boş öneri CHECK. Sözleşme: öneri yalnız Gelen Kutusu notunda ve ≤ 40 karakter tek satır; örnekler ≤ 10, metin ≤ 300, silinmiş kategori örneği atlanır, bozuk örnek reddedilir. Öneri gruplama (D-06), kabul (oluştur/kullan, yalnız görünen ve hâlâ Gelen Kutusu'ndaki notlar, tekrar etkisiz), Gelen Kutusu adı ve boş ad reddi, yoksayma. Düzeltme örnekleri (sıra, sınır, Gelen Kutusu'na taşıma/uzun/silinen hariç); kuyruk örnekleri gönderir; uzak işlemci yalnız gerekli alanları; Claude `<duzeltmeler>` bölümü. Hatırlatma: ayar okuma, tetikleyici, tek kimlikle kur/sil, izin yoksa kurulmaz, bildirimde not metni yok. Render testleri (T43) 10/10. Typecheck, lint temiz. |
+| 20.12.2026 | P7 emülatör ön kontrolü (Claude tarafından, `Pixel_7_A36`) | PASS (kısmi) | Migration 5 mevcut verili cihazda açıldı. Hesap'ta «Gelen Kutusu hatırlatması»: ilk denemede «Kaydedilemedi» — Expo Go Android'de özel bildirim kanalı oluşturma yerel NullPointerException veriyordu; varsayılan kanala düşülerek düzeltildi. Sonra «Her gün» → Android izin penceresi → izin; Android alarmı ertesi gün 18:00'e kuruldu; «Kapalı»da silindi, tekrar açınca kuruldu. Bildirimin gerçekten gelmesi, AI önerisi ve düzeltme örneği (sunucu yeniden dağıtılmadı) görülmedi. iPhone denenmedi. |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §3 P3, §4 P4, §5 P5 iPhone + Android kabul). P2 listesinin 9–10. adımları P3 ile değişti (`#bozuk` artık doğrudan «İşlenemedi» kartı); güncel hali §3'tedir. P4 kurulumu: `docs/P4_KURULUM.md`.
@@ -142,6 +148,24 @@ Android'de bu listeyle denenmeyenler: AC-06, 19, 21, 24, 25 hata ve yarış duru
 | 12 | Koyu temada «Kaydet» ve bekleyen/işlenemedi kartları (uçak modunda bir giriş kaydet) | Kartlar ve düğmeler okunur | T39 |
 
 Emülatörde ön kontrol yapıldı (Sonuç kaydı); 7 günlük not yalnız eski verisi olan cihazda (iPhone) denenebilir.
+
+### P7 birleşik kontrol listesi (iPhone + Android, Expo Go) — T40–T42
+**Önce (bir kez, bilgisayarda):** sunucu fonksiyonunu yeniden dağıt — proje klasöründe `npx supabase@latest functions deploy process-note`. Dağıtmadan AI öneri yapmaz ve düzeltme örneklerini yok sayar (uygulama yine çalışır). Expo Go'da uygulamayı yeniden yükle. P6 listesiyle aynı oturumda yapılabilir.
+
+| # | Adım | Beklenen | Test |
+|---|---|---|---|
+| 1 | Uygulamayı aç | Veriler yerinde, hata yok (migration 5) | AC-20 |
+| 2 | Spor kategorisi yokken «Yarın koşuya çık, akşam yüzmeye git» kaydet | Notlar Gelen Kutusu'nda «Öneri: Spor» (veya benzeri) etiketiyle; Gelen Kutusu ekranının üstünde «AI önerisi» kartı | T40, AC-36 |
+| 3 | Kartta «Oluştur ve taşı» | Spor kategorisi oluşur, iki not oraya taşınır, kart kaybolur | T40, AC-36 |
+| 4 | Market varken Gelen Kutusu'na market önerisiyle düşen bir not oluşursa kart «Taşı» der (oluşmazsa bu adım atlanabilir) | Yeni kategori oluşmaz, mevcut olana taşınır | T40 |
+| 5 | Başka bir öneri kartında «Yoksay»; uygulamayı kapat/aç | Not Gelen Kutusu'nda kalır, kart ve etiket geri gelmez | T40, AC-37 |
+| 6 | Gelen Kutusu'ndaki «Kitabı geri ver» gibi bir notu elle Ev'e taşı; sonra «Kitabı yarın geri ver» kaydet | Yeni not büyük olasılıkla Ev'e gider (AI kararı; garanti değil — sonucu bildir) | T41, AC-38 |
+| 7 | Hesap → «Gelen Kutusu hatırlatması» → «Her gün» | İzin penceresi; izin verince «Her gün» ve saatler görünür. İzin verilmezse «Bildirim izni yok» uyarısı, ayar kapalı | T42, AC-39 |
+| 8 | Saat olarak bugün henüz geçmemiş bir saat seç (ör. 21:00); Gelen Kutusu’nda not olsun; uygulamadan çık | Seçilen saatte «Gelen Kutusu» bildirimi; metinde not içeriği yok | T42, AC-39 |
+| 9 | Bildirime dokun | Uygulama açılır; uygulama arka plandaysa Gelen Kutusu ekranı açılır (kapalıyken açılışta ana ekran — bilinen sınır, ADR-019) | T42 |
+| 10 | Gelen Kutusu'nu boşalt, uygulamadan çık; ertesi saatte | Bildirim gelmez | T42, D-19 |
+| 11 | «Kapalı» seç | Bildirim gelmez | T42 |
+| 12 | Koyu temada öneri kartı ve hatırlatma ayarı | Okunur | T39 |
 
 ### P2 cihaz kontrol listesi (tarihsel)
 Adım adım tarif ve beklenen sonuçlar: `docs/P2_TEST_VE_GECE_RAPORU.md` §2. Kapsadığı testler: T02, T03, T04, T05, T17, T25 (UI), T27, P2 hata davranışı (`#bozuk`) ve P1'den kalan cihaz testleri T07, T08, T09, notlu kategori detayı ve notlu kategori silme (T11). Sonuçlar bu tablonun «Sonuç kaydı»na işlenir.
