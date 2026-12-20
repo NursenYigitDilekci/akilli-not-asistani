@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.17 | Tarih: 20.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5 kontrol listesi hazır.
+Versiyon: 1.18 | Tarih: 20.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5 başladı: Android emülatörü çalışıyor, Android kabul listesi kullanıcıda.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -13,7 +13,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Tamamlandı – iPhone'da doğrulandı (17.12.2026); uçak modu P4-A'da, Android P5'te |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Tamamlandı – iPhone'da doğrulandı: P4-A (17.12.2026, sunucu simülasyonu), P4-B (20.12.2026, gerçek AI, `claude-haiku-5-5`). Doğruluk metriği sayısı ve gerçek maliyet ölçümü kayda geçmedi |
 | P-UI | ADHD dostu arayüz (ADR-017) | Tamamlandı – iPhone'da doğrulandı (20.12.2026, T33); Android P5'te |
-| P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
+| P5 | İlk MVP iPhone + Android doğrulaması | Devam ediyor – Android emülatörü açıldı, uygulama çalışıyor (20.12.2026); Android listesi (TEST_PLAN T31) ve kullanım metriği (T24) kullanıcıda |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -122,6 +122,13 @@ Kullanıcı isteği (20.12.2026): Android testi yapılamadığı için P5'ten ö
 - DoD: PRD kabul kriterleri doğrulanır veya açık sapmalar listelenir; kullanıcının onayı alınır. Gerçek AI olmayan mock yapı bu kriteri karşılamış sayılmaz.
 - Öğrenme: test planı, release gate, gözlemlenebilir sonuç.
 - Hazırlık (17.12.2026): iPhone + Android kabul listesi `docs/SABAH_RAPORU.md` §5'te (AC-01…AC-28 eşlemesi). Testleri kullanıcı yürütür; gerçek AI kriterleri (AC-02…AC-05, AC-26) Anthropic kredisi açılmadan karşılanmış sayılmaz.
+- Alt adımlar:
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P5a | Android ortamı: çalışan emülatör, Expo Go, uygulama açılışı | Tamamlandı (20.12.2026). Kök neden: Windows kullanıcı adındaki «ı» emülatör disk yolunu bozuyordu (`Failed to mount /system`). Çözüm: ASCII yollar `C:\AndroidSdk` (bağlantı) ve `C:\AndroidAvd\Pixel_7_A36` (Android 36); açma komutu TEST_PLAN «P5 Android kontrol listesi»nde. Kod değişmedi |
+| P5b | Android kabul listesi 1–17 (T31, AC-28) | Kullanıcı testi bekliyor |
+| P5c | 1 günlük kullanım metriği (T24), doğruluk sayısı ve maliyet; açık sapmalar raporu | Bekliyor |
 
 ## Sonraki ürün iterasyonları
 Sesli giriş; ardından açık kullanıcı kaydı/veri izolasyonu ve dağıtım. Ayrıntılı kapsam, backlog önceliklendirme görüşmesinde belirlenir. Şu an uygulanmaz.
