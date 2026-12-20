@@ -37,7 +37,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T30 | İşlenmiş ham metin 30 gün sonra (saat simülasyonu); işlenemedi girişi aynı sürede | İşlenmiş ham metin silinir, notlar kalır; işlenemedi girişi silinmez | PRD D-07 | P3 |
 | T31 | Ana kabul senaryoları Android cihaz/emülatörde | iPhone ile aynı sonuçlar | AC-28 | P5 |
 | T32 | Gelen Kutusu «Tümünü sil»: vazgeç, onay; onay sırasında yeni not; «İşlenemedi» kartı varken | Vazgeçte değişiklik yok; onayda yalnız görünen notlar silinir; yeni not ve kartlar kalır; kapat/aç sonrası geri gelmez | AC-29 | Ek (20.12.2026) |
-| T33 | ADHD dostu arayüz (P-UI cihaz listesi 1–10) | Açılışta klavye hazır; Kaydet'te mesaj + titreşim; boş bölümler gizli; renkli çipler; kategori yönetimi ayrı ekranda; simülasyon rozeti dürüst; eski davranışlar bozulmaz | FR-01, ADR-017 | P-UI |
+| T33 | ADHD dostu arayüz (P-UI cihaz listesi 1–11) | Açılışta klavye hazır; Kaydet'te mesaj + titreşim; boş bölümler gizli; renkli çipler; kategori yönetimi ayrı ekranda; simülasyon rozeti dürüst; eski davranışlar bozulmaz | FR-01, ADR-017 | P-UI |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -83,6 +83,7 @@ Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §
 8. Bir kategoriyi yeniden adlandır. **Beklenen:** Rengi değişmez.
 9. Bir nota dokun, düzenle ve kaydet; ardından Hesap ekranına gir. **Beklenen:** Yeni renkler; başlık altında kalan içerik yok.
 10. Uzun bir metin yazarken klavye açıkken Kaydet'e ulaş. **Beklenen:** Kaydet düğmesi klavyenin üstünde ya da kaydırarak erişilebilir.
+11. «Kategoriler» ekranına gir. **Beklenen:** Üstte «Yeni kategori» kartı; altında her kategori renkli baş harfli bir kart, «n not» bilgisiyle; Gelen Kutusu'nda Düzenle/Sil yok ve «eşleşmeyenler buraya gelir» yazıyor; «Düzenle» kartı yerinde düzenleme moduna alır (Vazgeç/Kaydet), «Sil» onay sorar.
 
 ### P2 cihaz kontrol listesi (tarihsel)
 Adım adım tarif ve beklenen sonuçlar: `docs/P2_TEST_VE_GECE_RAPORU.md` §2. Kapsadığı testler: T02, T03, T04, T05, T17, T25 (UI), T27, P2 hata davranışı (`#bozuk`) ve P1'den kalan cihaz testleri T07, T08, T09, notlu kategori detayı ve notlu kategori silme (T11). Sonuçlar bu tablonun «Sonuç kaydı»na işlenir.

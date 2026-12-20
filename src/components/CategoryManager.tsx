@@ -6,7 +6,8 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { createCategory, deleteCategory, renameCategory } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import { categoryErrorMessage, type Category } from '../domain/category';
-import { colors } from '../ui/theme';
+import { categoryColor } from '../ui/categoryColor';
+import { colors, font, MIN_TOUCH, radius, spacing } from '../ui/theme';
 
 type Props = {
   categories: readonly Category[];
@@ -123,164 +124,273 @@ export function CategoryManager({ categories, onChanged }: Props) {
 
   return (
     <View>
-      {categories.map((category) =>
-        editingId === category.id ? (
-          <View key={category.id} style={styles.row}>
-            <TextInput
-              style={styles.input}
-              value={editName}
-              onChangeText={(value) => {
-                setEditName(value);
-                setEditError(null);
-              }}
-              autoFocus
-              accessibilityLabel="Yeni kategori adı"
-              returnKeyType="done"
-              onSubmitEditing={() => handleRename(category.id)}
-            />
-            <View style={styles.actions}>
-              <Pressable onPress={cancelEdit} accessibilityRole="button" hitSlop={8}>
-                <Text style={styles.secondaryAction}>Vazgeç</Text>
-              </Pressable>
-              <Pressable onPress={() => handleRename(category.id)} accessibilityRole="button" hitSlop={8}>
-                <Text style={styles.primaryAction}>Kaydet</Text>
-              </Pressable>
-            </View>
-            {editError !== null && <Text style={styles.error}>{editError}</Text>}
-          </View>
-        ) : (
-          <View key={category.id} style={[styles.row, styles.rowInline]}>
-            <Pressable
-              style={styles.nameButton}
-              onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
-              accessibilityRole="button"
-              accessibilityHint="Kategorinin notlarını açar"
-            >
-              <Text style={styles.name} numberOfLines={1}>
-                {category.name}
-                <Text style={styles.count}> · {category.noteCount}</Text>
-              </Text>
-            </Pressable>
-            {!category.isInbox && (
-              <View style={styles.actions}>
-                <Pressable
-                  onPress={() => startEdit(category)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${category.name} kategorisini yeniden adlandır`}
-                  hitSlop={8}
-                >
-                  <Text style={styles.secondaryAction}>Düzenle</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => confirmDelete(category)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${category.name} kategorisini sil`}
-                  hitSlop={8}
-                >
-                  <Text style={styles.deleteAction}>Sil</Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-        ),
-      )}
-
-      <View style={styles.createRow}>
-        <TextInput
-          style={[styles.input, styles.createInput]}
-          value={newName}
-          onChangeText={(value) => {
-            setNewName(value);
-            setCreateError(null);
-          }}
-          placeholder="Yeni kategori adı"
-          placeholderTextColor={colors.placeholder}
-          accessibilityLabel="Yeni kategori adı"
-          returnKeyType="done"
-          onSubmitEditing={handleCreate}
-        />
-        <Pressable onPress={handleCreate} accessibilityRole="button" style={styles.addButton}>
-          <Text style={styles.addButtonText}>Ekle</Text>
-        </Pressable>
+      <View style={styles.createCard}>
+        <Text style={styles.createLabel}>Yeni kategori</Text>
+        <View style={styles.createRow}>
+          <TextInput
+            style={[styles.input, styles.flex]}
+            value={newName}
+            onChangeText={(value) => {
+              setNewName(value);
+              setCreateError(null);
+            }}
+            placeholder="Örn. Market, İş, Fikirler"
+            placeholderTextColor={colors.placeholder}
+            accessibilityLabel="Yeni kategori adı"
+            returnKeyType="done"
+            onSubmitEditing={handleCreate}
+          />
+          <Pressable
+            onPress={handleCreate}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryButtonPressed]}
+          >
+            <Text style={styles.primaryButtonText}>Ekle</Text>
+          </Pressable>
+        </View>
+        {createError !== null && <Text style={styles.error}>{createError}</Text>}
       </View>
-      {createError !== null && <Text style={styles.error}>{createError}</Text>}
+
+      <View style={styles.list}>
+        {categories.map((category) => {
+          const color = categoryColor(category.id, category.isInbox);
+          const countText = `${category.noteCount} not`;
+
+          if (editingId === category.id) {
+            return (
+              <View key={category.id} style={[styles.card, styles.cardEditing]}>
+                <TextInput
+                  style={styles.input}
+                  value={editName}
+                  onChangeText={(value) => {
+                    setEditName(value);
+                    setEditError(null);
+                  }}
+                  autoFocus
+                  accessibilityLabel="Yeni kategori adı"
+                  returnKeyType="done"
+                  onSubmitEditing={() => handleRename(category.id)}
+                />
+                {editError !== null && <Text style={styles.error}>{editError}</Text>}
+                <View style={styles.editActions}>
+                  <Pressable
+                    onPress={cancelEdit}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.pill, pressed && styles.pillPressed]}
+                  >
+                    <Text style={styles.pillText}>Vazgeç</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleRename(category.id)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      styles.pill,
+                      styles.pillPrimary,
+                      pressed && styles.primaryButtonPressed,
+                    ]}
+                  >
+                    <Text style={[styles.pillText, styles.pillPrimaryText]}>Kaydet</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          }
+
+          return (
+            <View key={category.id} style={styles.card}>
+              <Pressable
+                style={({ pressed }) => [styles.cardMain, pressed && styles.cardMainPressed]}
+                onPress={() =>
+                  router.push({ pathname: '/category/[id]', params: { id: category.id } })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`${category.name}, ${countText}`}
+                accessibilityHint="Kategorinin notlarını açar"
+              >
+                <View style={[styles.swatch, { backgroundColor: color.background }]}>
+                  <Text style={[styles.swatchText, { color: color.text }]}>
+                    {category.name.trim().charAt(0).toLocaleUpperCase('tr-TR')}
+                  </Text>
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {category.name}
+                  </Text>
+                  <Text style={styles.count}>
+                    {category.isInbox ? `${countText} · eşleşmeyenler buraya gelir` : countText}
+                  </Text>
+                </View>
+              </Pressable>
+              {!category.isInbox && (
+                <View style={styles.cardActions}>
+                  <Pressable
+                    onPress={() => startEdit(category)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${category.name} kategorisini yeniden adlandır`}
+                    hitSlop={6}
+                    style={({ pressed }) => [styles.pill, pressed && styles.pillPressed]}
+                  >
+                    <Text style={styles.pillText}>Düzenle</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => confirmDelete(category)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${category.name} kategorisini sil`}
+                    hitSlop={6}
+                    style={({ pressed }) => [
+                      styles.pill,
+                      styles.pillDanger,
+                      pressed && styles.pillPressed,
+                    ]}
+                  >
+                    <Text style={[styles.pillText, styles.pillDangerText]}>Sil</Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  rowInline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  nameButton: {
+  flex: {
     flex: 1,
   },
+  createCard: {
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  createLabel: {
+    fontSize: font.small,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: spacing.sm,
+  },
+  createRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  input: {
+    minHeight: MIN_TOUCH,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    fontSize: font.body,
+    color: colors.text,
+    backgroundColor: colors.background,
+  },
+  primaryButton: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl - 4,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  primaryButtonPressed: {
+    backgroundColor: colors.accentPressed,
+  },
+  primaryButtonText: {
+    color: colors.onAccent,
+    fontSize: font.body,
+    fontWeight: '700',
+  },
+  list: {
+    marginTop: spacing.xl,
+    gap: spacing.sm + 2,
+  },
+  card: {
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  cardEditing: {
+    padding: spacing.md + 2,
+    borderColor: colors.accent,
+    borderWidth: 1,
+  },
+  cardMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md + 2,
+    minHeight: MIN_TOUCH + 16,
+  },
+  cardMainPressed: {
+    backgroundColor: colors.surfaceMuted,
+  },
+  swatch: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchText: {
+    fontSize: font.heading,
+    fontWeight: '700',
+  },
   name: {
-    fontSize: 16,
+    fontSize: font.body,
+    fontWeight: '600',
     color: colors.text,
   },
   count: {
+    marginTop: 2,
+    fontSize: font.caption,
     color: colors.textMuted,
   },
-  actions: {
+  cardActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 16,
-    marginTop: 4,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md + 2,
+    paddingBottom: spacing.md,
   },
-  primaryAction: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.accent,
-  },
-  secondaryAction: {
-    fontSize: 14,
-    color: colors.text,
-  },
-  deleteAction: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.danger,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 15,
-    color: colors.text,
-  },
-  createRow: {
-    marginTop: 12,
+  editActions: {
     flexDirection: 'row',
-    gap: 8,
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
-  createInput: {
-    flex: 1,
-  },
-  addButton: {
+  pill: {
+    minHeight: 36,
     justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+  },
+  pillPressed: {
+    opacity: 0.7,
+  },
+  pillText: {
+    fontSize: font.small,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  pillPrimary: {
     backgroundColor: colors.accent,
   },
-  addButtonText: {
+  pillPrimaryText: {
     color: colors.onAccent,
-    fontSize: 15,
-    fontWeight: '600',
+  },
+  pillDanger: {
+    backgroundColor: colors.dangerSoft,
+  },
+  pillDangerText: {
+    color: colors.danger,
   },
   error: {
-    marginTop: 6,
-    fontSize: 14,
+    marginTop: spacing.sm,
+    fontSize: font.small,
     color: colors.danger,
   },
 });

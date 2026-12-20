@@ -21,7 +21,7 @@ export function CategoriesScreen() {
       contentInsetAdjustmentBehavior="automatic"
     >
       <Text style={styles.hint}>
-        Notlar yalnız buradaki kategorilere ayrılır. Uymayanlar Gelen Kutusu&apos;na gider.
+        Yazdıkların yalnız buradaki kategorilere ayrılır. Hiçbirine uymayanlar Gelen Kutusu&apos;na gider.
       </Text>
       {categories.status === 'error' ? (
         <Text style={styles.error}>Kategoriler yüklenemedi.</Text>
