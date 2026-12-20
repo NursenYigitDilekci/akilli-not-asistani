@@ -7,16 +7,16 @@ import {
   useRef,
   useState,
   type ReactNode,
-} from "react";
-import { AppState } from "react-native";
+} from 'react';
+import { AppState } from 'react-native';
 
-import { useAuth } from "../auth/AuthProvider";
-import type { AuthClient } from "../auth/authClient";
-import { emitDataChanged } from "../data/dataEvents";
-import { useDatabase } from "../data/DatabaseProvider";
-import { useProcessing } from "../processing/ProcessingProvider";
-import { syncOnce, type SyncOutcome } from "./syncEngine";
-import { createSyncRemote } from "./syncRemote";
+import { useAuth } from '../auth/AuthProvider';
+import type { AuthClient } from '../auth/authClient';
+import { emitDataChanged } from '../data/dataEvents';
+import { useDatabase } from '../data/DatabaseProvider';
+import { useProcessing } from '../processing/ProcessingProvider';
+import { syncOnce, type SyncOutcome } from './syncEngine';
+import { createSyncRemote } from './syncRemote';
 
 /** Uygulama açıkken eşitleme aralığı (ön planda). */
 const SYNC_INTERVAL_MS = 2 * 60 * 1000;
@@ -35,15 +35,13 @@ const SyncContext = createContext<SyncContextValue | null>(null);
 export function useSync(): SyncContextValue {
   const value = useContext(SyncContext);
   if (value === null) {
-    throw new Error("useSync, SyncProvider dışında kullanıldı.");
+    throw new Error('useSync, SyncProvider dışında kullanıldı.');
   }
   return value;
 }
 
 /** Oturumdaki kullanıcının kimliği; eski oturumlarda kimlik yoksa belirteç yenilenerek alınır. */
-export async function currentUserId(
-  client: AuthClient,
-): Promise<string | null> {
+export async function currentUserId(client: AuthClient): Promise<string | null> {
   const session = client.getSession();
   if (session === null) {
     return null;
@@ -100,10 +98,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           getUserId: () => currentUserId(client),
           now: () => new Date().toISOString(),
         });
-        if (
-          outcome.kind === "ok" &&
-          (outcome.pulled > 0 || outcome.merged > 0)
-        ) {
+        if (outcome.kind === 'ok' && (outcome.pulled > 0 || outcome.merged > 0)) {
           emitDataChanged();
         }
       } while (again.current);
@@ -132,13 +127,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (remote === null) {
       return;
     }
-    const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') {
         void syncNow();
       }
     });
     const timer = setInterval(() => {
-      if (AppState.currentState === "active") {
+      if (AppState.currentState === 'active') {
         void syncNow();
       }
     }, SYNC_INTERVAL_MS);

@@ -1,5 +1,5 @@
-import type { FetchLike } from "../auth/authClient";
-import { parseRemoteRow, type RemoteRow, type SyncRecord } from "./syncTypes";
+import type { FetchLike } from '../auth/authClient';
+import { parseRemoteRow, type RemoteRow, type SyncRecord } from './syncTypes';
 
 /**
  * Eşitleme sunucusu (Supabase PostgREST; BL-11, ADR-021). İstekler kullanıcının oturum belirteciyle
@@ -18,24 +18,22 @@ export interface SyncRemote {
 
 export class SyncAuthError extends Error {
   constructor() {
-    super("Eşitleme için oturum gerekli");
-    this.name = "SyncAuthError";
+    super('Eşitleme için oturum gerekli');
+    this.name = 'SyncAuthError';
   }
 }
 
 export class SyncServerError extends Error {
   constructor(readonly status: number) {
     super(`Eşitleme sunucusu hatası (${status})`);
-    this.name = "SyncServerError";
+    this.name = 'SyncServerError';
   }
 }
 
 export function createSyncRemote(deps: {
   supabaseUrl: string;
   anonKey: string;
-  getAccessToken: (options?: {
-    forceRefresh?: boolean;
-  }) => Promise<string | null>;
+  getAccessToken: (options?: { forceRefresh?: boolean }) => Promise<string | null>;
   fetch?: FetchLike;
 }): SyncRemote {
   const doFetch: FetchLike = deps.fetch ?? ((url, init) => fetch(url, init));
@@ -43,9 +41,7 @@ export function createSyncRemote(deps: {
   /** Oturumla istek atar; 401'de belirteci bir kez yeniler. */
   async function send(url: string, init: RequestInit): Promise<Response> {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const token = await deps.getAccessToken(
-        attempt === 0 ? undefined : { forceRefresh: true },
-      );
+      const token = await deps.getAccessToken(attempt === 0 ? undefined : { forceRefresh: true });
       if (token === null) {
         throw new SyncAuthError();
       }
@@ -72,8 +68,8 @@ export function createSyncRemote(deps: {
         `&server_seq=gt.${Math.max(0, Math.floor(afterSeq))}` +
         `&order=server_seq.asc&limit=${limit}`;
       const response = await send(url, {
-        method: "GET",
-        headers: { Accept: "application/json" },
+        method: 'GET',
+        headers: { Accept: 'application/json' },
       });
       if (!response.ok) {
         throw new SyncServerError(response.status);
@@ -86,7 +82,7 @@ export function createSyncRemote(deps: {
       const rows: RemoteRow[] = [];
       for (const item of body) {
         const seq = (item as { server_seq?: unknown })?.server_seq;
-        if (typeof seq === "number" && seq > maxSeq) {
+        if (typeof seq === 'number' && seq > maxSeq) {
           maxSeq = seq;
         }
         const row = parseRemoteRow(item);
@@ -102,8 +98,8 @@ export function createSyncRemote(deps: {
         return;
       }
       const response = await send(`${deps.supabaseUrl}/rest/v1/rpc/sync_push`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           p_records: records.map((record) => ({
             entity: record.entity,

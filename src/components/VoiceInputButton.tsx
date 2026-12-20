@@ -1,14 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  font,
-  MIN_TOUCH,
-  type Palette,
-  radius,
-  spacing,
-  useThemedStyles,
-} from "../ui/theme";
-import { useDictation } from "../voice/useDictation";
+import { font, MIN_TOUCH, type Palette, radius, spacing, useThemedStyles } from '../ui/theme';
+import { useDictation } from '../voice/useDictation';
 
 /**
  * Yazı alanının altındaki «Sesle yaz» düğmesi (BL-01). Söylenen metin alana eklenir; kaydetmek
@@ -32,18 +25,14 @@ export function VoiceInputButton({
     );
   }
 
-  const label = dictation.listening ? "Bitir" : "Sesle yaz";
+  const label = dictation.listening ? 'Bitir' : 'Sesle yaz';
   return (
     <View>
       <Pressable
-        onPress={() =>
-          dictation.listening ? dictation.stop() : void dictation.start()
-        }
+        onPress={() => (dictation.listening ? dictation.stop() : void dictation.start())}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={
-          dictation.listening ? "Dinlemeyi bitir" : "Sesle yaz"
-        }
+        accessibilityLabel={dictation.listening ? 'Dinlemeyi bitir' : 'Sesle yaz'}
         accessibilityHint="Konuştuğun metin yazı alanına eklenir"
         accessibilityState={{ disabled, busy: dictation.listening }}
         style={({ pressed }) => [
@@ -53,16 +42,14 @@ export function VoiceInputButton({
           pressed && styles.pressed,
         ]}
       >
-        <Text
-          style={[styles.label, dictation.listening && styles.listeningLabel]}
-        >
-          {dictation.listening ? "■ " : "🎤 "}
+        <Text style={[styles.label, dictation.listening && styles.listeningLabel]}>
+          {dictation.listening ? '■ ' : '🎤 '}
           {label}
         </Text>
       </Pressable>
       {dictation.listening && (
         <Text style={styles.partial} accessibilityLiveRegion="polite">
-          {dictation.partial !== "" ? dictation.partial : "Dinliyorum…"}
+          {dictation.partial !== '' ? dictation.partial : 'Dinliyorum…'}
         </Text>
       )}
       {dictation.error !== null && (
@@ -83,8 +70,8 @@ const makeStyles = (colors: Palette) =>
       borderRadius: radius.md - 2,
       borderWidth: 1,
       borderColor: colors.accent,
-      alignItems: "center",
-      justifyContent: "center",
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     listening: {
       backgroundColor: colors.accent,
@@ -97,7 +84,7 @@ const makeStyles = (colors: Palette) =>
     },
     label: {
       fontSize: font.body,
-      fontWeight: "600",
+      fontWeight: '600',
       color: colors.accent,
     },
     listeningLabel: {
@@ -107,7 +94,7 @@ const makeStyles = (colors: Palette) =>
       marginTop: spacing.sm,
       fontSize: font.caption,
       color: colors.textMuted,
-      fontStyle: "italic",
+      fontStyle: 'italic',
     },
     error: {
       marginTop: spacing.sm,

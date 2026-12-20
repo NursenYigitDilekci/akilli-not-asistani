@@ -1,27 +1,22 @@
-import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, StyleSheet, Text } from "react-native";
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text } from 'react-native';
 
-import { useAuth } from "../auth/AuthProvider";
-import { useDatabase } from "../data/DatabaseProvider";
-import {
-  disableSync,
-  enableSync,
-  getSyncStatus,
-  type SyncStatus,
-} from "../sync/syncEngine";
-import { currentUserId, useSync } from "../sync/SyncProvider";
-import { font, type Palette, spacing, useThemedStyles } from "../ui/theme";
-import { Button, FeedbackText } from "./Buttons";
-import { SettingBox } from "./ChoiceGroup";
+import { useAuth } from '../auth/AuthProvider';
+import { useDatabase } from '../data/DatabaseProvider';
+import { disableSync, enableSync, getSyncStatus, type SyncStatus } from '../sync/syncEngine';
+import { currentUserId, useSync } from '../sync/SyncProvider';
+import { font, type Palette, spacing, useThemedStyles } from '../ui/theme';
+import { Button, FeedbackText } from './Buttons';
+import { SettingBox } from './ChoiceGroup';
 
 function formatTime(iso: string): string {
   const date = new Date(iso);
-  return date.toLocaleString("tr-TR", {
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
+  return date.toLocaleString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
@@ -59,27 +54,24 @@ export function SyncSetting() {
 
   async function turnOn(rebind = false) {
     if (client === null || session === null) {
-      router.push("/account");
+      router.push('/account');
       return;
     }
     setBusy(true);
     try {
       const userId = await currentUserId(client);
       if (userId === null) {
-        router.push("/account");
+        router.push('/account');
         return;
       }
       const result = await enableSync(db, userId, { rebind });
-      if (result === "other_account") {
+      if (result === 'other_account') {
         askRebind();
         return;
       }
       await syncNow();
     } catch {
-      Alert.alert(
-        "Açılamadı",
-        "Eşitleme açılamadı. Bağlantını kontrol edip tekrar dene.",
-      );
+      Alert.alert('Açılamadı', 'Eşitleme açılamadı. Bağlantını kontrol edip tekrar dene.');
     } finally {
       setBusy(false);
       await refresh();
@@ -88,11 +80,11 @@ export function SyncSetting() {
 
   function askRebind() {
     Alert.alert(
-      "Bu telefon başka bir hesaba bağlı",
-      "Daha önce başka bir hesapla eşitlendi. Bu hesaba bağlarsan telefondaki notlar bu hesaba da gönderilir. Devam edilsin mi?",
+      'Bu telefon başka bir hesaba bağlı',
+      'Daha önce başka bir hesapla eşitlendi. Bu hesaba bağlarsan telefondaki notlar bu hesaba da gönderilir. Devam edilsin mi?',
       [
-        { text: "Vazgeç", style: "cancel" },
-        { text: "Bu hesaba bağla", onPress: () => void turnOn(true) },
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Bu hesaba bağla', onPress: () => void turnOn(true) },
       ],
     );
   }
@@ -108,7 +100,7 @@ export function SyncSetting() {
   }
 
   const enabled = status?.enabled === true;
-  const otherAccount = lastOutcome?.kind === "other_account";
+  const otherAccount = lastOutcome?.kind === 'other_account';
 
   return (
     <SettingBox
@@ -119,23 +111,21 @@ export function SyncSetting() {
         <Button
           label="Önce giriş yap"
           variant="secondary"
-          onPress={() => router.push("/account")}
+          onPress={() => router.push('/account')}
         />
       ) : enabled ? (
         <>
           <Text style={styles.status} accessibilityLiveRegion="polite">
             {running
-              ? "Eşitleniyor…"
+              ? 'Eşitleniyor…'
               : status?.lastSyncAt
                 ? `Son eşitleme: ${formatTime(status.lastSyncAt)}`
-                : "Henüz eşitlenmedi"}
+                : 'Henüz eşitlenmedi'}
             {status !== null && status.pending > 0
               ? ` · ${status.pending} değişiklik bekliyor`
-              : ""}
+              : ''}
           </Text>
-          {status?.lastError ? (
-            <FeedbackText kind="error" text={status.lastError} />
-          ) : null}
+          {status?.lastError ? <FeedbackText kind="error" text={status.lastError} /> : null}
           {otherAccount && (
             <FeedbackText
               kind="error"
@@ -148,13 +138,7 @@ export function SyncSetting() {
             disabled={busy || running}
             onPress={() => void syncNow().then(refresh)}
           />
-          {otherAccount && (
-            <Button
-              label="Bu hesaba bağla"
-              disabled={busy}
-              onPress={askRebind}
-            />
-          )}
+          {otherAccount && <Button label="Bu hesaba bağla" disabled={busy} onPress={askRebind} />}
           <Button
             label="Eşitlemeyi kapat"
             variant="secondary"
@@ -163,11 +147,7 @@ export function SyncSetting() {
           />
         </>
       ) : (
-        <Button
-          label="Eşitlemeyi aç"
-          disabled={busy}
-          onPress={() => void turnOn()}
-        />
+        <Button label="Eşitlemeyi aç" disabled={busy} onPress={() => void turnOn()} />
       )}
     </SettingBox>
   );

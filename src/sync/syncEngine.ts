@@ -1,6 +1,6 @@
-import type { AppDatabase } from "../data/database";
-import type { SyncRemote } from "./syncRemote";
-import { SyncAuthError } from "./syncRemote";
+import type { AppDatabase } from '../data/database';
+import type { SyncRemote } from './syncRemote';
+import { SyncAuthError } from './syncRemote';
 import {
   ackOutbox,
   applyRemoteRecords,
@@ -10,8 +10,8 @@ import {
   readOutboxBatch,
   setSyncValue,
   SYNC_KEYS,
-} from "./syncRepository";
-import type { SyncRecord } from "./syncTypes";
+} from './syncRepository';
+import type { SyncRecord } from './syncTypes';
 
 /**
  * Tek eşitleme turu (BL-11, ADR-021): önce çek ve uygula, sonra yerel değişiklikleri gönder.
@@ -29,11 +29,11 @@ export const PULL_LOOKBACK = 100;
 const MAX_PAGES = 50;
 
 export type SyncOutcome =
-  | { kind: "disabled" }
-  | { kind: "signed_out" }
-  | { kind: "other_account" }
-  | { kind: "ok"; pulled: number; pushed: number; merged: number }
-  | { kind: "error"; message: string };
+  | { kind: 'disabled' }
+  | { kind: 'signed_out' }
+  | { kind: 'other_account' }
+  | { kind: 'ok'; pulled: number; pushed: number; merged: number }
+  | { kind: 'error'; message: string };
 
 export type SyncDeps = {
   db: AppDatabase;
@@ -44,7 +44,7 @@ export type SyncDeps = {
 };
 
 export async function isSyncEnabled(db: AppDatabase): Promise<boolean> {
-  return (await getSyncValue(db, SYNC_KEYS.enabled)) === "1";
+  return (await getSyncValue(db, SYNC_KEYS.enabled)) === '1';
 }
 
 /**
@@ -55,42 +55,42 @@ export async function enableSync(
   db: AppDatabase,
   userId: string,
   options: { rebind?: boolean } = {},
-): Promise<"enabled" | "other_account"> {
+): Promise<'enabled' | 'other_account'> {
   const bound = await getSyncValue(db, SYNC_KEYS.boundUser);
   if (bound !== null && bound !== userId && !options.rebind) {
-    return "other_account";
+    return 'other_account';
   }
   if (bound !== userId) {
     await setSyncValue(db, SYNC_KEYS.boundUser, userId);
-    await setSyncValue(db, SYNC_KEYS.cursor, "0");
+    await setSyncValue(db, SYNC_KEYS.cursor, '0');
     await enqueueAll(db);
   }
-  await setSyncValue(db, SYNC_KEYS.enabled, "1");
+  await setSyncValue(db, SYNC_KEYS.enabled, '1');
   await setSyncValue(db, SYNC_KEYS.lastError, null);
-  return "enabled";
+  return 'enabled';
 }
 
 export async function disableSync(db: AppDatabase): Promise<void> {
-  await setSyncValue(db, SYNC_KEYS.enabled, "0");
+  await setSyncValue(db, SYNC_KEYS.enabled, '0');
 }
 
 export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
   const { db, remote, now } = deps;
   if (!(await isSyncEnabled(db))) {
-    return { kind: "disabled" };
+    return { kind: 'disabled' };
   }
   let userId: string | null;
   try {
     userId = await deps.getUserId();
   } catch {
-    return { kind: "error", message: "Hesap bilgisi alınamadı." };
+    return { kind: 'error', message: 'Hesap bilgisi alınamadı.' };
   }
   if (userId === null) {
-    return { kind: "signed_out" };
+    return { kind: 'signed_out' };
   }
   const bound = await getSyncValue(db, SYNC_KEYS.boundUser);
   if (bound !== null && bound !== userId) {
-    return { kind: "other_account" };
+    return { kind: 'other_account' };
   }
   if (bound === null) {
     await enableSync(db, userId);
@@ -119,11 +119,7 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
     // 2) Gönder: giden kutusu boşalana kadar (veya üst sınıra kadar).
     let pushed = 0;
     for (let batch = 0; batch < MAX_PAGES; batch++) {
-      const { entries, records: outgoing } = await readOutboxBatch(
-        db,
-        PUSH_BATCH_SIZE,
-        now(),
-      );
+      const { entries, records: outgoing } = await readOutboxBatch(db, PUSH_BATCH_SIZE, now());
       if (entries.length === 0) {
         break;
       }
@@ -134,15 +130,14 @@ export async function syncOnce(deps: SyncDeps): Promise<SyncOutcome> {
 
     await setSyncValue(db, SYNC_KEYS.lastSyncAt, now());
     await setSyncValue(db, SYNC_KEYS.lastError, null);
-    return { kind: "ok", pulled: stats.applied, pushed, merged: stats.merged };
+    return { kind: 'ok', pulled: stats.applied, pushed, merged: stats.merged };
   } catch (error) {
     if (error instanceof SyncAuthError) {
-      return { kind: "signed_out" };
+      return { kind: 'signed_out' };
     }
-    const message =
-      "Eşitleme tamamlanamadı; bağlantı gelince tekrar denenecek.";
+    const message = 'Eşitleme tamamlanamadı; bağlantı gelince tekrar denenecek.';
     await setSyncValue(db, SYNC_KEYS.lastError, message).catch(() => undefined);
-    return { kind: "error", message };
+    return { kind: 'error', message };
   }
 }
 
@@ -156,14 +151,13 @@ export type SyncStatus = {
 
 /** Ayarlar ekranı için eşitleme durumu. */
 export async function getSyncStatus(db: AppDatabase): Promise<SyncStatus> {
-  const [enabled, boundUser, lastSyncAt, lastError, pending] =
-    await Promise.all([
-      isSyncEnabled(db),
-      getSyncValue(db, SYNC_KEYS.boundUser),
-      getSyncValue(db, SYNC_KEYS.lastSyncAt),
-      getSyncValue(db, SYNC_KEYS.lastError),
-      countOutbox(db),
-    ]);
+  const [enabled, boundUser, lastSyncAt, lastError, pending] = await Promise.all([
+    isSyncEnabled(db),
+    getSyncValue(db, SYNC_KEYS.boundUser),
+    getSyncValue(db, SYNC_KEYS.lastSyncAt),
+    getSyncValue(db, SYNC_KEYS.lastError),
+    countOutbox(db),
+  ]);
   return { enabled, boundUser, lastSyncAt, lastError, pending };
 }
 
@@ -173,11 +167,11 @@ export async function getSyncStatus(db: AppDatabase): Promise<SyncStatus> {
  */
 export async function resetSyncBinding(db: AppDatabase): Promise<void> {
   await db.transaction(async (tx) => {
-    await setSyncValue(tx, SYNC_KEYS.enabled, "0");
+    await setSyncValue(tx, SYNC_KEYS.enabled, '0');
     await setSyncValue(tx, SYNC_KEYS.boundUser, null);
     await setSyncValue(tx, SYNC_KEYS.cursor, null);
     await setSyncValue(tx, SYNC_KEYS.lastSyncAt, null);
     await setSyncValue(tx, SYNC_KEYS.lastError, null);
-    await tx.run("DELETE FROM sync_outbox");
+    await tx.run('DELETE FROM sync_outbox');
   });
 }

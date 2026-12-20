@@ -1,12 +1,7 @@
-import type { AppDatabase, SqlExecutor } from "../data/database";
-import { INBOX_CATEGORY_ID } from "../data/schema";
-import { categoryNameKey } from "../domain/categoryName";
-import type {
-  CategoryData,
-  NoteData,
-  SyncEntity,
-  SyncRecord,
-} from "./syncTypes";
+import type { AppDatabase, SqlExecutor } from '../data/database';
+import { INBOX_CATEGORY_ID } from '../data/schema';
+import { categoryNameKey } from '../domain/categoryName';
+import type { CategoryData, NoteData, SyncEntity, SyncRecord } from './syncTypes';
 
 /**
  * Eşitlemenin yerel tarafı (BL-11, ADR-021): durum, giden kutusu (outbox), silinenler (tombstone)
@@ -14,24 +9,20 @@ import type {
  */
 
 export const SYNC_KEYS = {
-  enabled: "enabled",
-  boundUser: "bound_user",
-  cursor: "cursor",
-  lastSyncAt: "last_sync_at",
-  lastError: "last_error",
-  applying: "applying",
+  enabled: 'enabled',
+  boundUser: 'bound_user',
+  cursor: 'cursor',
+  lastSyncAt: 'last_sync_at',
+  lastError: 'last_error',
+  applying: 'applying',
 } as const;
 
-const ALIAS_PREFIX = "alias:";
+const ALIAS_PREFIX = 'alias:';
 
-export async function getSyncValue(
-  db: SqlExecutor,
-  key: string,
-): Promise<string | null> {
-  const row = await db.getFirst<{ value: string }>(
-    "SELECT value FROM sync_state WHERE key = ?",
-    [key],
-  );
+export async function getSyncValue(db: SqlExecutor, key: string): Promise<string | null> {
+  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [
+    key,
+  ]);
   return row?.value ?? null;
 }
 
@@ -41,20 +32,16 @@ export async function setSyncValue(
   value: string | null,
 ): Promise<void> {
   if (value === null) {
-    await db.run("DELETE FROM sync_state WHERE key = ?", [key]);
+    await db.run('DELETE FROM sync_state WHERE key = ?', [key]);
     return;
   }
   await db.run(
-    "INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
     [key, value],
   );
 }
 
-async function enqueue(
-  tx: SqlExecutor,
-  entity: SyncEntity,
-  id: string,
-): Promise<void> {
+async function enqueue(tx: SqlExecutor, entity: SyncEntity, id: string): Promise<void> {
   await tx.run(
     `INSERT INTO sync_outbox (entity, row_id, seq)
      VALUES (?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_outbox))
@@ -70,18 +57,14 @@ async function addTombstone(
   deletedAt: string,
 ): Promise<void> {
   await tx.run(
-    "INSERT OR REPLACE INTO sync_tombstones (entity, row_id, deleted_at) VALUES (?, ?, ?)",
+    'INSERT OR REPLACE INTO sync_tombstones (entity, row_id, deleted_at) VALUES (?, ?, ?)',
     [entity, id, deletedAt],
   );
 }
 
-async function hasTombstone(
-  tx: SqlExecutor,
-  entity: SyncEntity,
-  id: string,
-): Promise<boolean> {
+async function hasTombstone(tx: SqlExecutor, entity: SyncEntity, id: string): Promise<boolean> {
   const row = await tx.getFirst<{ n: number }>(
-    "SELECT 1 AS n FROM sync_tombstones WHERE entity = ? AND row_id = ?",
+    'SELECT 1 AS n FROM sync_tombstones WHERE entity = ? AND row_id = ?',
     [entity, id],
   );
   return row !== null;
@@ -89,9 +72,7 @@ async function hasTombstone(
 
 /** Bekleyen yerel değişiklik sayısı (ekranda «gönderilecek»). */
 export async function countOutbox(db: SqlExecutor): Promise<number> {
-  const row = await db.getFirst<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM sync_outbox",
-  );
+  const row = await db.getFirst<{ n: number }>('SELECT COUNT(*) AS n FROM sync_outbox');
   return row?.n ?? 0;
 }
 
@@ -102,15 +83,15 @@ export async function countOutbox(db: SqlExecutor): Promise<number> {
 export async function enqueueAll(db: AppDatabase): Promise<void> {
   await db.transaction(async (tx) => {
     for (const row of await tx.getAll<{ id: string }>(
-      "SELECT id FROM categories WHERE is_inbox = 0",
+      'SELECT id FROM categories WHERE is_inbox = 0',
     )) {
-      await enqueue(tx, "category", row.id);
+      await enqueue(tx, 'category', row.id);
     }
-    for (const row of await tx.getAll<{ id: string }>("SELECT id FROM notes")) {
-      await enqueue(tx, "note", row.id);
+    for (const row of await tx.getAll<{ id: string }>('SELECT id FROM notes')) {
+      await enqueue(tx, 'note', row.id);
     }
     for (const row of await tx.getAll<{ entity: SyncEntity; row_id: string }>(
-      "SELECT entity, row_id FROM sync_tombstones",
+      'SELECT entity, row_id FROM sync_tombstones',
     )) {
       await enqueue(tx, row.entity, row.row_id);
     }
@@ -151,25 +132,23 @@ export async function readOutboxBatch(
     entity: SyncEntity;
     row_id: string;
     seq: number;
-  }>("SELECT entity, row_id, seq FROM sync_outbox ORDER BY seq LIMIT ?", [
-    limit,
-  ]);
+  }>('SELECT entity, row_id, seq FROM sync_outbox ORDER BY seq LIMIT ?', [limit]);
   const entries: OutboxEntry[] = [];
   const records: SyncRecord[] = [];
   for (const row of rows) {
     entries.push({ entity: row.entity, rowId: row.row_id, seq: row.seq });
-    if (row.entity === "category") {
+    if (row.entity === 'category') {
       if (row.row_id === INBOX_CATEGORY_ID) {
         continue;
       }
       const category = await db.getFirst<CategoryRow>(
-        "SELECT name, created_at, modified_at, is_inbox FROM categories WHERE id = ?",
+        'SELECT name, created_at, modified_at, is_inbox FROM categories WHERE id = ?',
         [row.row_id],
       );
       if (category !== null) {
         if (category.is_inbox === 0) {
           records.push({
-            entity: "category",
+            entity: 'category',
             id: row.row_id,
             modifiedAt: category.modified_at ?? now,
             deleted: false,
@@ -187,7 +166,7 @@ export async function readOutboxBatch(
       );
       if (note !== null) {
         records.push({
-          entity: "note",
+          entity: 'note',
           id: row.row_id,
           modifiedAt: note.modified_at ?? now,
           deleted: false,
@@ -196,7 +175,7 @@ export async function readOutboxBatch(
             categoryId: note.category_id,
             createdAt: note.created_at,
             updatedAt: note.updated_at,
-            kind: note.kind === "task" ? "task" : "note",
+            kind: note.kind === 'task' ? 'task' : 'note',
             dueDate: note.due_date,
             completedAt: note.completed_at,
             suggestedCategory: note.suggested_category,
@@ -207,7 +186,7 @@ export async function readOutboxBatch(
       }
     }
     const tombstone = await db.getFirst<{ deleted_at: string }>(
-      "SELECT deleted_at FROM sync_tombstones WHERE entity = ? AND row_id = ?",
+      'SELECT deleted_at FROM sync_tombstones WHERE entity = ? AND row_id = ?',
       [row.entity, row.row_id],
     );
     if (tombstone !== null) {
@@ -227,16 +206,14 @@ export async function readOutboxBatch(
  * Gönderilen değişiklikleri giden kutusundan siler. Gönderim sırasında aynı kayıt yeniden
  * değiştiyse sırası (`seq`) artmıştır; o giriş kalır ve sonraki turda gider.
  */
-export async function ackOutbox(
-  db: AppDatabase,
-  entries: readonly OutboxEntry[],
-): Promise<void> {
+export async function ackOutbox(db: AppDatabase, entries: readonly OutboxEntry[]): Promise<void> {
   await db.transaction(async (tx) => {
     for (const entry of entries) {
-      await tx.run(
-        "DELETE FROM sync_outbox WHERE entity = ? AND row_id = ? AND seq = ?",
-        [entry.entity, entry.rowId, entry.seq],
-      );
+      await tx.run('DELETE FROM sync_outbox WHERE entity = ? AND row_id = ? AND seq = ?', [
+        entry.entity,
+        entry.rowId,
+        entry.seq,
+      ]);
     }
   });
 }
@@ -244,19 +221,11 @@ export async function ackOutbox(
 export type ApplyStats = { applied: number; skipped: number; merged: number };
 
 /** Kategori birleştirmede kazanan: daha önce oluşturulan (eşitse küçük kimlik). İki cihaz aynı sonuca varır. */
-function wins(
-  a: { createdAt: string; id: string },
-  b: { createdAt: string; id: string },
-): boolean {
-  return (
-    a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id < b.id)
-  );
+function wins(a: { createdAt: string; id: string }, b: { createdAt: string; id: string }): boolean {
+  return a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id < b.id);
 }
 
-async function resolveAlias(
-  tx: SqlExecutor,
-  categoryId: string,
-): Promise<string | null> {
+async function resolveAlias(tx: SqlExecutor, categoryId: string): Promise<string | null> {
   let current = categoryId;
   // Zincir kısa tutulur; döngüye karşı en fazla 5 adım.
   for (let i = 0; i < 5; i++) {
@@ -276,16 +245,16 @@ async function moveNotesAndEnqueue(
   toCategory: string,
   now: string,
 ): Promise<void> {
-  const notes = await tx.getAll<{ id: string }>(
-    "SELECT id FROM notes WHERE category_id = ?",
-    [fromCategory],
-  );
+  const notes = await tx.getAll<{ id: string }>('SELECT id FROM notes WHERE category_id = ?', [
+    fromCategory,
+  ]);
   for (const note of notes) {
-    await tx.run(
-      "UPDATE notes SET category_id = ?, modified_at = ? WHERE id = ?",
-      [toCategory, now, note.id],
-    );
-    await enqueue(tx, "note", note.id);
+    await tx.run('UPDATE notes SET category_id = ?, modified_at = ? WHERE id = ?', [
+      toCategory,
+      now,
+      note.id,
+    ]);
+    await enqueue(tx, 'note', note.id);
   }
 }
 
@@ -297,47 +266,38 @@ async function retireCategory(
   now: string,
 ): Promise<void> {
   await moveNotesAndEnqueue(tx, loserId, winnerId, now);
-  await tx.run("DELETE FROM categories WHERE id = ?", [loserId]);
-  await addTombstone(tx, "category", loserId, now);
-  await enqueue(tx, "category", loserId);
+  await tx.run('DELETE FROM categories WHERE id = ?', [loserId]);
+  await addTombstone(tx, 'category', loserId, now);
+  await enqueue(tx, 'category', loserId);
   await setSyncValue(tx, `${ALIAS_PREFIX}${loserId}`, winnerId);
 }
 
 async function applyCategory(
   tx: SqlExecutor,
-  record: SyncRecord & { entity: "category" },
+  record: SyncRecord & { entity: 'category' },
   now: string,
   stats: ApplyStats,
 ): Promise<void> {
-  if (
-    record.id === INBOX_CATEGORY_ID ||
-    (await hasTombstone(tx, "category", record.id))
-  ) {
+  if (record.id === INBOX_CATEGORY_ID || (await hasTombstone(tx, 'category', record.id))) {
     stats.skipped += 1;
     return;
   }
   const local = await tx.getFirst<{
     created_at: string;
     modified_at: string | null;
-  }>(
-    "SELECT created_at, modified_at FROM categories WHERE id = ? AND is_inbox = 0",
-    [record.id],
-  );
+  }>('SELECT created_at, modified_at FROM categories WHERE id = ? AND is_inbox = 0', [record.id]);
 
   if (record.deleted) {
     if (local !== null) {
       // Silinen kategorinin notları kaybolmaz: Gelen Kutusu'na taşınır (AC-11 ile aynı kural).
-      await tx.run("UPDATE notes SET category_id = ? WHERE category_id = ?", [
+      await tx.run('UPDATE notes SET category_id = ? WHERE category_id = ?', [
         INBOX_CATEGORY_ID,
         record.id,
       ]);
-      await tx.run("DELETE FROM categories WHERE id = ?", [record.id]);
+      await tx.run('DELETE FROM categories WHERE id = ?', [record.id]);
     }
-    await addTombstone(tx, "category", record.id, record.modifiedAt);
-    await tx.run(
-      "DELETE FROM sync_outbox WHERE entity = 'category' AND row_id = ?",
-      [record.id],
-    );
+    await addTombstone(tx, 'category', record.id, record.modifiedAt);
+    await tx.run("DELETE FROM sync_outbox WHERE entity = 'category' AND row_id = ?", [record.id]);
     stats.applied += 1;
     return;
   }
@@ -345,7 +305,7 @@ async function applyCategory(
   const data: CategoryData = record.data;
   const key = categoryNameKey(data.name);
   const clash = await tx.getFirst<{ id: string; created_at: string }>(
-    "SELECT id, created_at FROM categories WHERE name_key = ? AND id <> ?",
+    'SELECT id, created_at FROM categories WHERE name_key = ? AND id <> ?',
     [key, record.id],
   );
   const incoming = { id: record.id, createdAt: data.createdAt };
@@ -366,10 +326,12 @@ async function applyCategory(
       }
       stats.merged += 1;
     }
-    await tx.run(
-      "UPDATE categories SET name = ?, name_key = ?, modified_at = ? WHERE id = ?",
-      [data.name, key, record.modifiedAt, record.id],
-    );
+    await tx.run('UPDATE categories SET name = ?, name_key = ?, modified_at = ? WHERE id = ?', [
+      data.name,
+      key,
+      record.modifiedAt,
+      record.id,
+    ]);
     stats.applied += 1;
     return;
   }
@@ -379,13 +341,10 @@ async function applyCategory(
     stats.skipped += 1;
     return;
   }
-  if (
-    clash !== null &&
-    !wins(incoming, { id: clash.id, createdAt: clash.created_at })
-  ) {
+  if (clash !== null && !wins(incoming, { id: clash.id, createdAt: clash.created_at })) {
     // Aynı adlı yerel kategori daha eski: uzaktakini sil, notlarını buraya yönlendir.
-    await addTombstone(tx, "category", record.id, now);
-    await enqueue(tx, "category", record.id);
+    await addTombstone(tx, 'category', record.id, now);
+    await enqueue(tx, 'category', record.id);
     await setSyncValue(tx, `${ALIAS_PREFIX}${record.id}`, clash.id);
     stats.merged += 1;
     return;
@@ -396,21 +355,12 @@ async function applyCategory(
     // Birleştirmede kazanan uzaktaki kayıtsa önce eklenir, sonra yerel ad ona taşınır; ad anahtarı
     // geçici olarak çakışmasın diye yerel kayıt önce emekliye ayrılır.
     clash !== null
-      ? [
-          record.id,
-          data.name,
-          `${key}\u0000${record.id}`,
-          data.createdAt,
-          record.modifiedAt,
-        ]
+      ? [record.id, data.name, `${key}\u0000${record.id}`, data.createdAt, record.modifiedAt]
       : [record.id, data.name, key, data.createdAt, record.modifiedAt],
   );
   if (clash !== null) {
     await retireCategory(tx, clash.id, record.id, now);
-    await tx.run("UPDATE categories SET name_key = ? WHERE id = ?", [
-      key,
-      record.id,
-    ]);
+    await tx.run('UPDATE categories SET name_key = ? WHERE id = ?', [key, record.id]);
     stats.merged += 1;
   }
   stats.applied += 1;
@@ -418,35 +368,28 @@ async function applyCategory(
 
 async function applyNote(
   tx: SqlExecutor,
-  record: SyncRecord & { entity: "note" },
+  record: SyncRecord & { entity: 'note' },
   now: string,
   stats: ApplyStats,
 ): Promise<void> {
-  if (await hasTombstone(tx, "note", record.id)) {
+  if (await hasTombstone(tx, 'note', record.id)) {
     stats.skipped += 1;
     return;
   }
   const local = await tx.getFirst<{ modified_at: string | null }>(
-    "SELECT modified_at FROM notes WHERE id = ?",
+    'SELECT modified_at FROM notes WHERE id = ?',
     [record.id],
   );
   if (record.deleted) {
     if (local !== null) {
-      await tx.run("DELETE FROM notes WHERE id = ?", [record.id]);
+      await tx.run('DELETE FROM notes WHERE id = ?', [record.id]);
     }
-    await addTombstone(tx, "note", record.id, record.modifiedAt);
-    await tx.run(
-      "DELETE FROM sync_outbox WHERE entity = 'note' AND row_id = ?",
-      [record.id],
-    );
+    await addTombstone(tx, 'note', record.id, record.modifiedAt);
+    await tx.run("DELETE FROM sync_outbox WHERE entity = 'note' AND row_id = ?", [record.id]);
     stats.applied += 1;
     return;
   }
-  if (
-    local !== null &&
-    local.modified_at !== null &&
-    record.modifiedAt <= local.modified_at
-  ) {
+  if (local !== null && local.modified_at !== null && record.modifiedAt <= local.modified_at) {
     stats.skipped += 1;
     return;
   }
@@ -455,16 +398,14 @@ async function applyNote(
   // Kategori bu cihazda yoksa: birleştirilmişse kazanana, silinmiş veya bilinmiyorsa Gelen Kutusu'na.
   let categoryId = data.categoryId;
   let changedHere = false;
-  const exists = await tx.getFirst<{ id: string }>(
-    "SELECT id FROM categories WHERE id = ?",
-    [categoryId],
-  );
+  const exists = await tx.getFirst<{ id: string }>('SELECT id FROM categories WHERE id = ?', [
+    categoryId,
+  ]);
   if (exists === null) {
     categoryId = (await resolveAlias(tx, data.categoryId)) ?? INBOX_CATEGORY_ID;
-    const target = await tx.getFirst<{ id: string }>(
-      "SELECT id FROM categories WHERE id = ?",
-      [categoryId],
-    );
+    const target = await tx.getFirst<{ id: string }>('SELECT id FROM categories WHERE id = ?', [
+      categoryId,
+    ]);
     if (target === null) {
       categoryId = INBOX_CATEGORY_ID;
     }
@@ -500,7 +441,7 @@ async function applyNote(
     );
   }
   if (changedHere) {
-    await enqueue(tx, "note", record.id);
+    await enqueue(tx, 'note', record.id);
   }
   stats.applied += 1;
 }
@@ -511,13 +452,13 @@ async function inSavepoint(
   stats: ApplyStats,
   task: () => Promise<void>,
 ): Promise<void> {
-  await tx.exec("SAVEPOINT sync_record");
+  await tx.exec('SAVEPOINT sync_record');
   try {
     await task();
-    await tx.exec("RELEASE sync_record");
+    await tx.exec('RELEASE sync_record');
   } catch {
-    await tx.exec("ROLLBACK TO sync_record");
-    await tx.exec("RELEASE sync_record");
+    await tx.exec('ROLLBACK TO sync_record');
+    await tx.exec('RELEASE sync_record');
     stats.skipped += 1;
   }
 }
@@ -537,26 +478,21 @@ export async function applyRemoteRecords(
     return stats;
   }
   await db.transaction(async (tx) => {
-    await setSyncValue(tx, SYNC_KEYS.applying, "1");
+    await setSyncValue(tx, SYNC_KEYS.applying, '1');
     for (const record of records) {
-      if (record.entity !== "category") {
+      if (record.entity !== 'category') {
         continue;
       }
       await inSavepoint(tx, stats, () =>
-        applyCategory(
-          tx,
-          record as SyncRecord & { entity: "category" },
-          now,
-          stats,
-        ),
+        applyCategory(tx, record as SyncRecord & { entity: 'category' }, now, stats),
       );
     }
     for (const record of records) {
-      if (record.entity !== "note") {
+      if (record.entity !== 'note') {
         continue;
       }
       await inSavepoint(tx, stats, () =>
-        applyNote(tx, record as SyncRecord & { entity: "note" }, now, stats),
+        applyNote(tx, record as SyncRecord & { entity: 'note' }, now, stats),
       );
     }
     await setSyncValue(tx, SYNC_KEYS.applying, null);

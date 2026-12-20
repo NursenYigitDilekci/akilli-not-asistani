@@ -1,5 +1,5 @@
-import { requireOptionalNativeModule } from "expo";
-import type { ExpoSpeechRecognitionModuleType } from "expo-speech-recognition/build/ExpoSpeechRecognitionModule.types";
+import { requireOptionalNativeModule } from 'expo';
+import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
 
 /**
  * Konuşma tanıma yerel modülü. Expo Go'da bu modül yoktur (geliştirme derlemesi gerekir); o zaman
@@ -11,9 +11,8 @@ let cached: ExpoSpeechRecognitionModuleType | null | undefined;
 export function getSpeechModule(): ExpoSpeechRecognitionModuleType | null {
   if (cached === undefined) {
     try {
-      cached = requireOptionalNativeModule<ExpoSpeechRecognitionModuleType>(
-        "ExpoSpeechRecognition",
-      );
+      cached =
+        requireOptionalNativeModule<ExpoSpeechRecognitionModuleType>('ExpoSpeechRecognition');
     } catch {
       cached = null;
     }

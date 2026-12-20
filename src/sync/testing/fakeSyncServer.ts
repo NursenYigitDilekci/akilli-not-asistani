@@ -3,8 +3,8 @@
  * bellek içi karşılığı. Her cihaz kendi kullanıcı kimliğiyle bağlanır; başka kullanıcının
  * kayıtlarını göremez.
  */
-import type { SyncRemote } from "../syncRemote";
-import { parseRemoteRow, type RemoteRow, type SyncRecord } from "../syncTypes";
+import type { SyncRemote } from '../syncRemote';
+import { parseRemoteRow, type RemoteRow, type SyncRecord } from '../syncTypes';
 
 type Stored = {
   userId: string;
@@ -21,10 +21,7 @@ export function createFakeSyncServer() {
   let seq = 0;
   let pushCalls = 0;
 
-  function remoteFor(
-    userId: string,
-    options: { failPush?: () => boolean } = {},
-  ): SyncRemote {
+  function remoteFor(userId: string, options: { failPush?: () => boolean } = {}): SyncRemote {
     return {
       async pull(afterSeq, limit) {
         const visible = [...rows.values()]
@@ -52,7 +49,7 @@ export function createFakeSyncServer() {
       async push(records: readonly SyncRecord[]) {
         pushCalls += 1;
         if (options.failPush?.()) {
-          throw new Error("ağ hatası");
+          throw new Error('ağ hatası');
         }
         for (const record of records) {
           const key = `${userId}|${record.entity}|${record.id}`;
@@ -90,7 +87,7 @@ export function createFakeSyncServer() {
     remoteFor,
     rows,
     /** Elle bozuk satır eklemek için. */
-    insertRaw(row: Omit<Stored, "seq">) {
+    insertRaw(row: Omit<Stored, 'seq'>) {
       rows.set(`${row.userId}|${row.entity}|${row.id}`, { ...row, seq: ++seq });
     },
     pushCalls: () => pushCalls,
