@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.15 | Tarih: 20.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P5 kontrol listesi hazır.
+Versiyon: 1.16 | Tarih: 20.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) sürüyor; P5 kontrol listesi hazır.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -12,6 +12,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Tamamlandı – iPhone'da doğrulandı (17.12.2026); Android P5'te |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Tamamlandı – iPhone'da doğrulandı (17.12.2026); uçak modu P4-A'da, Android P5'te |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Tamamlandı – iPhone'da doğrulandı: P4-A (17.12.2026, sunucu simülasyonu), P4-B (20.12.2026, gerçek AI, `claude-haiku-5-5`). Doğruluk metriği sayısı ve gerçek maliyet ölçümü kayda geçmedi |
+| P-UI | ADHD dostu arayüz (ADR-017) | Sürüyor – UI-a tamamlandı (tema, kategori rengi, dokümanlar) |
 | P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
 
 ## P0 — Çalışan iskelet
@@ -101,6 +102,17 @@ Bu pakete gelmeden önce kullanıcı onayı: AI sağlayıcısı, model, backend/
 | P4e | Kontrollü gerçek AI testi: PRD örnekleri, güvenlik (T22, T23, T29), maliyet ölçümü | PRD örnekleri ve güvenlik geçti (iPhone, kullanıcı bildirimi). Doğruluk sayısı ve Console maliyet rakamı not edilmedi |
 
 - Sonuç (17.12.2026, kurulum öncesi): 186 otomatik test, typecheck, lint, iOS/Android bundle. Sunucu: kimliksiz/geçersiz belirteç 401, izinsiz hesap 403, boş izin listesi kimseyi kabul etmez, geçersiz istek 400, büyük gövde 413, hız sınırı 429, sağlayıcı hatası 502, reddetme/bozuk çıktı 422, loglarda metin ve e-posta yok. Claude isteği sahte `fetch` ile doğrulandı (model, şema, effort, reddetme yedeği); gerçek API çağrısı yapılmadı. Uygulama: girişsizken/izinsizken giriş bekler ve deneme harcanmaz; 401'de bir kez yenileme. Sunucu adresiyle derlenen bundle'da AI anahtarı/izi yok (T22'nin otomatik kısmı).
+
+## P-UI — ADHD dostu arayüz
+Kullanıcı isteği (20.12.2026): Android testi yapılamadığı için P5'ten önce. Davranış ve veri değişmez; yalnız sunum (ADR-017).
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| UI-a | `src/ui/theme.ts`, `src/ui/categoryColor.ts` (+ test), ADR-017, PRD 1.2, BACKLOG BL-18–20 | Tamamlandı (otomatik testler) |
+| UI-b | Ana ekran: autofocus, durum rozeti, koşullu bölümler, kategori çipleri, `/categories` ekranı, `expo-haptics` geri bildirimi | Bekliyor |
+| UI-c | Kategori, not, hesap ekranları ve bileşenler temaya geçer; TEST_PLAN iPhone listesi | Bekliyor |
+
+- DoD: test, lint, typecheck, bundle geçer; iPhone UI kontrol listesi kullanıcıda geçer; eski cihaz testleri bozulmaz.
 
 ## P5 — MVP Doğrulama
 - Gerçek iPhone'da ve Android cihaz/emülatörde kabul testleri (ikisi de zorunlu, ADR-011).

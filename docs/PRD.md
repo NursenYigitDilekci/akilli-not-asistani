@@ -1,5 +1,5 @@
 # PRD — Akıllı Not Asistanı
-Versiyon: 1.1 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
+Versiyon: 1.2 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.2: Ekran tasarımı kararı kapandı – ADHD dostu arayüz (ADR-017); davranış ve kabul kriterleri değişmedi. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
 
 ## 1. Ürün vizyonu
 Kullanıcı gün içinde aklına gelen düşünceleri organize etmek zorunda kalmadan hızlıca kaydeder; organizasyon sorumluluğunu yapay zekâya devreder. Nihai ürün sesli ve yazılı girişe sahip, çok kullanıcılı bir mobil uygulamadır.
@@ -149,5 +149,5 @@ AC-19 ve AC-21, önceki veri kaybı/mükerrerlik risklerinin teknik olarak test 
 ## 11. Açık ürün kararları
 - AI başarısı için ölçülebilir doğruluk/süre hedefleri ve referans test seti.
 - Yedekleme politikası (ham metin saklama D-07 ile karara bağlandı).
-- Ekran tasarımı, ürün adı ve erişilebilirlik ayrıntıları.
+- ~~Ekran tasarımı~~ kapandı: ADHD dostu arayüz ilkeleri (ADR-017, 20.12.2026). Ürün adı ve erişilebilirlik ayrıntıları (ekran okuyucu, yazı boyutu) açık.
 - Kimlik servisi seçimi (P4 öncesi).

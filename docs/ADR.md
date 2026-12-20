@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 17.12.2026 | Versiyon: 1.6 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 20.12.2026 | Versiyon: 1.7 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -152,6 +152,19 @@ Durum: Kabul edildi (17.12.2026; kullanıcının «AI sağlayıcısı, backend, 
 - Uygulama tarafı: `EXPO_PUBLIC_SUPABASE_URL` ve `EXPO_PUBLIC_SUPABASE_ANON_KEY` tanımlıysa uzak işlemci, değilse yerel mock (ADR-014). Bu iki değer herkese açık olacak şekilde tasarlanmıştır; AI anahtarı değildir.
 - Yeni bağımlılıklar: `expo-network`, `expo-secure-store` (uygulama); `@anthropic-ai/sdk`, `zod` (yalnız geliştirme/test; Deno tarafında `deno.json` ile aynı sürümler). Kurulumda React DOM eş bağımlılık çakışması `overrides` ile `react-dom` = `react` sürümüne sabitlendi.
 - Bilinen sınırlar: hız sınırı bellek içidir (fonksiyon örnekleri kısa ömürlü) — asıl koruma sağlayıcı konsolundaki aylık harcama limiti; gerçek AI doğruluk seti (AC-26 vb.) kredi açılınca ölçülecek; ücretsiz Supabase projesi uzun süre kullanılmazsa duraklatılabilir.
+
+## ADR-017 — ADHD dostu arayüz ilkeleri (P-UI)
+Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
+- Bağlam: PRD §11'de «ekran tasarımı ve erişilebilirlik» açıktı. Kullanıcı ADHD dostu bir arayüz istedi. Araştırmada (çoğu satıcı blogu, kontrollü çalışma yok) öne çıkanlar: önce yakala sonra düzenle, saniyeler içinde giriş, öngörülebilir davranış, düşük görsel yük, az ayar.
+- Karar:
+  - Açılışta giriş alanı odaklı, klavye açık; tek büyük «Kaydet».
+  - Ana ekranda yalnız gerekli olan görünür: uzun işleme uyarısı küçük durum rozetine iner (dokununca ayrıntı); «Bekleyen» ve «İşlenemedi» yalnız doluyken; kategoriler yatay renkli çipler; kategori yönetimi ayrı `/categories` ekranında. FR-01 korunur.
+  - Kategori rengi kimlikten deterministik üretilir (`src/ui/categoryColor.ts`); şema değişmez; Gelen Kutusu nötr gri.
+  - Kayıtta sakin geri bildirim: kısa mesaj ve hafif titreşim (`expo-haptics`).
+  - Tüm renk, boşluk ve yazı ölçüleri tek dosyada (`src/ui/theme.ts`); UI kütüphanesi veya design system kurulmaz.
+- Dürüstlük: simülasyon modunda rozet «Simülasyon» der; mock gerçek AI gibi sunulmaz (ADR-014).
+- Yeni bağımlılık: `expo-haptics` (Expo Go'da hazır, SDK 58 sürümü). Titreşim başarısız olursa sessizce yok sayılır.
+- Ertelenenler: widget/kısayol (BL-02), eski notu yeniden gösterme (BL-18), arama (BL-19), koyu tema (BL-20).
 
 ## Açık kararlar
 | Konu | Karar zamanı |
