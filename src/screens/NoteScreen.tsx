@@ -21,6 +21,7 @@ import type { Category } from '../domain/category';
 import { noteErrorMessage, type Note } from '../domain/note';
 import { isBlankNoteText } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
+import { colors } from '../ui/theme';
 
 type Props = { noteId: string };
 
@@ -216,40 +217,41 @@ const styles = StyleSheet.create({
   },
   muted: {
     fontSize: 15,
-    color: '#6b7280',
+    color: colors.textMuted,
   },
   input: {
     minHeight: 120,
     borderWidth: 1,
-    borderColor: '#d1d5db',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     borderRadius: 10,
     padding: 12,
     fontSize: 16,
-    color: '#111827',
+    color: colors.text,
   },
   button: {
     marginTop: 12,
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#2563eb',
+    backgroundColor: colors.accent,
   },
   buttonDisabled: {
-    backgroundColor: '#93c5fd',
+    backgroundColor: colors.accentDisabled,
   },
   buttonText: {
-    color: '#ffffff',
+    color: colors.onAccent,
     fontSize: 16,
     fontWeight: '600',
   },
   feedback: {
     marginTop: 8,
     fontSize: 14,
-    color: '#047857',
+    color: colors.success,
   },
   error: {
     fontSize: 14,
-    color: '#b91c1c',
+    color: colors.danger,
   },
   categoryRow: {
     flexDirection: 'row',
@@ -261,16 +263,16 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#9ca3af',
+    borderColor: colors.placeholder,
     marginRight: 10,
   },
   radioSelected: {
-    borderColor: '#2563eb',
-    backgroundColor: '#2563eb',
+    borderColor: colors.accent,
+    backgroundColor: colors.accent,
   },
   categoryName: {
     fontSize: 16,
-    color: '#111827',
+    color: colors.text,
   },
   categorySelected: {
     fontWeight: '600',
@@ -281,10 +283,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#fca5a5',
+    borderColor: colors.dangerSoft,
   },
   deleteText: {
-    color: '#b91c1c',
+    color: colors.danger,
     fontSize: 16,
     fontWeight: '600',
   },

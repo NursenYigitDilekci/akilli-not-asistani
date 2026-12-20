@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 20.12.2026 | Versiyon: 1.15 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P5 (Android) bekliyor
+Tarih: 20.12.2026 | Versiyon: 1.16 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone testi bekliyor; P5 (Android) bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -37,6 +37,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T30 | İşlenmiş ham metin 30 gün sonra (saat simülasyonu); işlenemedi girişi aynı sürede | İşlenmiş ham metin silinir, notlar kalır; işlenemedi girişi silinmez | PRD D-07 | P3 |
 | T31 | Ana kabul senaryoları Android cihaz/emülatörde | iPhone ile aynı sonuçlar | AC-28 | P5 |
 | T32 | Gelen Kutusu «Tümünü sil»: vazgeç, onay; onay sırasında yeni not; «İşlenemedi» kartı varken | Vazgeçte değişiklik yok; onayda yalnız görünen notlar silinir; yeni not ve kartlar kalır; kapat/aç sonrası geri gelmez | AC-29 | Ek (20.12.2026) |
+| T33 | ADHD dostu arayüz (P-UI cihaz listesi 1–10) | Açılışta klavye hazır; Kaydet'te mesaj + titreşim; boş bölümler gizli; renkli çipler; kategori yönetimi ayrı ekranda; simülasyon rozeti dürüst; eski davranışlar bozulmaz | FR-01, ADR-017 | P-UI |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |

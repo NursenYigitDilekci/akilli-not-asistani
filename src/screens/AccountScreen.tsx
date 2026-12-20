@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native
 import { useAuth } from '../auth/AuthProvider';
 import { AuthError } from '../auth/authClient';
 import { useProcessing } from '../processing/ProcessingProvider';
+import { colors } from '../ui/theme';
 
 function errorText(error: unknown): string {
   return error instanceof AuthError ? error.message : 'Beklenmeyen bir hata oluştu.';
@@ -93,7 +94,7 @@ export function AccountScreen() {
         onChangeText={setEmail}
         editable={!busy}
         placeholder="E-posta"
-        placeholderTextColor="#9ca3af"
+        placeholderTextColor={colors.placeholder}
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
@@ -105,7 +106,7 @@ export function AccountScreen() {
         onChangeText={setPassword}
         editable={!busy}
         placeholder="Parola"
-        placeholderTextColor="#9ca3af"
+        placeholderTextColor={colors.placeholder}
         autoCapitalize="none"
         autoComplete="current-password"
         textContentType="password"
@@ -163,53 +164,54 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: 15,
-    color: '#111827',
+    color: colors.text,
     lineHeight: 21,
   },
   email: {
     marginTop: 6,
     fontSize: 17,
     fontWeight: '600',
-    color: '#111827',
+    color: colors.text,
   },
   hint: {
     marginTop: 12,
     fontSize: 13,
-    color: '#6b7280',
+    color: colors.textMuted,
   },
   input: {
     marginTop: 16,
     borderWidth: 1,
-    borderColor: '#d1d5db',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     borderRadius: 10,
     padding: 12,
     fontSize: 16,
-    color: '#111827',
+    color: colors.text,
   },
   button: {
     marginTop: 12,
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#2563eb',
+    backgroundColor: colors.accent,
   },
   buttonDisabled: {
-    backgroundColor: '#93c5fd',
+    backgroundColor: colors.accentDisabled,
   },
   buttonPressed: {
-    backgroundColor: '#1d4ed8',
+    backgroundColor: colors.accentPressed,
   },
   buttonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.onAccent,
   },
   feedback: {
     marginTop: 12,
     fontSize: 14,
-    color: '#047857',
+    color: colors.success,
   },
   error: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
 });

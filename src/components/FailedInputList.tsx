@@ -9,6 +9,7 @@ import {
   saveFailedInputAsNote,
 } from '../data/noteInputRepository';
 import { failureReasonMessage, type NoteInput } from '../domain/noteInput';
+import { colors } from '../ui/theme';
 
 type Props = {
   inputs: readonly NoteInput[];
@@ -128,28 +129,28 @@ function Action({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: colors.dangerSoft,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
-    backgroundColor: '#fef2f2',
+    backgroundColor: colors.dangerSoft,
   },
   badge: {
     alignSelf: 'flex-start',
     fontSize: 12,
     fontWeight: '700',
-    color: '#b91c1c',
+    color: colors.danger,
     marginBottom: 6,
   },
   text: {
     fontSize: 15,
-    color: '#111827',
+    color: colors.text,
     lineHeight: 21,
   },
   reason: {
     marginTop: 6,
     fontSize: 13,
-    color: '#6b7280',
+    color: colors.textMuted,
   },
   actions: {
     marginTop: 10,
@@ -163,10 +164,10 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2563eb',
+    color: colors.accent,
   },
   destructive: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
   disabled: {
     opacity: 0.5,

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MAX_AUTO_ATTEMPTS, type NoteInput } from '../domain/noteInput';
+import { colors } from '../ui/theme';
 import { EmptyState } from './Section';
 
 type Props = {
@@ -98,15 +99,15 @@ export function PendingInputList({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: colors.border,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
-    backgroundColor: '#f9fafb',
+    backgroundColor: colors.surface,
   },
   text: {
     fontSize: 15,
-    color: '#111827',
+    color: colors.text,
     lineHeight: 21,
   },
   footer: {
@@ -119,14 +120,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     marginRight: 12,
     fontSize: 13,
-    color: '#6b7280',
+    color: colors.textMuted,
   },
   metaError: {
-    color: '#b91c1c',
+    color: colors.danger,
   },
   delete: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#b91c1c',
+    color: colors.danger,
   },
 });

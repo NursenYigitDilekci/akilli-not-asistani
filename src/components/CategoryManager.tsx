@@ -6,6 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { createCategory, deleteCategory, renameCategory } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import { categoryErrorMessage, type Category } from '../domain/category';
+import { colors } from '../ui/theme';
 
 type Props = {
   categories: readonly Category[];
@@ -193,7 +194,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
             setCreateError(null);
           }}
           placeholder="Yeni kategori adı"
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={colors.placeholder}
           accessibilityLabel="Yeni kategori adı"
           returnKeyType="done"
           onSubmitEditing={handleCreate}
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   row: {
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: colors.border,
   },
   rowInline: {
     flexDirection: 'row',
@@ -223,10 +224,10 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 16,
-    color: '#111827',
+    color: colors.text,
   },
   count: {
-    color: '#6b7280',
+    color: colors.textMuted,
   },
   actions: {
     flexDirection: 'row',
@@ -237,25 +238,26 @@ const styles = StyleSheet.create({
   primaryAction: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2563eb',
+    color: colors.accent,
   },
   secondaryAction: {
     fontSize: 14,
-    color: '#374151',
+    color: colors.text,
   },
   deleteAction: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#b91c1c',
+    color: colors.danger,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#d1d5db',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 15,
-    color: '#111827',
+    color: colors.text,
   },
   createRow: {
     marginTop: 12,
@@ -269,16 +271,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
     borderRadius: 8,
-    backgroundColor: '#2563eb',
+    backgroundColor: colors.accent,
   },
   addButtonText: {
-    color: '#ffffff',
+    color: colors.onAccent,
     fontSize: 15,
     fontWeight: '600',
   },
   error: {
     marginTop: 6,
     fontSize: 14,
-    color: '#b91c1c',
+    color: colors.danger,
   },
 });

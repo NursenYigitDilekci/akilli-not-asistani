@@ -15,6 +15,7 @@ import type { Note } from '../domain/note';
 import type { NoteInput } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { useProcessing } from '../processing/ProcessingProvider';
+import { colors } from '../ui/theme';
 
 type Props = { categoryId: string };
 
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: 14,
-    color: '#b91c1c',
+    color: colors.danger,
   },
   deleteAll: {
     alignSelf: 'flex-end',
@@ -161,11 +162,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   deleteAllPressed: {
-    backgroundColor: '#fee2e2',
+    backgroundColor: colors.dangerSoft,
   },
   deleteAllText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#b91c1c',
+    color: colors.danger,
   },
 });
