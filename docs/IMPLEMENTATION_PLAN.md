@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.19 | Tarih: 20.12.2026
+Versiyon: 1.20 | Tarih: 20.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor.
 
 ## Amaç
@@ -13,7 +13,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Tamamlandı – iPhone'da doğrulandı (17.12.2026); uçak modu P4-A'da, Android P5'te |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Tamamlandı – iPhone'da doğrulandı: P4-A (17.12.2026, sunucu simülasyonu), P4-B (20.12.2026, gerçek AI, `claude-haiku-5-5`). Doğruluk metriği sayısı ve gerçek maliyet ölçümü kayda geçmedi |
 | P-UI | ADHD dostu arayüz (ADR-017) | Tamamlandı – iPhone'da doğrulandı (20.12.2026, T33); Android P5'te |
-| P5 | İlk MVP iPhone + Android doğrulaması | Devam ediyor – Android kabul listesi emülatörde geçti (20.12.2026, T31); kullanım metriği (T24), doğruluk/maliyet ve sapma raporu bekliyor |
+| P5 | İlk MVP iPhone + Android doğrulaması | Devam ediyor – Android kabul listesi emülatörde geçti (20.12.2026, T31); kullanım metriği (T24), doğruluk/maliyet ve son rapor bekliyor |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -127,7 +127,7 @@ Kullanıcı isteği (20.12.2026): Android testi yapılamadığı için P5'ten ö
 | Alt adım | Çıktı | Durum |
 |---|---|---|
 | P5a | Android ortamı: çalışan emülatör, Expo Go, uygulama açılışı | Tamamlandı (20.12.2026). Kök neden: Windows kullanıcı adındaki «ı» emülatör disk yolunu bozuyordu (`Failed to mount /system`). Çözüm: ASCII yollar `C:\AndroidSdk` (bağlantı) ve `C:\AndroidAvd\Pixel_7_A36` (Android 36); açma komutu TEST_PLAN «P5 Android kontrol listesi»nde. Kod değişmedi |
-| P5b | Android kabul listesi 1–17 (T31, AC-28) | Tamamlandı – emülatörde geçti (20.12.2026, kullanıcı bildirimi). AC-06, 19, 21, 24, 25 Android'de elle denenmedi (otomatik + iPhone'da geçti); kabulü kullanıcı kararına bağlı |
+| P5b | Android kabul listesi 1–17 (T31, AC-28) | Tamamlandı – emülatörde geçti (20.12.2026, kullanıcı bildirimi). AC-06, 19, 21, 24, 25 Android'de elle denenmedi; otomatik test + iPhone sonucu kullanıcı kararıyla yeterli sayıldı (20.12.2026) |
 | P5c | 1 günlük kullanım metriği (T24), doğruluk sayısı ve maliyet; açık sapmalar raporu | Bekliyor |
 
 ## Sonraki ürün iterasyonları
