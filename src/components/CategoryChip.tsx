@@ -1,7 +1,14 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { categoryColor } from '../ui/categoryColor';
-import { font, radius, spacing } from '../ui/theme';
+import {
+  font,
+  type Palette,
+  radius,
+  spacing,
+  useColorSchemeName,
+  useThemedStyles,
+} from '../ui/theme';
 
 type Props = {
   categoryId: string;
@@ -16,7 +23,9 @@ type Props = {
 
 /** Kategorinin sabit renkli etiketi (ADR-017). Ana ekranda, not kartlarında ve kategori başlığında. */
 export function CategoryChip({ categoryId, name, isInbox = false, count, onPress, size = 'md' }: Props) {
-  const color = categoryColor(categoryId, isInbox);
+  const styles = useThemedStyles(makeStyles);
+  const scheme = useColorSchemeName();
+  const color = categoryColor(categoryId, isInbox, scheme);
   const label = count === undefined ? name : `${name} · ${count}`;
   const small = size === 'sm';
 
@@ -41,7 +50,8 @@ export function CategoryChip({ categoryId, name, isInbox = false, count, onPress
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   chip: {
     minHeight: 40,
     justifyContent: 'center',

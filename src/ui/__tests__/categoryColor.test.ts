@@ -1,4 +1,11 @@
-import { CATEGORY_PALETTE, INBOX_COLOR, categoryColor } from '../categoryColor';
+import {
+  CATEGORY_PALETTE,
+  CATEGORY_PALETTE_DARK,
+  INBOX_COLOR,
+  INBOX_COLOR_DARK,
+  categoryColor,
+} from '../categoryColor';
+import { darkColors, lightColors } from '../theme';
 
 describe('categoryColor', () => {
   it('aynı kimlik için her zaman aynı rengi verir', () => {
@@ -21,5 +28,21 @@ describe('categoryColor', () => {
 
   it('Gelen Kutusu nötr renktedir', () => {
     expect(categoryColor('herhangi', true)).toBe(INBOX_COLOR);
+  });
+
+  it('koyu temada aynı kimlik aynı sıradaki koyu rengi alır (BL-20)', () => {
+    expect(CATEGORY_PALETTE_DARK).toHaveLength(CATEGORY_PALETTE.length);
+    for (let i = 0; i < 20; i++) {
+      const id = `kategori-${i}`;
+      const lightIndex = CATEGORY_PALETTE.indexOf(categoryColor(id));
+      expect(CATEGORY_PALETTE_DARK.indexOf(categoryColor(id, false, 'dark'))).toBe(lightIndex);
+    }
+    expect(categoryColor('herhangi', true, 'dark')).toBe(INBOX_COLOR_DARK);
+  });
+});
+
+describe('tema paletleri', () => {
+  it('açık ve koyu palet aynı anahtarları taşır', () => {
+    expect(Object.keys(darkColors).sort()).toEqual(Object.keys(lightColors).sort());
   });
 });

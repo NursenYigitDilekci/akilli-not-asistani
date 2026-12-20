@@ -4,7 +4,11 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native
 import { useAuth } from '../auth/AuthProvider';
 import { AuthError } from '../auth/authClient';
 import { useProcessing } from '../processing/ProcessingProvider';
-import { colors } from '../ui/theme';
+import {
+  type Palette,
+  useColors,
+  useThemedStyles,
+} from '../ui/theme';
 
 function errorText(error: unknown): string {
   return error instanceof AuthError ? error.message : 'Beklenmeyen bir hata oluştu.';
@@ -16,6 +20,8 @@ function errorText(error: unknown): string {
  * Yeni hesap buradan açılamaz. Giriş yalnız gerçek AI işlemesi için gerekir (D-09).
  */
 export function AccountScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
   const { config, client, session } = useAuth();
   const { run } = useProcessing();
   const [email, setEmail] = useState('');
@@ -133,6 +139,7 @@ function Button({
   onPress: () => void;
   disabled: boolean;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -151,6 +158,7 @@ function Button({
 }
 
 function Feedback({ kind, text }: { kind: 'info' | 'error'; text: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Text style={[styles.feedback, kind === 'error' && styles.error]} accessibilityLiveRegion="polite">
       {text}
@@ -158,7 +166,8 @@ function Feedback({ kind, text }: { kind: 'info' | 'error'; text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: {
     padding: 20,
   },

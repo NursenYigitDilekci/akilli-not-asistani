@@ -3,7 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { INBOX_CATEGORY_ID } from '../data/schema';
 import type { Note } from '../domain/note';
-import { colors, font, radius, spacing } from '../ui/theme';
+import {
+  font,
+  type Palette,
+  radius,
+  spacing,
+  useThemedStyles,
+} from '../ui/theme';
 import { CategoryChip } from './CategoryChip';
 import { EmptyState } from './Section';
 
@@ -16,6 +22,7 @@ type Props = {
 
 /** Not kartları; bir nota dokununca düzenleme ekranı açılır. */
 export function NoteList({ notes, emptyMessage, showCategory = false }: Props) {
+  const styles = useThemedStyles(makeStyles);
   if (notes.length === 0) {
     return <EmptyState message={emptyMessage} />;
   }
@@ -49,7 +56,8 @@ export function NoteList({ notes, emptyMessage, showCategory = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   list: {
     gap: spacing.sm,
   },

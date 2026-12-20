@@ -1,7 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MAX_AUTO_ATTEMPTS, type NoteInput } from '../domain/noteInput';
-import { colors } from '../ui/theme';
+import {
+  type Palette,
+  useThemedStyles,
+} from '../ui/theme';
 import { EmptyState } from './Section';
 
 type Props = {
@@ -40,6 +43,7 @@ export function PendingInputList({
   processorLabel,
   onDelete,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   function isRetrying(input: NoteInput): boolean {
     return input.id !== processingId && input.attemptCount > 0;
   }
@@ -96,7 +100,8 @@ export function PendingInputList({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   card: {
     borderWidth: 1,
     borderColor: colors.border,

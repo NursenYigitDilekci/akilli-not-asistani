@@ -15,7 +15,10 @@ import type { Note } from '../domain/note';
 import type { NoteInput } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { useProcessing } from '../processing/ProcessingProvider';
-import { colors } from '../ui/theme';
+import {
+  type Palette,
+  useThemedStyles,
+} from '../ui/theme';
 
 type Props = { categoryId: string };
 
@@ -27,6 +30,7 @@ type CategoryDetail = { category: Category | null; notes: Note[]; failed: NoteIn
  * «Tümünü sil» ekranda görünen notları onayla siler; «İşlenemedi» kartlarına dokunmaz (AC-29).
  */
 export function CategoryScreen({ categoryId }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const load = useCallback(
     async (db: SqlExecutor): Promise<CategoryDetail> => {
       const category = await getCategory(db, categoryId);
@@ -146,7 +150,8 @@ export function CategoryScreen({ categoryId }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   content: {
     padding: 20,
   },

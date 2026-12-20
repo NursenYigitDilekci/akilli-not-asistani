@@ -21,7 +21,10 @@ import type { Category } from '../domain/category';
 import { noteErrorMessage, type Note } from '../domain/note';
 import { isBlankNoteText } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
-import { colors } from '../ui/theme';
+import {
+  type Palette,
+  useThemedStyles,
+} from '../ui/theme';
 
 type Props = { noteId: string };
 
@@ -31,6 +34,7 @@ type Feedback = { kind: 'success' | 'error'; message: string };
 
 /** Not düzenleme (AC-07), kategori değiştirme (AC-09) ve silme (AC-08). */
 export function NoteScreen({ noteId }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
   const load = useCallback(
     async (exec: SqlExecutor): Promise<NoteDetail> => ({
@@ -207,7 +211,8 @@ export function NoteScreen({ noteId }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   flex: {
     flex: 1,
   },

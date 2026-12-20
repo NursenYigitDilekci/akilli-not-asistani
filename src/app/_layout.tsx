@@ -5,10 +5,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../auth/AuthProvider';
 import { DatabaseProvider } from '../data/DatabaseProvider';
 import { ProcessingProvider } from '../processing/ProcessingProvider';
-import { colors } from '../ui/theme';
+import { useColors, useColorSchemeName } from '../ui/theme';
 
 /** Kök düzen: güvenli alan, yerel veritabanı, giriş (P4), not işleme (mock veya güvenli sunucu) ve ekran yığını (ADR-013). */
 export default function RootLayout() {
+  const colors = useColors();
+  const scheme = useColorSchemeName();
   return (
     <SafeAreaProvider>
       <DatabaseProvider>
@@ -33,7 +35,7 @@ export default function RootLayout() {
           </ProcessingProvider>
         </AuthProvider>
       </DatabaseProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </SafeAreaProvider>
   );
 }

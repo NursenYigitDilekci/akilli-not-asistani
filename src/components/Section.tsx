@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font, spacing } from '../ui/theme';
+import {
+  font,
+  type Palette,
+  spacing,
+  useThemedStyles,
+} from '../ui/theme';
 
 type SectionProps = {
   title: string;
@@ -12,6 +17,7 @@ type SectionProps = {
 
 /** Başlıklı, sade içerik bloğu. */
 export function Section({ title, children, action }: SectionProps) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -35,10 +41,12 @@ type EmptyStateProps = {
 
 /** Listede gösterilecek veri yokken kullanılan açıklama metni. */
 export function EmptyState({ message }: EmptyStateProps) {
+  const styles = useThemedStyles(makeStyles);
   return <Text style={styles.empty}>{message}</Text>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   section: {
     marginTop: spacing.xl + 4,
   },

@@ -13,8 +13,21 @@ export const CATEGORY_PALETTE: readonly CategoryColor[] = [
   { background: '#e3e6f5', text: '#353f73' },
 ];
 
+/** Koyu tema karşılıkları: aynı sıra, koyu zemin ve açık yazı (BL-20). */
+export const CATEGORY_PALETTE_DARK: readonly CategoryColor[] = [
+  { background: '#1d3444', text: '#b9dbf2' },
+  { background: '#243a20', text: '#c4e5b8' },
+  { background: '#45301d', text: '#f2cfae' },
+  { background: '#352a45', text: '#dccbef' },
+  { background: '#45242c', text: '#f2c1cc' },
+  { background: '#1c3a36', text: '#b5e5dd' },
+  { background: '#3d3818', text: '#ece2a6' },
+  { background: '#262c4a', text: '#c6cdf2' },
+];
+
 /** Gelen Kutusu sistem kategorisi her zaman nötr gri görünür. */
 export const INBOX_COLOR: CategoryColor = { background: '#e9e7e2', text: '#4a4d47' };
+export const INBOX_COLOR_DARK: CategoryColor = { background: '#2e302d', text: '#c9cbc5' };
 
 /** FNV-1a 32 bit: kısa, deterministik, bağımlılıksız. */
 function hash(value: string): number {
@@ -30,9 +43,15 @@ function hash(value: string): number {
  * Kategori kimliğinden sabit renk üretir; şema değişmez (ADR-017).
  * Kimlik değişmediği sürece yeniden adlandırmada renk aynı kalır.
  */
-export function categoryColor(categoryId: string, isInbox = false): CategoryColor {
+export function categoryColor(
+  categoryId: string,
+  isInbox = false,
+  scheme: 'light' | 'dark' = 'light',
+): CategoryColor {
+  const dark = scheme === 'dark';
   if (isInbox) {
-    return INBOX_COLOR;
+    return dark ? INBOX_COLOR_DARK : INBOX_COLOR;
   }
-  return CATEGORY_PALETTE[hash(categoryId) % CATEGORY_PALETTE.length];
+  const palette = dark ? CATEGORY_PALETTE_DARK : CATEGORY_PALETTE;
+  return palette[hash(categoryId) % palette.length];
 }

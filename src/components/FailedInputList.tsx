@@ -9,7 +9,10 @@ import {
   saveFailedInputAsNote,
 } from '../data/noteInputRepository';
 import { failureReasonMessage, type NoteInput } from '../domain/noteInput';
-import { colors } from '../ui/theme';
+import {
+  type Palette,
+  useThemedStyles,
+} from '../ui/theme';
 
 type Props = {
   inputs: readonly NoteInput[];
@@ -24,6 +27,7 @@ type Props = {
  * girişi değiştirdiği için hızlı çift dokunma mükerrer sonuç üretmez.
  */
 export function FailedInputList({ inputs, onChanged }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -110,6 +114,7 @@ function Action({
   disabled: boolean;
   destructive?: boolean;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -126,7 +131,8 @@ function Action({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   card: {
     borderWidth: 1,
     borderColor: colors.dangerSoft,

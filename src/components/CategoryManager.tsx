@@ -7,7 +7,16 @@ import { createCategory, deleteCategory, renameCategory } from '../data/category
 import { useDatabase } from '../data/DatabaseProvider';
 import { categoryErrorMessage, type Category } from '../domain/category';
 import { categoryColor } from '../ui/categoryColor';
-import { colors, font, MIN_TOUCH, radius, spacing } from '../ui/theme';
+import {
+  font,
+  MIN_TOUCH,
+  type Palette,
+  radius,
+  spacing,
+  useColors,
+  useColorSchemeName,
+  useThemedStyles,
+} from '../ui/theme';
 
 type Props = {
   categories: readonly Category[];
@@ -20,6 +29,9 @@ type Props = {
  * Gelen Kutusu için düzenleme/silme sunulmaz (AC-13).
  */
 export function CategoryManager({ categories, onChanged }: Props) {
+  const styles = useThemedStyles(makeStyles);
+  const scheme = useColorSchemeName();
+  const colors = useColors();
   const db = useDatabase();
 
   const [newName, setNewName] = useState('');
@@ -153,7 +165,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
 
       <View style={styles.list}>
         {categories.map((category) => {
-          const color = categoryColor(category.id, category.isInbox);
+          const color = categoryColor(category.id, category.isInbox, scheme);
           const countText = `${category.noteCount} not`;
 
           if (editingId === category.id) {
@@ -255,7 +267,8 @@ export function CategoryManager({ categories, onChanged }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   flex: {
     flex: 1,
   },

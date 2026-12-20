@@ -42,7 +42,15 @@ import {
 } from '../processing/outcomeMessage';
 import type { ProcessorKind } from '../processing/processor';
 import { useProcessing } from '../processing/ProcessingProvider';
-import { colors, font, MIN_TOUCH, radius, spacing } from '../ui/theme';
+import {
+  font,
+  MIN_TOUCH,
+  type Palette,
+  radius,
+  spacing,
+  useColors,
+  useThemedStyles,
+} from '../ui/theme';
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
@@ -93,6 +101,8 @@ function tapFeedback(kind: 'success' | 'error') {
  * Bekleyen ve İşlenemedi bölümleri yalnız doluyken görünür; kategori yönetimi `/categories`'te.
  */
 export function HomeScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
   const db = useDatabase();
   const pending = useLocalQuery<NoteInput[]>(listPendingInputs, []);
   const failed = useLocalQuery<NoteInput[]>(listFailedInputs, []);
@@ -359,7 +369,8 @@ export function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,

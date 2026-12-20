@@ -4,13 +4,19 @@ import { CategoryManager } from '../components/CategoryManager';
 import { listCategories } from '../data/categoryRepository';
 import type { Category } from '../domain/category';
 import { useLocalQuery } from '../hooks/useLocalQuery';
-import { colors, font, spacing } from '../ui/theme';
+import {
+  font,
+  type Palette,
+  spacing,
+  useThemedStyles,
+} from '../ui/theme';
 
 /**
  * Kategori yönetimi (FR-06): ana ekrandan ayrıldı, ana ekran yalnız yazmaya odaklansın (ADR-017).
  * Davranış CategoryManager'da aynen korunur.
  */
 export function CategoriesScreen() {
+  const styles = useThemedStyles(makeStyles);
   const categories = useLocalQuery<Category[]>(listCategories, []);
 
   return (
@@ -37,7 +43,8 @@ export function CategoriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
