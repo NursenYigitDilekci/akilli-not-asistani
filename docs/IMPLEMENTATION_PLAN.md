@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
 Versiyon: 1.16 | Tarih: 20.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) sürüyor; P5 kontrol listesi hazır.
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) kodu tamamlandı, iPhone testi bekliyor; P5 kontrol listesi hazır.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -12,7 +12,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Tamamlandı – iPhone'da doğrulandı (17.12.2026); Android P5'te |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Tamamlandı – iPhone'da doğrulandı (17.12.2026); uçak modu P4-A'da, Android P5'te |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Tamamlandı – iPhone'da doğrulandı: P4-A (17.12.2026, sunucu simülasyonu), P4-B (20.12.2026, gerçek AI, `claude-haiku-5-5`). Doğruluk metriği sayısı ve gerçek maliyet ölçümü kayda geçmedi |
-| P-UI | ADHD dostu arayüz (ADR-017) | Sürüyor – UI-a tamamlandı; UI-b kod tamamlandı |
+| P-UI | ADHD dostu arayüz (ADR-017) | Kod tamamlandı – iPhone testi bekliyor (TEST_PLAN T33) |
 | P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
 
 ## P0 — Çalışan iskelet
@@ -110,7 +110,7 @@ Kullanıcı isteği (20.12.2026): Android testi yapılamadığı için P5'ten ö
 |---|---|---|
 | UI-a | `src/ui/theme.ts`, `src/ui/categoryColor.ts` (+ test), ADR-017, PRD 1.2, BACKLOG BL-18–20 | Tamamlandı (otomatik testler) |
 | UI-b | Ana ekran: autofocus, durum rozeti, koşullu bölümler, kategori çipleri, `/categories` ekranı, `expo-haptics` geri bildirimi | Kod tamamlandı (test, lint, typecheck, bundle); iPhone testi bekliyor |
-| UI-c | Kategori, not, hesap ekranları ve bileşenler temaya geçer; TEST_PLAN iPhone listesi | Bekliyor |
+| UI-c | Kategori, not, hesap ekranları ve bileşenler temaya geçer; TEST_PLAN iPhone listesi | Kod tamamlandı (test, lint, typecheck, bundle); iPhone testi bekliyor (TEST_PLAN T33) |
 
 - DoD: test, lint, typecheck, bundle geçer; iPhone UI kontrol listesi kullanıcıda geçer; eski cihaz testleri bozulmaz.
 

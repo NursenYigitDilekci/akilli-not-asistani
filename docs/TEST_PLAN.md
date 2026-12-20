@@ -67,9 +67,22 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 20.12.2026 | Gelen Kutusu «Tümünü sil» otomatik (toplam 188 test) | PASS | `deleteNotesInCategory`: yalnız verilen kimlikler silinir; onay sırasında gelen not ve diğer kategoriler kalır; bu arada taşınan not silinmez; tekrar çağrı etkisiz; boş liste (T32, AC-29). Typecheck, lint temiz. |
 | 20.12.2026 | T32 cihaz (Gelen Kutusu «Tümünü sil») | PASS – fiziksel iPhone, Expo Go | Vazgeçte değişiklik yok; onayda notlar silindi, «İşlenemedi» kartları kaldı; kapat/aç sonrası geri gelmedi. (kullanıcı bildirimi) |
 | 20.12.2026 | P4-B cihaz kontrol listesi (SABAH_RAPORU §4 P4-B) — gerçek AI, `claude-haiku-5-5` | PASS – fiziksel iPhone, Expo Go | Kullanıcı «hepsi geçti» bildirdi: Claude etiketi; «Süt al» Market (T02, AC-02); üçlü giriş 3 kategoriye (T03, AC-03); belirsiz not Gelen Kutusu'na (T04, AC-04); «Süt ve ekmek al» ve «Süt, ekmek ve yumurta al» tek not (T27, AC-26, D-05); talimat enjeksiyonunda yeni kategori oluşmadı (AC-05). Doğruluk metriğinin sayısal sonucu (10 giriş) ve Console maliyet rakamı kayda geçmedi. Model Opus değil Haiku 5.5 (kullanıcı kararı, maliyet). Android denenmedi. |
+| 20.12.2026 | P-UI otomatik (toplam 192 test) + bundle | PASS | `categoryColor`: aynı kimlik aynı renk, palet dışı renk yok, dağılım, Gelen Kutusu nötr. Davranış testlerinin hepsi değişmeden geçti. Typecheck, lint temiz; `expo export` iOS derlendi. Ekranların görünümü otomatik test edilmedi (BL-17); iPhone listesi kullanıcıda. |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §3 P3, §4 P4, §5 P5 iPhone + Android kabul). P2 listesinin 9–10. adımları P3 ile değişti (`#bozuk` artık doğrudan «İşlenemedi» kartı); güncel hali §3'tedir. P4 kurulumu: `docs/P4_KURULUM.md`.
+
+### P-UI cihaz kontrol listesi (iPhone, Expo Go) — T33
+1. Uygulamayı kapatıp aç. **Beklenen:** «Aklında ne var?» başlığı; giriş alanı odaklı, klavye kendiliğinden açık.
+2. Başlığın altındaki rozete dokun. **Beklenen:** Rozet gerçek AI'da «Claude ile ayrılıyor» (yeşil) der; dokununca açıklama metni açılır, tekrar dokununca kapanır.
+3. Bekleyen veya işlenemeyen giriş yokken ana ekrana bak. **Beklenen:** «Bekleyenler» ve «İşlenemedi» başlıkları görünmez.
+4. «Süt al» yazıp Kaydet'e dokun. **Beklenen:** Hafif titreşim; «Kaydedildi ✓ Kategorilere ayrılıyor.» mesajı; «Bekleyenler» bölümü görünür. İşlenince bölüm kaybolur ve not «Son notlar»da renkli kategori etiketiyle çıkar.
+5. «Kategoriler» satırında çipleri sağa kaydır. **Beklenen:** Her kategori farklı, sakin bir renkte; Gelen Kutusu gri; ad yanında not sayısı.
+6. Bir çipe dokun. **Beklenen:** Kategori ekranı açılır, notlar kart görünümünde.
+7. «Kategoriler» yanındaki «Düzenle»ye dokun. **Beklenen:** «Kategoriler» ekranı açılır; ekle, yeniden adlandır, sil (onaylı) eskisi gibi çalışır. Geri dönünce ana ekrandaki çipler güncel.
+8. Bir kategoriyi yeniden adlandır. **Beklenen:** Rengi değişmez.
+9. Bir nota dokun, düzenle ve kaydet; ardından Hesap ekranına gir. **Beklenen:** Yeni renkler; başlık altında kalan içerik yok.
+10. Uzun bir metin yazarken klavye açıkken Kaydet'e ulaş. **Beklenen:** Kaydet düğmesi klavyenin üstünde ya da kaydırarak erişilebilir.
 
 ### P2 cihaz kontrol listesi (tarihsel)
 Adım adım tarif ve beklenen sonuçlar: `docs/P2_TEST_VE_GECE_RAPORU.md` §2. Kapsadığı testler: T02, T03, T04, T05, T17, T25 (UI), T27, P2 hata davranışı (`#bozuk`) ve P1'den kalan cihaz testleri T07, T08, T09, notlu kategori detayı ve notlu kategori silme (T11). Sonuçlar bu tablonun «Sonuç kaydı»na işlenir.
