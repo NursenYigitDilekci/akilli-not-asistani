@@ -29,7 +29,17 @@
       "expo-web-browser",
       "expo-sharing",
       "@react-native-community/datetimepicker",
-      "expo-speech-recognition",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Notunu sesle yazabilmen için mikrofon kullanılır. Ses kaydedilmez.",
+          "speechRecognitionPermission": "Söylediklerin yazıya çevrilip not alanına eklenir. Ses saklanmaz.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ],
       "expo-quick-actions",
       "react-native-android-widget"
     ],
