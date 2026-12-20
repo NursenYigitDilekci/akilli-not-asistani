@@ -1,5 +1,9 @@
+import DateTimePicker, {
+  DateTimePickerAndroid,
+  type DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useDatabase } from '../data/DatabaseProvider';
 import { setNoteDueDate, setNoteKind, setTaskCompleted } from '../data/noteRepository';
@@ -27,8 +31,8 @@ type Props = {
 
 /**
  * Not ekranında tür (Not/Görev, BL-03), tamamlanma (BL-04) ve tarih (BL-05). AI'ın önerisi burada
- * elle düzeltilir; kullanıcının seçimi kalıcıdır. Tarih seçici kütüphanesi yok: hazır seçenekler ve
- * GG.AA.YYYY yazımı.
+ * elle düzeltilir; kullanıcının seçimi kalıcıdır. Hazır seçenekler, takvimden seçme (sistem tarih
+ * seçicisi) ve GG.AA.YYYY yazımı.
  */
 export function TaskControls({ note, onChanged }: Props) {
   const styles = useThemedStyles(makeStyles);
@@ -36,6 +40,7 @@ export function TaskControls({ note, onChanged }: Props) {
   const db = useDatabase();
   const busyRef = useRef(false);
   const [dateDraft, setDateDraft] = useState('');
+  const [showIosPicker, setShowIosPicker] = useState(false);
   const today = localDateKey(new Date());
   const isTask = note.kind === 'task';
   const done = isTask && note.completedAt !== null;
@@ -91,6 +96,27 @@ export function TaskControls({ note, onChanged }: Props) {
     chooseDate(parsed);
   }
 
+  /** Seçicinin başlangıç günü: mevcut tarih ya da bugün (yerel gece yarısı). */
+  function pickerValue(): Date {
+    const [y, m, d] = (note.dueDate ?? today).split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function handlePicked(event: DateTimePickerEvent, date?: Date) {
+    setShowIosPicker(false);
+    if (event.type === 'set' && date !== undefined) {
+      chooseDate(localDateKey(date));
+    }
+  }
+
+  function openCalendar() {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({ value: pickerValue(), mode: 'date', onChange: handlePicked });
+    } else {
+      setShowIosPicker((shown) => !shown);
+    }
+  }
+
   const presets: { label: string; value: string | null }[] = [
     { label: 'Tarih yok', value: null },
     { label: 'Bugün', value: today },
@@ -143,7 +169,8 @@ export function TaskControls({ note, onChanged }: Props) {
       <Section title="Tarih">
         {current !== null && (
           <Text style={[styles.current, current.overdue && styles.overdue]}>
-            {formatDateInput(note.dueDate ?? '')} · {current.overdue ? `Gecikti (${current.text})` : current.text}
+            {formatDateInput(note.dueDate ?? '')} ·{' '}
+            {current.overdue ? `Gecikti (${current.text})` : current.text}
           </Text>
         )}
         <View style={styles.presets}>
@@ -164,6 +191,24 @@ export function TaskControls({ note, onChanged }: Props) {
             );
           })}
         </View>
+        <Pressable
+          onPress={openCalendar}
+          accessibilityRole="button"
+          accessibilityHint="Sistem tarih seçicisini açar"
+          style={[styles.preset, styles.calendarButton]}
+        >
+          <Text style={styles.presetText}>📅 Takvimden seç</Text>
+        </Pressable>
+        {showIosPicker && (
+          <DateTimePicker
+            value={pickerValue()}
+            mode="date"
+            display="inline"
+            locale="tr-TR"
+            onChange={handlePicked}
+            accentColor={colors.accent}
+          />
+        )}
         <View style={styles.dateRow}>
           <TextInput
             style={styles.dateInput}
@@ -192,6 +237,10 @@ export function TaskControls({ note, onChanged }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    calendarButton: {
+      marginTop: spacing.sm,
+      alignSelf: 'flex-start',
+    },
     segment: {
       flexDirection: 'row',
       borderRadius: radius.md,

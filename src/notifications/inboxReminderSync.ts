@@ -17,7 +17,11 @@ export interface ReminderNotificationsApi {
   /** İzin verilmiş mi? (İzin burada istenmez; ayar ekranında, kullanıcı açarken istenir.) */
   isPermitted(): Promise<boolean>;
   cancel(id: string): Promise<void>;
-  schedule(id: string, content: { title: string; body: string }, trigger: ReminderTrigger): Promise<void>;
+  schedule(
+    id: string,
+    content: { title: string; body: string },
+    trigger: ReminderTrigger,
+  ): Promise<void>;
 }
 
 /** Tek hatırlatma: aynı kimlikle yeniden kurulur, çoğalmaz. */

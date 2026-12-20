@@ -2,7 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import type { ReminderTrigger } from '../domain/inboxReminder';
-import { INBOX_REMINDER_ID, type ReminderNotificationsApi } from './inboxReminderSync';
+import { type ReminderNotificationsApi } from './inboxReminderSync';
+import type { TaskReminderApi } from './taskReminderSync';
 
 /** Android bildirim kanalı (Android 8+). */
 const CHANNEL_ID = 'inbox-reminder';
@@ -18,7 +19,7 @@ async function ensureChannel(): Promise<string | undefined> {
   }
   try {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'Gelen Kutusu hatırlatması',
+      name: 'Hatırlatmalar',
       // Paket bu enum'u `export *` ile yeniden dışa verir; eslint-plugin-import bunu çözemiyor.
       // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.DEFAULT,
@@ -97,12 +98,49 @@ export function configureForegroundNotifications(): void {
   });
 }
 
-/** Bildirime dokununca çağrılır; dinlemeyi bırakan fonksiyonu döner. */
-export function onReminderTapped(handler: () => void): () => void {
+/** Görev hatırlatması adaptörü: belirli gün ve saatte tek seferlik yerel bildirim. */
+export const expoTaskReminderApi: TaskReminderApi = {
+  isPermitted: expoReminderApi.isPermitted,
+  async listScheduledIds() {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    return all.map((item) => item.identifier);
+  },
+  async cancel(id) {
+    await Notifications.cancelScheduledNotificationAsync(id);
+  },
+  async scheduleAt(id, content, at) {
+    const channelId = await ensureChannel();
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content,
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: at,
+        ...(channelId === undefined ? {} : { channelId }),
+      },
+    });
+  },
+};
+
+/**
+ * Bildirime dokununca bildirimin kimliğiyle çağrılır; dinlemeyi bırakan fonksiyonu döner.
+ * Uygulama bildirimle soğuk açıldıysa o dokunuş da bir kez iletilir.
+ */
+export function onReminderTapped(handler: (identifier: string) => void): () => void {
+  let active = true;
+  void Notifications.getLastNotificationResponseAsync()
+    .then((response) => {
+      if (active && response !== null) {
+        handler(response.notification.request.identifier);
+        return Notifications.clearLastNotificationResponseAsync();
+      }
+    })
+    .catch(() => undefined);
   const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-    if (response.notification.request.identifier === INBOX_REMINDER_ID) {
-      handler();
-    }
+    handler(response.notification.request.identifier);
   });
-  return () => subscription.remove();
+  return () => {
+    active = false;
+    subscription.remove();
+  };
 }

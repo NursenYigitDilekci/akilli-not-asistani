@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
@@ -18,14 +19,13 @@ import { listCategories } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
 import { deleteNote, getNote, moveNote, updateNoteText } from '../data/noteRepository';
+import { INBOX_CATEGORY_ID } from '../data/schema';
+import { acceptCategorySuggestion, dismissCategorySuggestion } from '../data/suggestionRepository';
 import type { Category } from '../domain/category';
 import { noteErrorMessage, type Note } from '../domain/note';
 import { isBlankNoteText } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
-import {
-  type Palette,
-  useThemedStyles,
-} from '../ui/theme';
+import { type Palette, useThemedStyles } from '../ui/theme';
 
 type Props = { noteId: string };
 
@@ -124,6 +124,44 @@ export function NoteScreen({ noteId }: Props) {
     });
   }
 
+  // AI'ın önerdiği kategori (BL-07): yalnız not Gelen Kutusu'ndaysa gösterilir; kategoriyi
+  // oluşturan ve taşıyan kullanıcının onayıdır.
+  const suggestion = note.categoryId === INBOX_CATEGORY_ID ? note.suggestedCategory : null;
+
+  function handleSuggestion(accept: boolean) {
+    if (suggestion === null) {
+      return;
+    }
+    void runExclusive(async () => {
+      try {
+        if (accept) {
+          const result = await acceptCategorySuggestion(db, {
+            name: suggestion,
+            noteIds: [noteId],
+            newCategoryId: randomUUID(),
+            now: new Date().toISOString(),
+          });
+          setFeedback(
+            result.ok
+              ? {
+                  kind: 'success',
+                  message: result.created
+                    ? `«${result.categoryName}» oluşturuldu ve not taşındı.`
+                    : `«${result.categoryName}» kategorisine taşındı.`,
+                }
+              : { kind: 'error', message: 'Öneri uygulanamadı.' },
+          );
+        } else {
+          await dismissCategorySuggestion(db, [noteId]);
+          setFeedback({ kind: 'success', message: 'Öneri kapatıldı; not Gelen Kutusu’nda.' });
+        }
+      } catch {
+        setFeedback({ kind: 'error', message: 'Kaydedilemedi. Tekrar deneyin.' });
+      }
+      await reload();
+    });
+  }
+
   function confirmDelete() {
     Alert.alert('Notu sil', 'Bu not kalıcı olarak silinecek.', [
       { text: 'Vazgeç', style: 'cancel' },
@@ -193,6 +231,27 @@ export function NoteScreen({ noteId }: Props) {
         />
 
         <Section title="Kategori">
+          {suggestion !== null && (
+            <View style={styles.suggestion}>
+              <Text style={styles.suggestionText}>AI önerisi: «{suggestion}» adlı kategori</Text>
+              <View style={styles.suggestionActions}>
+                <Pressable
+                  onPress={() => handleSuggestion(true)}
+                  accessibilityRole="button"
+                  style={styles.suggestionAccept}
+                >
+                  <Text style={styles.suggestionAcceptText}>Kabul et</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => handleSuggestion(false)}
+                  accessibilityRole="button"
+                  style={styles.suggestionDismiss}
+                >
+                  <Text style={styles.suggestionDismissText}>Gerek yok</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
           {data.categories.map((category) => {
             const selected = category.id === note.categoryId;
             return (
@@ -222,86 +281,123 @@ export function NoteScreen({ noteId }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  padded: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  muted: {
-    fontSize: 15,
-    color: colors.textMuted,
-  },
-  input: {
-    minHeight: 120,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 16,
-    color: colors.text,
-  },
-  button: {
-    marginTop: 12,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-    backgroundColor: colors.accent,
-  },
-  buttonDisabled: {
-    backgroundColor: colors.accentDisabled,
-  },
-  buttonText: {
-    color: colors.onAccent,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  feedback: {
-    marginTop: 8,
-    fontSize: 14,
-    color: colors.success,
-  },
-  error: {
-    fontSize: 14,
-    color: colors.danger,
-  },
-  categoryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  radio: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    borderColor: colors.placeholder,
-    marginRight: 10,
-  },
-  radioSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
-  },
-  categoryName: {
-    fontSize: 16,
-    color: colors.text,
-  },
-  categorySelected: {
-    fontWeight: '600',
-  },
-  deleteButton: {
-    marginTop: 32,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.dangerSoft,
-  },
-  deleteText: {
-    color: colors.danger,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});
+    suggestion: {
+      marginBottom: 12,
+      padding: 12,
+      borderRadius: 10,
+      backgroundColor: colors.surfaceMuted,
+    },
+    suggestionText: {
+      fontSize: 15,
+      color: colors.text,
+    },
+    suggestionActions: {
+      marginTop: 8,
+      flexDirection: 'row',
+      gap: 8,
+    },
+    suggestionAccept: {
+      minHeight: 44,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      backgroundColor: colors.accent,
+      justifyContent: 'center',
+    },
+    suggestionAcceptText: {
+      color: colors.onAccent,
+      fontWeight: '600',
+    },
+    suggestionDismiss: {
+      minHeight: 44,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+    },
+    suggestionDismissText: {
+      color: colors.text,
+    },
+    flex: {
+      flex: 1,
+    },
+    padded: {
+      padding: 20,
+      paddingBottom: 40,
+    },
+    muted: {
+      fontSize: 15,
+      color: colors.textMuted,
+    },
+    input: {
+      minHeight: 120,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      padding: 12,
+      fontSize: 16,
+      color: colors.text,
+    },
+    button: {
+      marginTop: 12,
+      paddingVertical: 12,
+      borderRadius: 10,
+      alignItems: 'center',
+      backgroundColor: colors.accent,
+    },
+    buttonDisabled: {
+      backgroundColor: colors.accentDisabled,
+    },
+    buttonText: {
+      color: colors.onAccent,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    feedback: {
+      marginTop: 8,
+      fontSize: 14,
+      color: colors.success,
+    },
+    error: {
+      fontSize: 14,
+      color: colors.danger,
+    },
+    categoryRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 10,
+    },
+    radio: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      borderWidth: 2,
+      borderColor: colors.placeholder,
+      marginRight: 10,
+    },
+    radioSelected: {
+      borderColor: colors.accent,
+      backgroundColor: colors.accent,
+    },
+    categoryName: {
+      fontSize: 16,
+      color: colors.text,
+    },
+    categorySelected: {
+      fontWeight: '600',
+    },
+    deleteButton: {
+      marginTop: 32,
+      paddingVertical: 12,
+      borderRadius: 10,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.dangerSoft,
+    },
+    deleteText: {
+      color: colors.danger,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+  });
