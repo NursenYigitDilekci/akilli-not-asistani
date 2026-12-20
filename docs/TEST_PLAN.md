@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 20.12.2026 | Versiyon: 1.16 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone testi bekliyor; P5 (Android) bekliyor
+Tarih: 20.12.2026 | Versiyon: 1.17 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 (Android) bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -68,6 +68,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 20.12.2026 | T32 cihaz (Gelen Kutusu «Tümünü sil») | PASS – fiziksel iPhone, Expo Go | Vazgeçte değişiklik yok; onayda notlar silindi, «İşlenemedi» kartları kaldı; kapat/aç sonrası geri gelmedi. (kullanıcı bildirimi) |
 | 20.12.2026 | P4-B cihaz kontrol listesi (SABAH_RAPORU §4 P4-B) — gerçek AI, `claude-haiku-5-5` | PASS – fiziksel iPhone, Expo Go | Kullanıcı «hepsi geçti» bildirdi: Claude etiketi; «Süt al» Market (T02, AC-02); üçlü giriş 3 kategoriye (T03, AC-03); belirsiz not Gelen Kutusu'na (T04, AC-04); «Süt ve ekmek al» ve «Süt, ekmek ve yumurta al» tek not (T27, AC-26, D-05); talimat enjeksiyonunda yeni kategori oluşmadı (AC-05). Doğruluk metriğinin sayısal sonucu (10 giriş) ve Console maliyet rakamı kayda geçmedi. Model Opus değil Haiku 5.5 (kullanıcı kararı, maliyet). Android denenmedi. |
 | 20.12.2026 | P-UI otomatik (toplam 192 test) + bundle | PASS | `categoryColor`: aynı kimlik aynı renk, palet dışı renk yok, dağılım, Gelen Kutusu nötr. Davranış testlerinin hepsi değişmeden geçti. Typecheck, lint temiz; `expo export` iOS derlendi. Ekranların görünümü otomatik test edilmedi (BL-17); iPhone listesi kullanıcıda. |
+| 20.12.2026 | T33 cihaz (P-UI kontrol listesi 1–11) | PASS – fiziksel iPhone, Expo Go | Açılışta klavye hazır; rozet ve açıklama; boş bölümler gizli; Kaydet'te mesaj ve titreşim; renkli çipler, Gelen Kutusu gri; çipten kategori ekranı; Kategoriler ekranında kart düzeni, ekle/yeniden adlandır/sil; yeniden adlandırmada renk korunur; not ve hesap ekranları yeni temada; klavye açıkken Kaydet erişilebilir. Android denenmedi. (kullanıcı bildirimi) |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §3 P3, §4 P4, §5 P5 iPhone + Android kabul). P2 listesinin 9–10. adımları P3 ile değişti (`#bozuk` artık doğrudan «İşlenemedi» kartı); güncel hali §3'tedir. P4 kurulumu: `docs/P4_KURULUM.md`.
