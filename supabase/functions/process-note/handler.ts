@@ -1,17 +1,32 @@
 /**
  * Not işleme Edge Function'ının platformdan bağımsız çekirdeği (ADR-016).
  *
- * Sıra: yöntem → boyut → kimlik (Supabase Auth) → izinli e-posta → hız sınırı → istek doğrulama →
+ * Sıra: yöntem → boyut → kimlik (Supabase Auth) → erişim (izinli e-posta veya açık mod) → hız sınırı
+ * ve kalıcı kota → istek doğrulama →
  * motor (Claude veya sunucu simülasyonu) → çıktı doğrulama. AI yanıtı güvenilmeyen girdidir; mobil
  * uygulama da aynı doğrulayıcıyı ayrıca çalıştırır.
  *
  * Gizlilik: kullanıcı metni hiçbir zaman loglanmaz; yalnız hata kodu, model ve token sayıları.
  */
 import {
+  bearerToken,
+  isUserAllowed,
+  json,
+  type AccessMode,
+  type AuthUser,
+} from '../_shared/auth.ts';
+import {
   validateProcessorOutput,
   validateProcessRequest,
   type ProcessRequest,
 } from '../_shared/noteContract.ts';
+import type { QuotaGuard } from '../_shared/quota.ts';
+
+export {
+  createSupabaseUserLookup,
+  parseAccessMode,
+  parseAllowedEmails,
+} from '../_shared/auth.ts';
 
 export type EngineName = 'claude' | 'mock';
 
@@ -32,38 +47,21 @@ export type Logger = (event: Record<string, string | number | boolean>) => void;
 
 export type HandlerDeps = {
   /** Belirteci Supabase Auth'a doğrulatır; geçersizse null. */
-  getUserEmail: (accessToken: string) => Promise<string | null>;
+  getUser: (accessToken: string) => Promise<AuthUser | null>;
   /** Küçük harfe çevrilmiş izinli e-postalar (ALLOWED_EMAILS). Boşsa kimse izinli değildir. */
   allowedEmails: ReadonlySet<string>;
+  /** Varsayılan `allowlist` (ADR-009). `open`: her doğrulanmış hesap (ADR-020). */
+  accessMode?: AccessMode;
   engine: NoteEngine;
+  /** Bellek içi hız sınırı (örnek başına). */
   rateLimiter?: RateLimiter;
+  /** Kalıcı hız sınırı ve günlük kota (BL-14). Okunamazsa istek reddedilir (503). */
+  quota?: QuotaGuard;
   log?: Logger;
 };
 
 /** İstek gövdesi üst sınırı (ham metin sınırı 4000 karakter + kategoriler için pay). */
 export const MAX_BODY_BYTES = 32 * 1024;
-
-function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  });
-}
-
-function bearerToken(request: Request): string | null {
-  const header = request.headers.get('Authorization') ?? '';
-  const match = /^Bearer\s+(\S+)$/i.exec(header);
-  return match ? match[1] : null;
-}
-
-export function parseAllowedEmails(raw: string | undefined): Set<string> {
-  return new Set(
-    (raw ?? '')
-      .split(',')
-      .map((email) => email.trim().toLowerCase())
-      .filter((email) => email.length > 0),
-  );
-}
 
 export function createHandler(deps: HandlerDeps): (request: Request) => Promise<Response> {
   const log: Logger = deps.log ?? (() => {});
@@ -81,23 +79,36 @@ export function createHandler(deps: HandlerDeps): (request: Request) => Promise<
     if (token === null) {
       return json(401, { error: 'unauthorized' });
     }
-    let email: string | null;
+    let user: AuthUser | null;
     try {
-      email = await deps.getUserEmail(token);
+      user = await deps.getUser(token);
     } catch {
       log({ event: 'auth_check_failed' });
       return json(503, { error: 'auth_unavailable' });
     }
-    if (email === null) {
+    if (user === null) {
       return json(401, { error: 'unauthorized' });
     }
-    if (!deps.allowedEmails.has(email.toLowerCase())) {
+    if (!isUserAllowed(user, deps.accessMode ?? 'allowlist', deps.allowedEmails)) {
       log({ event: 'forbidden' });
       return json(403, { error: 'forbidden' });
     }
-    if (deps.rateLimiter && !deps.rateLimiter.tryTake(email.toLowerCase())) {
+    if (deps.rateLimiter && !deps.rateLimiter.tryTake(user.id)) {
       log({ event: 'rate_limited' });
       return json(429, { error: 'rate_limited' });
+    }
+    if (deps.quota) {
+      let decision;
+      try {
+        decision = await deps.quota.take(user.id);
+      } catch {
+        log({ event: 'quota_unavailable' });
+        return json(503, { error: 'quota_unavailable' });
+      }
+      if (decision !== 'ok') {
+        log({ event: decision });
+        return json(429, { error: decision });
+      }
     }
 
     let text: string;
@@ -179,32 +190,5 @@ export function createRateLimiter(options: {
       hits.set(key, recent);
       return true;
     },
-  };
-}
-
-/** Supabase Auth'un `/auth/v1/user` ucuyla belirteci doğrular ve e-postayı döner. */
-export function createSupabaseUserLookup(options: {
-  supabaseUrl: string;
-  anonKey: string;
-  fetch?: (url: string, init: RequestInit) => Promise<Response>;
-}): (accessToken: string) => Promise<string | null> {
-  const doFetch = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
-  return async (accessToken) => {
-    const response = await doFetch(`${options.supabaseUrl}/auth/v1/user`, {
-      method: 'GET',
-      headers: { apikey: options.anonKey, Authorization: `Bearer ${accessToken}` },
-    });
-    if (response.status === 401 || response.status === 403) {
-      return null;
-    }
-    if (!response.ok) {
-      throw new Error(`auth ${response.status}`);
-    }
-    const body: unknown = await response.json();
-    if (typeof body === 'object' && body !== null && 'email' in body) {
-      const email = (body as { email: unknown }).email;
-      return typeof email === 'string' && email.length > 0 ? email : null;
-    }
-    return null;
   };
 }

@@ -61,7 +61,20 @@ describe('readBackendConfig', () => {
       supabaseUrl: 'https://ornek.supabase.co',
       anonKey: 'anon',
       processUrl: 'https://ornek.supabase.co/functions/v1/process-note',
+      features: { signup: false, google: false, apple: false },
     });
+  });
+
+  it('giriş seçenekleri bayraklarla açılır', () => {
+    expect(
+      readBackendConfig({
+        EXPO_PUBLIC_SUPABASE_URL: 'https://ornek.supabase.co',
+        EXPO_PUBLIC_SUPABASE_ANON_KEY: 'anon',
+        EXPO_PUBLIC_AUTH_SIGNUP: '1',
+        EXPO_PUBLIC_AUTH_GOOGLE: 'true',
+        EXPO_PUBLIC_AUTH_APPLE: '0',
+      })?.features,
+    ).toEqual({ signup: true, google: true, apple: false });
   });
 
   it('eksik veya https olmayan değerde null (yerel simülasyon)', () => {
@@ -201,5 +214,197 @@ describe('authClient', () => {
     await auth.signOut();
     expect(store.value()).toBeNull();
     expect(f.calls[0].url).toBe(`${URL}/auth/v1/logout`);
+  });
+});
+
+describe('kayıt, sıfırlama, PKCE ve hesap silme (BL-09, BL-15)', () => {
+  function pkceClient(
+    fetch: ReturnType<typeof fakeFetch>['fetch'],
+    store = memoryStore(),
+    verifier: { value: string | null } = { value: null },
+  ) {
+    let n = 0;
+    return {
+      verifier,
+      auth: createAuthClient({
+        supabaseUrl: URL,
+        anonKey: 'anon',
+        store,
+        fetch,
+        now: () => NOW,
+        redirectUrl: 'akillinot://auth-callback',
+        pkce: {
+          createPair: async () => ({ verifier: `dogrulayici-${++n}`, challenge: `meydan-${n}` }),
+          verifierStore: {
+            save: async (v) => {
+              verifier.value = v;
+            },
+            load: async () => verifier.value,
+            clear: async () => {
+              verifier.value = null;
+            },
+          },
+        },
+      }),
+    };
+  }
+
+  const sessionBody = {
+    access_token: 'yeni-erisim',
+    refresh_token: 'yeni-yenile',
+    expires_in: 3600,
+    user: { id: 'u-1', email: 'Yeni@Ornek.com' },
+  };
+
+  it('kayıt: PKCE meydan okuması ve dönüş adresiyle; onay gerekiyorsa oturum açılmaz', async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, { id: 'u-1', email: 'a@ornek.com' }));
+    const { auth, verifier } = pkceClient(fetch);
+    await expect(auth.signUp('a@ornek.com', 'uzunparola1')).resolves.toEqual({ kind: 'confirm_email' });
+    expect(calls[0].url).toBe(
+      `${URL}/auth/v1/signup?redirect_to=${encodeURIComponent('akillinot://auth-callback?flow=signup')}`,
+    );
+    expect(calls[0].body).toEqual({
+      email: 'a@ornek.com',
+      password: 'uzunparola1',
+      code_challenge: 'meydan-1',
+      code_challenge_method: 's256',
+    });
+    expect(verifier.value).toBe('dogrulayici-1');
+    expect(auth.getSession()).toBeNull();
+  });
+
+  it('kayıt: sunucu onay istemiyorsa oturum açılır ve kullanıcı kimliği saklanır', async () => {
+    const { fetch } = fakeFetch(() => jsonResponse(200, sessionBody));
+    const store = memoryStore();
+    const { auth } = pkceClient(fetch, store);
+    const result = await auth.signUp('yeni@ornek.com', 'uzunparola1');
+    expect(result.kind).toBe('signed_in');
+    expect(store.value()).toMatchObject({ email: 'yeni@ornek.com', userId: 'u-1' });
+  });
+
+  it.each([
+    ['kısa parola (istemcide)', 200, {}, 'kisa', 'weak_password'],
+    ['kayıt kapalı', 422, { error_code: 'signup_disabled' }, 'uzunparola1', 'signup_disabled'],
+    ['hesap var', 422, { error_code: 'user_already_exists' }, 'uzunparola1', 'user_exists'],
+    ['zayıf parola (sunucu)', 422, { error_code: 'weak_password' }, 'uzunparola1', 'weak_password'],
+    ['hız sınırı', 429, {}, 'uzunparola1', 'rate_limited'],
+  ])('kayıt hatası: %s', async (_name, status, body, password, code) => {
+    const { fetch } = fakeFetch(() => jsonResponse(status, body));
+    const { auth } = pkceClient(fetch);
+    await expect(auth.signUp('a@ornek.com', password)).rejects.toMatchObject({ code });
+  });
+
+  it('sıfırlama: 4xx yanıt da başarı gibi görünür (hesap varlığı sızmaz); 5xx hata', async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(400, { error_code: 'user_not_found' }));
+    const { auth } = pkceClient(fetch);
+    await expect(auth.requestPasswordReset('yok@ornek.com')).resolves.toBeUndefined();
+    expect(calls[0].url).toContain('/auth/v1/recover?redirect_to=');
+    expect(calls[0].url).toContain(encodeURIComponent('flow=recovery'));
+    const failing = pkceClient(fakeFetch(() => jsonResponse(503)).fetch).auth;
+    await expect(failing.requestPasswordReset('a@ornek.com')).rejects.toMatchObject({ code: 'server' });
+  });
+
+  it('kod değişimi: saklanan doğrulayıcıyla oturum açar ve doğrulayıcıyı siler', async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, sessionBody));
+    const { auth, verifier } = pkceClient(fetch, memoryStore(), { value: 'dogrulayici-x' });
+    const next = await auth.exchangeCode('kod-1');
+    expect(calls[0].url).toBe(`${URL}/auth/v1/token?grant_type=pkce`);
+    expect(calls[0].body).toEqual({ auth_code: 'kod-1', code_verifier: 'dogrulayici-x' });
+    expect(next).toMatchObject({ email: 'yeni@ornek.com', userId: 'u-1' });
+    expect(verifier.value).toBeNull();
+  });
+
+  it('kod değişimi: doğrulayıcı yoksa (başka cihaz) veya kod geçersizse anlaşılır hata', async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(400));
+    const noVerifier = pkceClient(fetch).auth;
+    await expect(noVerifier.exchangeCode('kod')).rejects.toMatchObject({ code: 'invalid_link' });
+    expect(calls).toHaveLength(0);
+    const bad = pkceClient(fetch, memoryStore(), { value: 'v' }).auth;
+    await expect(bad.exchangeCode('kod')).rejects.toMatchObject({ code: 'invalid_link' });
+  });
+
+  it('Google adresi: sağlayıcı, meydan okuma ve dönüş adresi', async () => {
+    const { auth, verifier } = pkceClient(fakeFetch(() => jsonResponse(200)).fetch);
+    const url = await auth.oauthUrl('google');
+    expect(url).toBe(
+      `${URL}/auth/v1/authorize?provider=google&code_challenge=meydan-1&code_challenge_method=s256&redirect_to=${encodeURIComponent('akillinot://auth-callback?flow=oauth')}`,
+    );
+    expect(verifier.value).toBe('dogrulayici-1');
+  });
+
+  it('Apple kimlik belirteciyle giriş', async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, sessionBody));
+    const { auth } = pkceClient(fetch);
+    await auth.signInWithIdToken('apple', 'apple-jwt', 'ham-nonce');
+    expect(calls[0].url).toBe(`${URL}/auth/v1/token?grant_type=id_token`);
+    expect(calls[0].body).toEqual({ provider: 'apple', id_token: 'apple-jwt', nonce: 'ham-nonce' });
+    expect(auth.getSession()?.userId).toBe('u-1');
+  });
+
+  it('parola değiştirme: oturum belirteciyle PUT /user', async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200, {}));
+    const auth = pkceClient(fetch, memoryStore(session)).auth;
+    await auth.init();
+    await auth.updatePassword('yeniparola1');
+    expect(calls[0].url).toBe(`${URL}/auth/v1/user`);
+    expect(calls[0].init.method).toBe('PUT');
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer erisim-1');
+    await expect(auth.updatePassword('kisa')).rejects.toMatchObject({ code: 'weak_password' });
+  });
+
+  it('hesap silme: fonksiyon başarılıysa yerel oturum kapanır; hata olursa oturum kalır', async () => {
+    const ok = fakeFetch(() => jsonResponse(200, { deleted: true }));
+    const store = memoryStore(session);
+    const auth = pkceClient(ok.fetch, store).auth;
+    await auth.init();
+    await auth.deleteAccount();
+    expect(ok.calls[0].url).toBe(`${URL}/functions/v1/delete-account`);
+    expect(store.value()).toBeNull();
+
+    const failing = fakeFetch(() => jsonResponse(502));
+    const store2 = memoryStore(session);
+    const auth2 = pkceClient(failing.fetch, store2).auth;
+    await auth2.init();
+    await expect(auth2.deleteAccount()).rejects.toMatchObject({ code: 'server' });
+    expect(store2.value()).not.toBeNull();
+  });
+
+  it('oturumsuz silme/parola değişimi istek atmaz', async () => {
+    const { fetch, calls } = fakeFetch(() => jsonResponse(200));
+    const auth = pkceClient(fetch).auth;
+    await expect(auth.deleteAccount()).rejects.toMatchObject({ code: 'not_signed_in' });
+    await expect(auth.updatePassword('yeniparola1')).rejects.toMatchObject({ code: 'not_signed_in' });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('aynı kodun iki kez gelmesi', () => {
+  it('tek değişim isteği yapılır, iki çağrı aynı oturumu alır', async () => {
+    const { fetch, calls } = fakeFetch(() =>
+      jsonResponse(200, { access_token: 'a', refresh_token: 'r', expires_in: 60, user: { id: 'u' } }),
+    );
+    let verifier: string | null = 'v';
+    const auth = createAuthClient({
+      supabaseUrl: URL,
+      anonKey: 'anon',
+      store: memoryStore(),
+      fetch,
+      now: () => NOW,
+      pkce: {
+        createPair: async () => ({ verifier: 'v', challenge: 'c' }),
+        verifierStore: {
+          save: async (v) => {
+            verifier = v;
+          },
+          load: async () => verifier,
+          clear: async () => {
+            verifier = null;
+          },
+        },
+      },
+    });
+    const [a, b] = await Promise.all([auth.exchangeCode('k'), auth.exchangeCode('k')]);
+    expect(a).toBe(b);
+    expect(calls).toHaveLength(1);
   });
 });

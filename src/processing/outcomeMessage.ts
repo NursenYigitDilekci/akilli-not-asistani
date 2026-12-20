@@ -34,11 +34,15 @@ export function blockedMessage(reason: BlockReason): string {
       return 'Bu hesabın sunucuyu kullanma izni yok; girişler cihazda bekliyor.';
     case 'consent':
       return 'Girişlerin AI ile ayrılması için önce veri gönderimine onay ver; o zamana kadar cihazda bekler.';
+    case 'quota':
+      return 'Bugünkü AI kullanım sınırına ulaşıldı. Girişlerin cihazda bekliyor; yarın kendiliğinden işlenir.';
   }
 }
 
 /** Engel kartındaki bağlantı: hedef ekran ve metni. */
-export function blockedAction(reason: BlockReason): { href: '/account' | '/consent'; label: string } {
+export function blockedAction(
+  reason: BlockReason,
+): { href: '/account' | '/consent'; label: string } | null {
   switch (reason) {
     case 'signed_out':
       return { href: '/account', label: 'Giriş yap' };
@@ -46,6 +50,8 @@ export function blockedAction(reason: BlockReason): { href: '/account' | '/conse
       return { href: '/account', label: 'Hesabı değiştir' };
     case 'consent':
       return { href: '/consent', label: 'Gönderilen veriyi gör ve onayla' };
+    case 'quota':
+      return null;
   }
 }
 

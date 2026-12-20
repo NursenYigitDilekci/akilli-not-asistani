@@ -42,7 +42,12 @@ function engineReturning(result: EngineResult | Error): NoteEngine & { calls: un
 function setup(engine: NoteEngine, extra: Partial<HandlerDeps> = {}) {
   const logs: Record<string, unknown>[] = [];
   const handler = createHandler({
-    getUserEmail: async (token) => (token === 'gecerli' ? OWNER : token === 'baska' ? 'baska@ornek.com' : null),
+    getUser: async (token) =>
+      token === 'gecerli'
+        ? { id: 'u-sahip', email: OWNER }
+        : token === 'baska'
+          ? { id: 'u-baska', email: 'baska@ornek.com' }
+          : null,
     allowedEmails: parseAllowedEmails(' Sahip@Ornek.com , '),
     engine,
     log: (event) => logs.push(event),
@@ -131,7 +136,7 @@ describe('process-note handler', () => {
 
   it('kimlik servisi hatasında 503', async () => {
     const { handler } = setup(engineReturning(ok), {
-      getUserEmail: () => Promise.reject(new Error('down')),
+      getUser: () => Promise.reject(new Error('down')),
     });
     expect((await handler(post(body))).status).toBe(503);
   });
@@ -193,6 +198,67 @@ describe('process-note handler', () => {
   });
 });
 
+describe('çok kullanıcı ve kalıcı kota (ADR-020)', () => {
+  it('açık modda izin listesinde olmayan doğrulanmış hesap da kullanabilir', async () => {
+    const engine = engineReturning(ok);
+    const { handler } = setup(engine, { accessMode: 'open', allowedEmails: new Set() });
+    expect((await handler(post(body, 'baska'))).status).toBe(200);
+    expect((await handler(post(body, 'sahte'))).status).toBe(401);
+  });
+
+  it('izin listesi modunda e-postasız hesap reddedilir', async () => {
+    const { handler } = setup(engineReturning(ok), {
+      getUser: async () => ({ id: 'u-x', email: null }),
+    });
+    expect((await handler(post(body))).status).toBe(403);
+  });
+
+  it('kota kullanıcı kimliğiyle sorulur; dolunca 429 ve hata kodu, motor çağrılmaz', async () => {
+    const asked: string[] = [];
+    let decision: 'ok' | 'rate_limited' | 'daily_quota' = 'ok';
+    const engine = engineReturning(ok);
+    const { handler } = setup(engine, {
+      quota: {
+        take: async (userId) => {
+          asked.push(userId);
+          return decision;
+        },
+      },
+    });
+    expect((await handler(post(body))).status).toBe(200);
+    decision = 'daily_quota';
+    expect(await read(await handler(post(body)))).toEqual({
+      status: 429,
+      body: { error: 'daily_quota' },
+    });
+    decision = 'rate_limited';
+    expect(await read(await handler(post(body)))).toEqual({
+      status: 429,
+      body: { error: 'rate_limited' },
+    });
+    expect(asked).toEqual(['u-sahip', 'u-sahip', 'u-sahip']);
+    expect(engine.calls).toHaveLength(1);
+  });
+
+  it('kota okunamazsa güvenli tarafta kalınır (503), motor çağrılmaz', async () => {
+    const engine = engineReturning(ok);
+    const { handler } = setup(engine, {
+      quota: { take: () => Promise.reject(new Error('db yok')) },
+    });
+    expect((await handler(post(body))).status).toBe(503);
+    expect(engine.calls).toHaveLength(0);
+  });
+
+  it('izinsiz hesap kotayı harcamaz', async () => {
+    const asked: string[] = [];
+    const { handler } = setup(engineReturning(ok), {
+      quota: { take: async (id) => (asked.push(id), 'ok') },
+    });
+    expect((await handler(post(body, 'baska'))).status).toBe(403);
+    expect(asked).toEqual([]);
+  });
+});
+
 describe('createSupabaseUserLookup', () => {
   it('belirteci /auth/v1/user ile doğrular', async () => {
     const seen: { url: string; headers: Record<string, string> }[] = [];
@@ -203,7 +269,7 @@ describe('createSupabaseUserLookup', () => {
         seen.push({ url, headers: init.headers as Record<string, string> });
         const token = (init.headers as Record<string, string>).Authorization;
         if (token === 'Bearer gecerli') {
-          return new Response(JSON.stringify({ email: OWNER }), { status: 200 });
+          return new Response(JSON.stringify({ id: 'u-sahip', email: OWNER }), { status: 200 });
         }
         if (token === 'Bearer hata') {
           return new Response('', { status: 500 });
@@ -211,7 +277,7 @@ describe('createSupabaseUserLookup', () => {
         return new Response('', { status: 401 });
       },
     });
-    expect(await lookup('gecerli')).toBe(OWNER);
+    expect(await lookup('gecerli')).toEqual({ id: 'u-sahip', email: OWNER });
     expect(seen[0]).toEqual({
       url: 'https://ornek.supabase.co/auth/v1/user',
       headers: { apikey: 'anon', Authorization: 'Bearer gecerli' },

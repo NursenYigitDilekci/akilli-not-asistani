@@ -121,4 +121,13 @@ describe('remoteProcessor', () => {
       RemoteServiceError,
     );
   });
+
+  it('429 daily_quota → kota engeli (deneme sayılmaz); diğer 429 tekrar denenir', async () => {
+    const quota = setup([{ status: 429, body: { error: 'daily_quota' } }]);
+    await expect(quota.processor.process(request)).rejects.toEqual(new ProcessorAuthError('quota'));
+    const burst = setup([{ status: 429, body: { error: 'rate_limited' } }]);
+    await expect(burst.processor.process(request)).rejects.toBeInstanceOf(RemoteServiceError);
+    const odd = setup([{ status: 429, body: 'bozuk' }]);
+    await expect(odd.processor.process(request)).rejects.toBeInstanceOf(RemoteServiceError);
+  });
 });

@@ -39,6 +39,7 @@ export default function RootLayout() {
               <Stack.Screen name="consent" options={{ title: 'Veri gönderimi' }} />
               <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
               <Stack.Screen name="privacy" options={{ title: 'Gizlilik' }} />
+              <Stack.Screen name="auth-callback" options={{ title: 'Hesap' }} />
             </Stack>
           </ProcessingProvider>
         </AuthProvider>

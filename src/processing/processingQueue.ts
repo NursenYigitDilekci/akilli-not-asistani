@@ -48,8 +48,9 @@ export type ProcessOutcome =
 /**
  * `signed_out`: giriş yapılmamış/oturum düştü. `forbidden`: hesap izinli listede değil.
  * `consent`: kullanıcı notların AI servisine gönderilmesine henüz onay vermedi (BL-13, D-12).
+ * `quota`: hesabın günlük AI kotası doldu (BL-14); sonraki tetiklemelerde yeniden denenir.
  */
-export type BlockReason = 'signed_out' | 'forbidden' | 'consent';
+export type BlockReason = 'signed_out' | 'forbidden' | 'consent' | 'quota';
 
 export type QueueState = {
   processorKind: ProcessorKind;

@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import * as Linking from 'expo-linking';
+
 import { createAuthClient, type AuthClient, type Session } from './authClient';
+import { createExpoPkcePair, securePkceVerifierStore } from './pkceStore';
 import { readBackendConfig, type BackendConfig } from './config';
 import { secureSessionStore } from './secureSessionStore';
 
@@ -24,8 +27,8 @@ export function useAuth(): AuthContextValue {
 }
 
 /**
- * Tek izinli hesapla giriş (ADR-009, ADR-016). Giriş yalnız gerçek AI işlemesi için gerekir;
- * girişsiz de not alınır (D-09).
+ * Hesap ve oturum (ADR-009, ADR-016, ADR-020). Giriş yalnız gerçek AI işlemesi ve eşitleme için
+ * gerekir; girişsiz de not alınır (D-09).
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [config] = useState(() => readBackendConfig());
@@ -41,6 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             anonKey: config.anonKey,
             store: secureSessionStore,
             onChange: setSession,
+            // Expo Go'da exp://…/--/auth-callback, kurulu uygulamada akillinot://auth-callback.
+            redirectUrl: Linking.createURL('auth-callback'),
+            pkce: { createPair: createExpoPkcePair, verifierStore: securePkceVerifierStore },
           }),
     [config],
   );

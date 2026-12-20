@@ -11,6 +11,7 @@ import { ProcessorAuthError, type NoteProcessor, type ProcessRequest } from './p
  * - 401 → belirteç bir kez yenilenip tekrar denenir; yine 401 ise `signed_out` (deneme sayılmaz).
  * - 403 → hesap izinli değil, `forbidden` (deneme sayılmaz).
  * - 400/413/422 → işlenemez istek/yanıt: `null` döner, kuyruk «bozuk yanıt» sayar (tekrar denenmez).
+ * - 429 `daily_quota` → günlük kota doldu, `quota` (deneme sayılmaz, BL-14).
  * - 429/5xx/ağ hatası → hata fırlatılır; artan beklemeyle tekrar denenir.
  */
 export type RemoteProcessorDeps = {
@@ -94,6 +95,17 @@ export function createRemoteProcessor(deps: RemoteProcessorDeps): NoteProcessor 
       }
       if (response.status === 403) {
         throw new ProcessorAuthError('forbidden');
+      }
+      if (response.status === 429) {
+        const body: unknown = await response.json().catch(() => null);
+        if (
+          typeof body === 'object' &&
+          body !== null &&
+          (body as { error?: unknown }).error === 'daily_quota'
+        ) {
+          throw new ProcessorAuthError('quota');
+        }
+        throw new RemoteServiceError(429);
       }
       if (response.status === 400 || response.status === 413 || response.status === 422) {
         return null;

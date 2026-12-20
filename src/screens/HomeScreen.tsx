@@ -298,13 +298,15 @@ export function HomeScreen() {
           {blocked !== null && pending.data.length > 0 && (
             <View style={styles.blocked}>
               <Text style={styles.blockedText}>{blockedMessage(blocked)}</Text>
-              <Link
-                href={blockedAction(blocked).href}
-                style={styles.headerLink}
-                accessibilityRole="link"
-              >
-                {blockedAction(blocked).label}
-              </Link>
+              {blockedAction(blocked) !== null && (
+                <Link
+                  href={blockedAction(blocked)?.href ?? '/account'}
+                  style={styles.headerLink}
+                  accessibilityRole="link"
+                >
+                  {blockedAction(blocked)?.label}
+                </Link>
+              )}
             </View>
           )}
 

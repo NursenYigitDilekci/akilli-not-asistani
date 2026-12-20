@@ -3,9 +3,17 @@
 
 [auth]
 # Yeni kayıt kapalı (ADR-009): hesap yalnız panelden elle oluşturulur.
+# Açık kayda geçmek (BL-09, ADR-020) proje sahibinin kararıdır: önce kalıcı kota (QUOTA_STORE=db),
+# sonra ACCESS_MODE=open ve burada/panelde «Allow new users to sign up». Rehber: docs/DAGITIM_VE_HESAPLAR.md
 enable_signup = false
+# E-posta onayı, şifre sıfırlama ve Google/Apple dönüşleri uygulamaya bu adreslerden gelir (PKCE).
+additional_redirect_urls = ["akillinot://auth-callback"]
 
 [functions.process-note]
 # Supabase ağ geçidi her istekte oturum belirtecini (JWT) doğrular; fonksiyon ayrıca
 # e-postayı izinli listeyle karşılaştırır.
+verify_jwt = true
+
+[functions.delete-account]
+# Hesap silme (BL-09): yalnız oturum sahibi kendi hesabını siler.
 verify_jwt = true

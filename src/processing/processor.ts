@@ -37,10 +37,15 @@ export interface NoteProcessor {
   process(request: ProcessRequest): Promise<unknown>;
 }
 
-/** Oturum geçersiz (`signed_out`) veya hesap izinli değil (`forbidden`). Deneme sayılmaz. */
+/**
+ * Oturum geçersiz (`signed_out`), hesap izinli değil (`forbidden`) veya günlük AI kotası doldu
+ * (`quota`, BL-14). Deneme sayılmaz; giriş cihazda bekler.
+ */
 export class ProcessorAuthError extends Error {
-  constructor(readonly reason: 'signed_out' | 'forbidden') {
-    super(reason === 'signed_out' ? 'Oturum gerekli' : 'Hesabın izni yok');
+  constructor(readonly reason: 'signed_out' | 'forbidden' | 'quota') {
+    super(
+      reason === 'signed_out' ? 'Oturum gerekli' : reason === 'forbidden' ? 'Hesabın izni yok' : 'Günlük kota doldu',
+    );
     this.name = 'ProcessorAuthError';
   }
 }
