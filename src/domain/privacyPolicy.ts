@@ -44,6 +44,12 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
     ],
   },
   {
+    title: 'Verini alma',
+    paragraphs: [
+      'Ayarlar > Notları dışa aktar ile tüm notların, kategorilerin ve bekleyen girişlerin tek bir JSON dosyası olarak sana verilir; dosyayı nereye göndereceğini sen seçersin.',
+    ],
+  },
+  {
     title: 'Üçüncü taraflar',
     paragraphs: [
       'Supabase (kimlik, sunucu fonksiyonu, eşitleme veritabanı), Anthropic (yapay zekâ). Google veya Apple ile giriş seçersen o sağlayıcı da kimliğini doğrular. Bildirimler yalnız telefonda kurulur; push servisi kullanılmaz.',

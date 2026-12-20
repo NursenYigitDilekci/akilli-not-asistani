@@ -1,5 +1,5 @@
 # PRD — Akıllı Not Asistanı
-Versiyon: 1.4 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.4: Kullanıcı isteğiyle (20.12.2026, ADR-019) AI kategori önerisi (onayla oluşturma), düzeltmelerden öğrenme ve Gelen Kutusu hatırlatması kapsama alındı (FR-15–FR-17, D-17–D-19, AC-36–AC-39). 1.3: Kullanıcı isteğiyle kapsam genişledi (20.12.2026, ADR-018): not/görev, tamamlanma, tarih, arama, eski notu yeniden gösterme, koyu tema (FR-11–FR-14, D-13–D-16, AC-30–AC-35). 1.2: Ekran tasarımı kararı kapandı – ADHD dostu arayüz (ADR-017); davranış ve kabul kriterleri değişmedi. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
+Versiyon: 2.0 | Tarih: 21.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 2.0: Kullanıcı isteğiyle (21.12.2026, «ücretli adımlar hariç tüm backlog'u tamamla»; ADR-020–ADR-025) hesap yönetimi ve açık kayıt altyapısı, veri gönderim onayı, kalıcı kota, Google/Apple girişi, bulut eşitleme, sesle yazma, kısayollar/widget, görev tarihi hatırlatması, takvimden tarih seçme, dışa aktarma, elle tema seçimi ve dağıtım yapılandırması kapsama alındı (FR-18–FR-27, D-20–D-28, AC-40–AC-50). Ücretli/hesap gerektiren adımlar (Apple Developer, mağaza, kayıt açma) proje sahibinde. 1.4: Kullanıcı isteğiyle (20.12.2026, ADR-019) AI kategori önerisi (onayla oluşturma), düzeltmelerden öğrenme ve Gelen Kutusu hatırlatması kapsama alındı (FR-15–FR-17, D-17–D-19, AC-36–AC-39). 1.3: Kullanıcı isteğiyle kapsam genişledi (20.12.2026, ADR-018): not/görev, tamamlanma, tarih, arama, eski notu yeniden gösterme, koyu tema (FR-11–FR-14, D-13–D-16, AC-30–AC-35). 1.2: Ekran tasarımı kararı kapandı – ADHD dostu arayüz (ADR-017); davranış ve kabul kriterleri değişmedi. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
 
 ## 1. Ürün vizyonu
 Kullanıcı gün içinde aklına gelen düşünceleri organize etmek zorunda kalmadan hızlıca kaydeder; organizasyon sorumluluğunu yapay zekâya devreder. Nihai ürün sesli ve yazılı girişe sahip, çok kullanıcılı bir mobil uygulamadır.
@@ -37,13 +37,19 @@ Farklı konularda akla gelen düşünceleri tek tek not almak ve elle doğru kat
 
 Örnek kategoriler: Market, İş, Ev, Defne, Okul. Bunlar örnektir, kullanıcıya zorunlu olarak dayatılmayacaktır.
 
+- (2.0) Hesap: e-posta + parola ile kayıt, e-posta doğrulama, şifre sıfırlama/değiştirme, hesap silme; Google ve Apple ile giriş. Herkese açık kayıt sunucu ayarıyla açılır (varsayılan kapalı, D-20).
+- (2.0) Gerçek AI'ya veri gönderimi için açık onay ekranı (D-21); kullanıcı başına kalıcı hız sınırı ve günlük kota (D-22).
+- (2.0) İsteğe bağlı bulut eşitleme ve yedek: aynı hesapla telefonlar arası, kullanıcılar arası tam izolasyon (D-23).
+- (2.0) Sesle yazma (D-24); bağlantı/kısayol ile hızlı not, ana ekran hızlı eylemleri, Android ana ekran widget'ı (D-25).
+- (2.0) Görev tarihi hatırlatması (D-26); takvimden tarih seçme; not ekranında AI önerisi; JSON dışa aktarma; elle tema seçimi (D-27).
+- (2.0) Mağaza dağıtımına hazır yapılandırma (uygulama kimlikleri, derleme profilleri, gizlilik politikası). Mağaza başvurusu ve ücretli hesaplar proje sahibinde (D-28).
+
 ### Kapsam dışında
-- Sesli giriş/speech-to-text, işletim sistemi kısayolları.
-- Saat, tekrarlayan görevler ve tarih/görev hatırlatmaları (1.3'te tür, tamamlanma ve gün düzeyinde tarih kapsama alındı).
-- Uzak (push) bildirimler; Gelen Kutusu dışındaki hatırlatmalar (1.4'te yalnız Gelen Kutusu yerel hatırlatması kapsama alındı).
-- AI'ın kendiliğinden (onaysız) kategori oluşturması; model eğitimi (1.4'te onaylı öneri ve düzeltme örnekleri kapsama alındı).
-- Açık kullanıcı kaydı, çok kullanıcı, bulut eşitleme veya herkese açık yayın.
-- Ücretli abonelikler, paylaşım ve belirlenmemiş ek özellikler.
+- Saat düzeyinde hatırlatma, tekrarlayan görevler, görev başına ayrı bildirim; uzak (push) bildirimler.
+- AI'ın kendiliğinden (onaysız) kategori oluşturması; model eğitimi.
+- iOS ana ekran widget'ı (ücretli geliştirici hesabı ve App Group gerektirir; iOS'ta Kestirmeler + bağlantı kullanılır).
+- Ücretli abonelikler, notları başka kişilerle paylaşma, web sürümü.
+- (1.0–1.4'te kapsam dışı olan ses, kısayol, açık kayıt, çok kullanıcı, eşitleme ve dağıtım 2.0'da kapsama alındı.)
 Ayrıntı: BACKLOG.md.
 
 ### 4.1 Netleşen davranış kuralları
@@ -57,17 +63,26 @@ Ayrıntı: BACKLOG.md.
 | D-06 | Kategori adı | Baş/son boşluklar kırpılır; büyük/küçük harf fark etmez («Market» = «market»); Türkçe İ/ı/I/i doğru karşılaştırılır. |
 | D-07 | Ham metin saklama | Başarıyla işlenen ham metin kullanıcıya gösterilmez; sorun ayıklama için 30 gün tutulup otomatik silinir. Silinen not ham metinden asla yeniden üretilmez. İşlenmemiş/işlenemedi girişleri süreyle silinmez. |
 | D-08 | İşlem sırasında kategori silinirse | O kategoriye gidecek not Gelen Kutusu'na yazılır. |
-| D-09 | Giriş (login) | Yalnız gerçek AI işlemesi için gerekir. Giriş yapılmamışsa not almaya devam edilir, girişler beklemede kalır. Notlar cihazda kalır; bulut senkronu yok. |
+| D-09 | Giriş (login) | Yalnız gerçek AI işlemesi için gerekir. Giriş yapılmamışsa not almaya devam edilir, girişler beklemede kalır. Notlar cihazda kalır; bulut senkronu yok. 2.0: eşitleme de giriş ister; eşitleme kapalıyken notlar yalnız cihazda kalır (D-23). |
 | D-10 | Platform | MVP kabul testleri hem iPhone hem Android cihaz/emülatörde geçmeli. |
 | D-11 | Ana ekran | Son 10 not gösterilir; bekleyen ve işlenemedi girişleri ana ekranda görünür. |
-| D-12 | Veri gönderim onayı | Veri sahibi proje sahibi olduğu için MVP'de ayrı onay ekranı yok; çok kullanıcılı sürümde gerekir. |
+| D-12 | Veri gönderim onayı | Veri sahibi proje sahibi olduğu için MVP'de ayrı onay ekranı yok; çok kullanıcılı sürümde gerekir. **2.0: yerini D-21 aldı.** |
 | D-13 | Not türü ve tarih (1.3) | AI her not için «not» veya «görev» ve yalnız açık bir gün söylenmişse tarih (YYYY-MM-DD, cihazın bugünkü tarihine göre) önerir; emin değilse not ve tarihsiz. Geçersiz tür/tarih notu düşürmez, yalnız o alan boş kalır. Tarih ifadesi metinde kalır. Kullanıcının elle yaptığı tür/tarih/tamamlanma değişikliği kalıcıdır. Saat ve bildirim yok. |
 | D-14 | Görev listesi (1.3) | Açık görevler ana ekranda «Yapılacaklar»da: tarihi olanlar en yakın önce, tarihsizler sonda. Açık görev «Son notlar»da tekrar edilmez; tamamlanınca orada ve kategorisinde üstü çizili görünür. Tamamlanmamış görevin geçmiş tarihi «Gecikti» diye kırmızı gösterilir. |
 | D-15 | Arama (1.3) | Tüm notların metninde, Türkçe büyük/küçük harf kuralıyla (İ/ı) ve tüm kelimeleri içeren eşleşme; en yeni önce, en fazla 50 sonuç. |
-| D-16 | Eski notu yeniden gösterme (1.3) | Günde bir, en az 7 gün önce oluşturulmuş, tamamlanmamış not; gün içinde aynı not. «Bugün gizle» ertesi güne kadar saklar; Hesap ekranındaki anahtar tamamen kapatır. |
+| D-16 | Eski notu yeniden gösterme (1.3) | Günde bir, en az 7 gün önce oluşturulmuş, tamamlanmamış not; gün içinde aynı not. «Bugün gizle» ertesi güne kadar saklar; Ayarlar ekranındaki (2.0) anahtar tamamen kapatır. |
 | D-17 | Kategori önerisi (1.4) | AI yalnız Gelen Kutusu'na giden not için kısa bir kategori adı önerebilir (en fazla 40 karakter, tek satır). Aynı adlı öneriler (D-06) Gelen Kutusu'nda tek kartta toplanır: «Oluştur ve taşı» kategoriyi oluşturur (bu adda kategori varsa onu kullanır, «Taşı» der) ve kartı gören kullanıcının gördüğü notları taşır; «Yoksay» öneriyi siler. Gelen Kutusu adı önerilemez. AI hiçbir zaman kendiliğinden kategori oluşturmaz. |
 | D-18 | Düzeltmelerden öğrenme (1.4) | Kullanıcının elle başka kategoriye taşıdığı son 10 not (en fazla 300 karakter, Gelen Kutusu'na taşımalar hariç) sonraki işlemlerde AI'ya «örnek» olarak metin + kategori kimliği ile gönderilir. Silinen not örnek olmaz. Model eğitilmez; örnekler kural 3'ü (yalnız mevcut kategoriler) değiştirmez. |
-| D-19 | Gelen Kutusu hatırlatması (1.4) | Hesap ekranında Kapalı / Her gün / Pazar ve 09:00, 13:00, 18:00, 21:00. Varsayılan kapalı; açarken bildirim izni istenir. Bildirim yereldir, not metni içermez. Gelen Kutusu boşsa bildirim kurulmaz; takvim açılışta, uygulama arka plana geçerken ve ayar değişince yeniden hesaplanır. Bildirime dokununca Gelen Kutusu açılır. |
+| D-19 | Gelen Kutusu hatırlatması (1.4) | Ayarlar ekranında (2.0; önce Hesap) Kapalı / Her gün / Pazar ve 09:00, 13:00, 18:00, 21:00. Varsayılan kapalı; açarken bildirim izni istenir. Bildirim yereldir, not metni içermez. Gelen Kutusu boşsa bildirim kurulmaz; takvim açılışta, uygulama arka plana geçerken ve ayar değişince yeniden hesaplanır. Bildirime dokununca Gelen Kutusu açılır. |
+| D-20 | Hesap ve kayıt (2.0) | Sunucuda kayıt varsayılan kapalıdır (izin listesi modu); uygulama «Hesap oluştur», Google ve Apple düğmelerini yalnız yapılandırma bayrakları açıkken gösterir. Parola en az 8 karakter. Doğrulama ve sıfırlama bağlantıları uygulamaya güvenli kodla (PKCE) döner. Hesap silme: sunucudaki hesap, eşitlenmiş kayıtlar ve sayaçlar silinir; telefondaki notları silmek ayrıca sorulur. Bilinmeyen e-posta ile hatalı parola aynı mesajı verir. |
+| D-21 | Veri gönderim onayı (2.0, D-12'nin yerine) | Gerçek AI işlemesi, kullanıcı onay ekranında neyin nereye gittiğini görüp onaylamadan başlamaz. Onay yokken girişler «Onay bekleniyor» olarak bekler, deneme harcanmaz. Onay Ayarlar'dan geri alınabilir. Simülasyonda (veri cihazdan çıkmaz) onay sorulmaz. |
+| D-22 | Kota (2.0) | Kullanıcı başına sunucuda kalıcı sayaç: dakikada 30, günde 200 AI isteği (sunucu ayarı). Günlük sınır dolunca girişler «Günlük sınır doldu» ile bekler, sonra kendiliğinden işlenir; deneme hakkı harcanmaz. |
+| D-23 | Bulut eşitleme (2.0) | Varsayılan kapalı; Ayarlar'dan giriş yapılarak açılır. Notlar ve kategoriler eşitlenir; bekleyen girişler, ham metin ve ayarlar eşitlenmez. Çakışmada son değişiklik kazanır; silme her zaman kazanır, silinen kayıt geri gelmez. Aynı adlı kategoriler birleşir (önce oluşturulan kalır, notlar taşınır). Telefon tek hesaba bağlanır; başka hesapla eşitlemek açık onay ister. Her kullanıcı yalnız kendi kayıtlarını görür. |
+| D-24 | Sesle yazma (2.0) | «Sesle yaz» söyleneni yazı alanına ekler; kaydetmek kullanıcının elindedir. Türkçe; mümkünse cihaz üzerinde. Cihazda yapılamıyorsa bir kez onay alınıp Apple/Google tanıma servisi kullanılır. Ses saklanmaz. Expo Go'da yoktur; klavye dikte ipucu gösterilir. |
+| D-25 | Kısayollar (2.0) | `akillinot://yaz?metin=…` uygulamayı açar ve metni alana ekler, **kaydetmez**. Hızlı eylemler: Yeni not, Ara, Gelen Kutusu. Android widget: «Not yaz» ve «Gelen Kutusu»; not içeriği göstermez. iOS'ta widget yok; Kestirmeler uygulamasıyla aynı bağlantı kullanılır. |
+| D-26 | Görev tarihi hatırlatması (2.0) | Varsayılan kapalı; Ayarlar'da açılır ve saat seçilir (09/13/18/21). Tarihi olan açık görevlerin günlerinde tek özet bildirim (sayı; görev metni yok); ilk bildirim gecikmiş görevleri de sayar. 14 gün ileriye kurulur, uygulama açıldıkça yenilenir. |
+| D-27 | Küçük eklemeler (2.0) | Not ekranında «Takvimden seç» (sistem tarih seçicisi); Gelen Kutusu'ndaki notta AI önerisi kabul/«Gerek yok»; Ayarlar'da tema Sistem/Açık/Koyu; JSON dışa aktarma (notlar, kategoriler, bekleyen girişler) sistem paylaşımıyla. |
+| D-28 | Dağıtım (2.0) | Uygulama kimliği `com.akillinot.app` (mağaza kaydından önce değiştirilebilir). Derlemeler EAS ile; mağaza hesapları, ücretler ve başvuru proje sahibinde. Gizlilik politikası uygulama içinde ve `docs/GIZLILIK_POLITIKASI.md`. |
 
 ## 5. Kullanıcı akışları
 ### Ana akış
@@ -106,6 +121,16 @@ Ayrıntı: BACKLOG.md.
 | FR-15 | AI kategori önerisi ve kullanıcı onayıyla oluşturma (D-17). |
 | FR-16 | Elle düzeltmelerin sonraki sınıflandırmaya örnek olması (D-18). |
 | FR-17 | Gelen Kutusu yerel hatırlatması (D-19). |
+| FR-18 | Hesap oluşturma, e-posta doğrulama, şifre sıfırlama/değiştirme, hesap silme (D-20). |
+| FR-19 | Google ve Apple ile giriş (D-20). |
+| FR-20 | Gerçek AI için veri gönderim onayı (D-21). |
+| FR-21 | Kullanıcı başına kalıcı hız sınırı ve günlük kota (D-22). |
+| FR-22 | Bulut eşitleme ve kullanıcı izolasyonu (D-23). |
+| FR-23 | Sesle yazma (D-24). |
+| FR-24 | Bağlantıyla hızlı not, hızlı eylemler, Android widget (D-25). |
+| FR-25 | Görev tarihi hatırlatması (D-26). |
+| FR-26 | Takvimden tarih, not ekranında öneri, dışa aktarma, tema seçimi (D-27). |
+| FR-27 | Mağaza dağıtımına hazır yapılandırma (D-28). |
 
 ## 7. Kabul kriterleri (Given–When–Then)
 | ID | Given — başlangıç | When — eylem | Then — beklenen |
@@ -150,6 +175,17 @@ Ayrıntı: BACKLOG.md.
 | AC-37 | Öneri kartı var | «Yoksay» seçilir | Not Gelen Kutusu'nda kalır, kart ve etiket kaybolur, kapat/aç sonrası geri gelmez. |
 | AC-38 | Kullanıcı «Vitamin al» notunu elle Ev'e taşıdı | Yeni bir «Vitamin al» veya benzeri giriş kaydedilir | AI isteğinde örnek gönderilir; benzer not Ev'e gitme eğilimindedir (AI kararıdır, garanti değildir). |
 | AC-39 | Gelen Kutusu'nda not var | Hesap'ta «Her gün» ve bir saat seçilir; izin verilir | Seçilen saatte not metni içermeyen bildirim gelir; dokununca Gelen Kutusu açılır. Kapalı seçilince veya kutu boşalınca bildirim gelmez. İzin verilmezse ayar kapalı kalır. |
+| AC-40 | Kayıt açık, oturum yok | Yeni e-posta ve 8+ karakter parola ile «Hesap oluştur»; e-postadaki bağlantı açılır | Hesap doğrulanır, uygulamada oturum açılır; zayıf parola ve mevcut e-posta anlaşılır hata verir. |
+| AC-41 | Oturum var | «Hesabı sil» iki kez onaylanır, «Notlar telefonda kalsın» seçilir | Sunucuda hesap ve eşitlenmiş kayıtlar silinir; oturum kapanır; notlar telefonda kalır, eşitleme kapanır. |
+| AC-42 | Gerçek AI yapılandırılmış, onay yok | Not kaydedilir | Giriş «Onay bekleniyor»; onay ekranında onaylayınca işlenir; onay geri alınınca yeni girişler yine bekler. |
+| AC-43 | Günlük kota dolmuş | Not kaydedilir | Giriş «Günlük sınır doldu» ile bekler, deneme harcanmaz; ertesi gün işlenir. |
+| AC-44 | İki telefon aynı hesapla, eşitleme açık | A'da not eklenir, düzenlenir, silinir | B'de eklenir, düzenlenir, silinir; silinen geri gelmez; aynı adlı kategoriler birleşir. |
+| AC-45 | İki farklı hesap | Her biri eşitler | Hiçbiri diğerinin kaydını göremez (sunucu RLS testi ve cihaz). |
+| AC-46 | Geliştirme derlemesi, mikrofon izni | «Sesle yaz», «Süt al ve ekmek al» söylenir, «Bitir» | Metin alana eklenir, otomatik kaydedilmez; Kaydet sonrası normal akış. |
+| AC-47 | Uygulama kapalı | `akillinot://yaz?metin=Süt al` açılır | Uygulama açılır, «Süt al» alanda, kaydedilmemiş. Hızlı eylem «Ara» arama ekranını açar. |
+| AC-48 | Android geliştirme derlemesi | Widget ana ekrana eklenir, «Not yaz» ve «Gelen Kutusu»na dokunulur | Uygulama ilgili ekranda açılır; widget not içeriği göstermez. |
+| AC-49 | Görev hatırlatması açık, yarın tarihli görev | Saat 09:00 seçilir | Yarın 09:00'da «Bugün 1 görevin var.» bildirimi; dokununca ana ekran. Görev tamamlanınca bildirim kaldırılır. |
+| AC-50 | Notlar var | Ayarlar → Dışa aktar | Paylaşım penceresinde JSON dosyası; içinde notlar ve kategoriler. |
 
 AC-19 ve AC-21, önceki veri kaybı/mükerrerlik risklerinin teknik olarak test edilebilir hale getirilmesidir; ayrıntılı mekanizma P1/P3'te seçilir. D-01 (bekleyen giriş düzenlenemez) AC-21'in kapsamını küçültür.
 
@@ -174,12 +210,13 @@ AC-19 ve AC-21, önceki veri kaybı/mükerrerlik risklerinin teknik olarak test 
 | İnternetsizken bulut AI yok | Önce yerel kayıt; daha sonra işleme. |
 | Yanlış sınıflandırma veya uydurma | Tanımlı kategorilerle sınırlı, doğrulanabilir çıktı; manuel düzeltme. |
 | Harici AI maliyeti | Sağlayıcı, token boyutu, kullanım limiti ve maliyet ölçümü gerçek AI aşamasında. |
-| Gizlilik | Sağlayıcı veri saklama/işleme şartlarını değerlendirme; asgari gönderim, anahtar backend'de. Açık onay ekranı çok kullanıcılı sürümde (D-12). |
-| Mobil işletim sistemi kısıtları | Fiziksel telefon testi; arka plan ve kısayollar için ayrı fizibilite. |
+| Gizlilik | Sağlayıcı şartları; asgari gönderim; anahtar yalnız sunucuda; AI için açık onay (D-21); eşitleme isteğe bağlı ve RLS ile izole (D-23); gizlilik politikası (D-28). |
+| Mobil işletim sistemi kısıtları | Ses, widget ve hızlı eylemler Expo Go'da çalışmaz; geliştirme derlemesi (EAS) gerekir. iOS widget ücretli hesap ister (kapsam dışı). |
 | Proje kapsamının büyümesi | İş paketleri küçük, yeni fikirler backlog'da. |
 
 ## 11. Açık ürün kararları
 - AI başarısı için ölçülebilir doğruluk/süre hedefleri ve referans test seti.
 - Yedekleme politikası (ham metin saklama D-07 ile karara bağlandı).
 - ~~Ekran tasarımı~~ kapandı: ADHD dostu arayüz ilkeleri (ADR-017, 20.12.2026). Ürün adı ve erişilebilirlik ayrıntıları (ekran okuyucu, yazı boyutu) açık.
-- Kimlik servisi seçimi (P4 öncesi).
+- ~~Kimlik servisi seçimi~~ kapandı: Supabase Auth (ADR-016, ADR-020).
+- Kayıt herkese ne zaman açılacak ve mağaza yayını: proje sahibinin kararı (ücretli hesaplar, D-28).

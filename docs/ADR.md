@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 20.12.2026 | Versiyon: 1.9 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 21.12.2026 | Versiyon: 2.0 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -69,6 +69,7 @@ Durum: Kabul edildi (v0.2).
 - Gerekçe: erişim kontrolü ve ileride çok kullanıcıya geçiş için temel.
 - Sonuç: kimlik servisi seçimi P4 öncesi onaylanır; backend her istekte kimliği ve izinli hesabı doğrular. Oturum bilgisi cihazda güvenli depoda tutulur.
 - Güncelleme (17.12.2026, P4): kimlik servisi Supabase Auth (e-posta ile tek kullanımlık kod) olarak seçildi; bkz. ADR-016. Seçim, kullanıcının gece verdiği «kararları sen ver, ücret harcama» yetkisiyle yapıldı; sabah onayına sunulur.
+- Güncelleme (21.12.2026): çok kullanıcıya hazırlık ADR-020 ile yapıldı. Varsayılan hâlâ izinli tek hesap (`ACCESS_MODE=allowlist`); kayıt sunucu ayarıyla açılır. Not alma girişsiz çalışmaya devam eder.
 
 ## ADR-010 — İşleme, tekrar deneme ve sonuç uygulama kuralları
 Durum: Kabul edildi (v0.2).
@@ -177,7 +178,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - **Koyu tema (BL-20):** `theme.ts` iki palet + `useColors`/`useThemedStyles`; `app.json` `userInterfaceStyle: automatic`; kategori renklerinin aynı sıradaki koyu karşılıkları. Ayrı tema ayarı yok.
   - **Doğruluk seti (BL-16):** `scripts/aiEval/` — 15 sentetik giriş; betik Edge Function'ı izinli hesapla çağırır (anahtar istemcide yok), `--onayla` olmadan istek atmaz; her çalıştırma ücretlidir.
 - Sonuç: Yeni bağımlılık yok. Sunucu fonksiyonu yeniden dağıtılana kadar gerçek AI tür/tarih önermez (her şey not gelir); elle düzeltme çalışır. CLAUDE.md'deki «görev/tamamlanma, tarihler kapsam dışı» kuralı kullanıcı isteğiyle güncellendi; bildirim, saat ve tekrarlayan görev hâlâ kapsam dışı.
-- Ertelenenler: tarih hatırlatma bildirimi (BL-06 ile birlikte), tarih seçici bileşeni, tema elle seçimi.
+- Ertelenenler: tarih hatırlatma bildirimi (BL-06 ile birlikte), tarih seçici bileşeni, tema elle seçimi. Güncelleme (21.12.2026): üçü de uygulandı — ADR-020 (tema), ADR-024 (hatırlatma, tarih seçici).
 
 ## ADR-019 — AI kategori önerisi, düzeltme örnekleri, Gelen Kutusu hatırlatması, ekran testleri (20.12.2026)
 - Bağlam: Kullanıcı backlog'da Expo Go ile hemen yapılabilen maddelerin sırayla yapılmasını istedi (BL-07, BL-08, BL-06, BL-17). Development build, hesap veya ücret gerektirenler (BL-01, 02, 12, 15) ve çok kullanıcı/senkron (BL-09, 10, 11, 13) bekletildi. BL-14 (kalıcı hız sınırı) çok kullanıcıdan önce gereken bir sunucu veritabanı değişikliği olduğu için bu turda yapılmadı.
@@ -188,7 +189,61 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - **Hatırlatma (BL-06):** `expo-notifications` (SDK 58 uyumlu) ile yalnız yerel bildirim; push yok, sunucu yok. Tek kimlikli takvim (`inbox-reminder`) her senkronda önce silinir, sonra gerekirse kurulur. Uygulama kapalıyken kod çalışmadığından senkron açılışta, arka plana geçişte ve ayar değişince yapılır (Gelen Kutusu yalnız uygulama açıkken değişir). Ayarlar `app_settings`'te. Expo Go Android'de özel kanal oluşturma yerel hata verdiği için (emülatörde görüldü) kanal oluşturulamazsa varsayılan kanal kullanılır.
   - **Ekran testleri (BL-17):** `@testing-library/react-native` 14 ve `test-renderer` (yalnız geliştirme bağımlılığı). Bileşenler gerçek Node SQLite ile test edilir; gezinme ve kimlik üretimi sahtedir. RNTL 14'te `render`/`fireEvent` asenkrondur.
 - Sonuç: Sunucu fonksiyonu yeniden dağıtılana kadar AI öneri yapmaz ve örnekleri yok sayar (eski sunucu fazladan alanları atar); uygulama çalışmaya devam eder. Gizlilik: düzeltme örnekleri, zaten aynı servise gönderilmiş not metinleridir; yine de istek başına gönderilen metin artar.
-- Ertelenenler: bildirime soğuk açılışta dokunmanın Gelen Kutusu'nu açması (yalnız uygulama çalışırken dinleniyor), öneriyi not ekranında gösterme, BL-14.
+- Ertelenenler: bildirime soğuk açılışta dokunmanın Gelen Kutusu'nu açması (yalnız uygulama çalışırken dinleniyor), öneriyi not ekranında gösterme, BL-14. Güncelleme (21.12.2026): üçü de uygulandı (ADR-020 kota, ADR-024).
+
+## ADR-020 — Hesap yönetimi, çok kullanıcı hazırlığı, veri onayı ve kalıcı kota (21.12.2026)
+- Bağlam: Kullanıcı «ücretli adımlar hariç backlog'u bitir; geri dönüşü olmayan kararlar dışında sen karar ver» dedi (BL-09, BL-10'un sunucu kısmı, BL-13, BL-14, BL-15). Benzer uygulamalar (Notion, Todoist, Bear, Google Keep) e-posta + parola, Google ve Apple girişi, hesap silme ve dışa aktarma sunuyor; App Store hesap oluşturan uygulamada uygulama içi hesap silmeyi ve üçüncü taraf girişi varsa Apple ile girişi istiyor.
+- Karar:
+  - **Kayıt kapalı başlar:** sunucu `ACCESS_MODE=allowlist` (varsayılan) iken yalnız `ALLOWED_EMAILS`; `open` iken her doğrulanmış hesap. Uygulamada kayıt/Google/Apple düğmeleri `EXPO_PUBLIC_AUTH_SIGNUP/GOOGLE/APPLE` bayraklarıyla görünür. Supabase'de `enable_signup` kullanıcı açar (geri alınabilir, dış etkili olduğu için kullanıcıda).
+  - **Bağlantılar PKCE ile:** e-posta doğrulama, şifre sıfırlama ve Google girişi `akillinot://auth-callback?flow=…` adresine kodla döner; doğrulayıcı (verifier) SecureStore'da. Kod tek kullanımlıktır; eşzamanlı ikinci değişim aynı isteği bekler. Apple: yerel Apple girişi + nonce (SHA-256 Apple'a, ham değer Supabase'e).
+  - **Hesap silme:** `delete-account` Edge Function yalnız belirtecin sahibi kullanıcıyı servis anahtarıyla siler; `ai_quota` ve `sync_records` `ON DELETE CASCADE`. Telefondaki veriyi silmek ayrıca sorulur (`wipeLocalData`, tema ayarı kalır).
+  - **Veri gönderim onayı (D-21):** kuyruk, uzak işlemcide `hasConsent` yoksa `blocked: 'consent'` döner; onay sürümlü (`ai_consent_v1`) ve cihazda.
+  - **Kalıcı kota:** `public.ai_quota` + `consume_ai_quota(user, dakika, gün)` security definer fonksiyonu; yalnız `service_role` çağırabilir, istemci tabloyu göremez (RLS açık, politika yok). `QUOTA_STORE=db` ile açılır; varsayılan bellek içi kaldı, böylece mevcut dağıtım migration'sız çalışır. Günlük sınır 429 `daily_quota` → uygulamada `blocked: 'quota'`.
+  - **Ayarlar ekranı:** hesap, onay, eşitleme, tema (Sistem/Açık/Koyu, `Appearance.setColorScheme`), hatırlatmalar, dışa aktarma, gizlilik politikası tek yerde.
+- Gerekçe: varsayılanların hepsi mevcut tek kullanıcı kurulumunu bozmaz; açmak kullanıcının bilinçli adımıdır.
+- Yeni bağımlılık: `expo-web-browser`, `expo-apple-authentication` (SDK 58).
+- Sonuç / sınırlar: Apple ile giriş ücretli Apple Developer hesabı ve geliştirme derlemesi ister (kullanıcı). Google girişi Google Cloud OAuth istemcisi ve Supabase sağlayıcı ayarı ister (ücretsiz, kullanıcı). SQL kuralları PGlite ile test edildi (`npm run test:db`); gerçek Supabase'de manuel kontrol T47.
+
+## ADR-021 — Bulut eşitleme: son yazan kazanır, silme kazanır (21.12.2026)
+- Bağlam: BL-10/BL-11. Local-first ilke korunmalı; eşitleme olmadan da uygulama tam çalışmalı. Seçenekler: CRDT kütüphanesi (Automerge vb.), hazır eşitleme servisi (PowerSync, ElectricSQL — ek hesap/ücret), Supabase tablosu + kendi basit protokolü.
+- Karar: Supabase `public.sync_records` (kullanıcı, tür, kimlik, JSON veri, `modified_at`, `deleted`, `server_seq`) + `sync_push(jsonb)` fonksiyonu; okuma PostgREST + RLS (`user_id = auth.uid()`), doğrudan yazma yetkisi yok.
+  - **Yerel değişiklik takibi:** migration 6 — `modified_at` sütunları, `sync_outbox`, `sync_tombstones` ve SQLite tetikleyicileri (uygulama koduna dokunmadan her ekleme/güncelleme/silme yakalanır; uzak kayıt uygulanırken `applying` bayrağı tetikleyicileri susturur). Gelen Kutusu eşitlenmez.
+  - **Çakışma:** kayıt düzeyinde son yazan kazanır (`modified_at`, eşitse değişmez); silme her zaman kazanır ve geri alınamaz (sunucuda da). Saat kayması için güncelleme zamanı en az önceki değerin 2 ms ilerisine taşınır.
+  - **Kategoriler:** aynı adlı (D-06) iki kategori birleşir: `(created_at, id)` küçük olan kalır, diğeri silinir, notları taşınır, eski kimlik takma ad olarak saklanır. Bilinmeyen kategoriye gelen not Gelen Kutusu'na.
+  - **Protokol:** önce çek (imleçten 100 geriye bakarak, sayfa 500), tek transaction'da uygula (her kayıt SAVEPOINT; bozuk kayıt atlanır), sonra giden kutusunu 200'lük gruplarla gönder; gönderilemeyen kalır.
+  - **Hesap bağı:** telefon ilk eşitlemede hesaba bağlanır; başka hesap «other_account» döner, kullanıcı onaylarsa yeniden bağlanır (tüm yerel kayıtlar yeni hesaba gönderilir). Hesap silinince bağ çözülür.
+  - **Zamanlama:** açılış, giriş, not işlenince, ön plana dönüş, ön planda 2 dakikada bir, elle «Şimdi eşitle». Varsayılan kapalı.
+- Gerekçe: tek kişinin birkaç telefonu için LWW yeterli ve anlaşılır; ek servis/ücret yok; tetikleyiciler mevcut repository kodunu değiştirmeden çalışır.
+- Sonuç: Bekleyen girişler ve ham metin eşitlenmez (gizlilik, D-07). Aynı notun iki telefonda aynı anda düzenlenmesinde son kaydedilen kazanır (birleştirme yok). Sunucu migration'ı kullanıcı çalıştırır.
+
+## ADR-022 — Sesle yazma (21.12.2026)
+- Bağlam: BL-01. Seçenekler: (a) klavyenin dikte düğmesi (kod yok), (b) `expo-speech-recognition` (iOS SFSpeechRecognizer, Android SpeechRecognizer; Expo Go'da yok), (c) ses kaydı + sunucuda Whisper/Claude (ücretli, ses sunucuya gider).
+- Karar: (b), metni yazı alanına ekler; kaydetmez. `tr-TR`, ara sonuçlar, `continuous`, noktalama. Cihaz üzerinde tanıma destekleniyor ve Türkçe yüklüyse `requiresOnDeviceRecognition`; değilse bir kez onay alınıp ağ tanıması (`voice_network_ok`). Modül `requireOptionalNativeModule` ile yüklenir; Expo Go'da yoksa klavye dikte ipucu (a).
+- Gerekçe: ücretsiz, ses bizim sunucumuza gitmez, kullanıcı metni görüp düzeltir (yanlış tanıma veri kirletmez).
+- Sonuç: geliştirme derlemesi gerekir (EAS; iOS'ta ücretli hesap). İzin metinleri `app.json`.
+
+## ADR-023 — Kısayollar, bağlantı ve Android widget (21.12.2026)
+- Bağlam: BL-02. iOS widget WidgetKit + App Group ister (ücretli hesap, `expo-widgets` deneysel); Android widget `react-native-android-widget` ile JS'te yazılır.
+- Karar:
+  - `akillinot://yaz?metin=…` (`src/app/yaz.tsx`): metni temizler (kontrol karakterleri, 4000 karakter) ve alana **ekler**; otomatik kayıt yok (başka uygulama kullanıcıdan habersiz not oluşturamasın).
+  - Hızlı eylemler (`expo-quick-actions`): Yeni not, Ara, Gelen Kutusu.
+  - Android widget «QuickNote»: «Not yaz» (`akillinot://yaz`), «Gelen Kutusu»; veritabanına erişmez, not göstermez; açık/koyu. Görev işleyicisi `index.ts`'te yalnız yerel modül varsa kaydedilir (Expo Go'da paket içe aktarılmaz).
+  - iOS: widget yok; Kestirmeler uygulamasında «URL'yi Aç» ile aynı bağlantı (rehber: `docs/CIHAZ_TEST_REHBERI.md`).
+- Sonuç: giriş noktası `index.ts` oldu. Widget ve hızlı eylemler geliştirme derlemesinde test edilir.
+
+## ADR-024 — Görev tarihi hatırlatması, takvim seçici, öneri ve dışa aktarma (21.12.2026)
+- Karar:
+  - **Görev hatırlatması:** görev başına bildirim yerine günlük özet (Todoist/TickTick «günlük özet» yaklaşımı; ADHD için bildirim yorgunluğu az). Kimlik `task-reminder-YYYY-MM-DD`, 14 gün; her senkronda bu önekli bildirimler silinip yeniden kurulur. Metin yok, yalnız sayı. Ayar `task_reminder_enabled/hour`.
+  - **Bildirime dokunma:** soğuk açılış dahil (`getLastNotificationResponseAsync`); gezinme kök gezgin hazır olunca.
+  - **Tarih seçici:** `@react-native-community/datetimepicker` (Expo Go'da var): Android sistem penceresi, iOS satır içi takvim; hazır seçenekler ve GG.AA.YYYY kalır.
+  - **Not ekranında öneri:** Gelen Kutusu'ndaki notta «AI önerisi: «X»» kabul / «Gerek yok» (mevcut `acceptCategorySuggestion` tek not için).
+  - **Dışa aktarma:** JSON (sürümlü biçim), `expo-file-system` önbellek + `expo-sharing`. İçe aktarma yok (eşitleme taşınmayı karşılıyor).
+- Yeni bağımlılık: `@react-native-community/datetimepicker`, `expo-file-system`, `expo-sharing`.
+
+## ADR-025 — Dağıtım yapılandırması (21.12.2026)
+- Bağlam: BL-12. Mağaza hesapları ücretli/kimlik doğrulamalı; yayın geri dönüşü zor bir dış işlem → kullanıcıda.
+- Karar: `ios.bundleIdentifier` ve `android.package` = `com.akillinot.app` (mağazaya ilk yüklemeden önce değiştirilebilir); `usesAppleSignIn`; `ITSAppUsesNonExemptEncryption: false`; gereksiz depolama izinleri engellendi. `eas.json`: development (dev client, iç dağıtım, Android APK), preview, production (otomatik sürüm). `expo-dev-client`, `expo-system-ui` (Android koyu tema) eklendi; kullanılmayan `expo-document-picker` kaldırıldı. `expo-doctor` 20/20; Android prebuild denemesi başarılı (klasör silindi, CNG). Gizlilik politikası uygulamada ve `docs/GIZLILIK_POLITIKASI.md`; adım adım rehber `docs/DAGITIM_VE_HESAPLAR.md`.
+- Sonuç: iOS geliştirme/mağaza derlemesi Apple Developer Program (yıllık ücret) ister; Android iç test APK'sı ücretsiz EAS hesabıyla alınabilir, Play Console tek seferlik ücret ister.
 
 ## Açık kararlar
 | Konu | Karar zamanı |
@@ -200,5 +255,5 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 | AI çıkış kontratı, doğruluk seti | Kontrat ve sunucu doğrulaması kabul edildi (ADR-014, ADR-016); gerçek AI doğruluk seti kredi açılınca ölçülür (P4 kontrollü test) |
 | AI sağlayıcı/model, backend platformu, erişim ve maliyet | Kapandı: ADR-016 (sabah onayı bekliyor). Model ve bütçe kullanıcı kararı: varsayılan Opus 5.5, ucuz seçenek Haiku 5.5 |
 | ~~Arka plan yürütme, timeout süreleri, deneme aralıkları~~ | Kapandı: yalnız uygulama açıkken (ADR-014); deneme/timeout ADR-015 |
-| Açık kayıt, kullanıcı izolasyonu ve senkronizasyon | Sonraki faz, genel erişim öncesi |
-| Dağıtım, build ve App Store/Google Play | Sonraki faz |
+| ~~Açık kayıt, kullanıcı izolasyonu ve senkronizasyon~~ | Kapandı: ADR-020, ADR-021 (kayıt varsayılan kapalı; açmak kullanıcı kararı) |
+| Dağıtım, build ve App Store/Google Play | Yapılandırma kapandı (ADR-025); mağaza hesapları, ücret ve yayın tarihi proje sahibinin kararı |

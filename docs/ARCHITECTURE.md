@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 1.9 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 2.0 | Tarih: 21.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -13,6 +13,11 @@ Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak s
 | Backend | Supabase Edge Function `process-note` (Deno/TypeScript), ADR-016. AI anahtarı yalnız sunucu «secrets»ta. |
 | Kimlik (auth) | Supabase Auth, e-posta + parola (ADR-016 güncellemesi); kayıt kapalı + izinli e-posta listesi (ADR-009, ADR-016). Oturum `expo-secure-store`'da. |
 | AI sağlayıcısı | Anthropic Claude, yapılandırılmış çıktı (ADR-016). Kredi açılana kadar sunucu ücretsiz simülasyon modunda (`AI_ENGINE=mock`). |
+| Hesap ve erişim (2.0) | Kayıt, doğrulama, sıfırlama, şifre değiştirme, Google (PKCE), Apple (id_token + nonce), hesap silme (`delete-account` fonksiyonu). Sunucu erişim modu `allowlist` (varsayılan) / `open` (ADR-020). |
+| Kota (2.0) | `public.ai_quota` + `consume_ai_quota` (yalnız servis rolü); `QUOTA_STORE=db` ile kalıcı (ADR-020). |
+| Eşitleme (2.0) | Yerelde migration 6 tetikleyicileri → `sync_outbox`/`sync_tombstones`; sunucuda `public.sync_records` (RLS) + `sync_push`. `src/sync/` motor ve `SyncProvider` (ADR-021). |
+| Ses, kısayol, widget (2.0) | `expo-speech-recognition` (isteğe bağlı yerel modül), `akillinot://yaz`, `expo-quick-actions`, `react-native-android-widget` (ADR-022, ADR-023). Geliştirme derlemesi gerekir. |
+| Bildirimler | Yalnız yerel: Gelen Kutusu (ADR-019) ve görev tarihi özeti (ADR-024). |
 
 ## 3. Sistem sınırı
 
@@ -26,6 +31,11 @@ flowchart LR
     BACK <--> AI["Anthropic Claude (veya sunucu simülasyonu)"]
     APP -. "E-posta + parola ile giriş" .-> AUTH["Supabase Auth"]
     BACK -. "Belirteç doğrulama + izinli e-posta" .-> AUTH
+    BACK <--> QUOTA["Postgres: ai_quota (yalnız servis rolü)"]
+    APP -. "İsteğe bağlı eşitleme (RLS)" .-> SYNC["Postgres: sync_records + sync_push"]
+    DEL["Edge Function delete-account"] --> AUTH
+    APP -. "Hesap silme" .-> DEL
+    SHORT["Hızlı eylem / widget / akillinot://yaz"] --> APP
 ```
 
 Mock ve uzak işlemci alternatif çalışma yollarıdır; seçim derleme anındaki `EXPO_PUBLIC_SUPABASE_*` değerlerine göre yapılır. Uygulamanın temel verisi cihazda saklanır. Backend'in ilk amacı sağlayıcı çağrısını güvenli gerçekleştirmektir; çok kullanıcılı bulut veritabanı tasarımı bu aşamada yapılmaz.
@@ -96,6 +106,17 @@ P4'te yerel şema değişmedi; sunucu tarafında veritabanı tablosu yoktur (not
 
 İşleme sözleşmesi: istek `examples` (isteğe bağlı, ≤ 10) taşır; yanıt notu `suggestedCategory` taşır. Gelen Kutusu hatırlatması yalnız cihazda (yerel bildirim); sunucuya veri gitmez.
 
+### Genişleme — migration 6 (21.12.2026, ADR-021)
+| Tablo | Değişiklik | Kurallar |
+|---|---|---|
+| `categories`, `notes` | yeni `modified_at` (mevcut kayıtlar `created_at`/`updated_at` ile dolduruldu) | Her değişiklikte tetikleyici günceller (en az önceki değerin 2 ms ilerisi); eşitlemede «son yazan kazanır» ölçütü. |
+| `sync_state` | anahtar/değer | `enabled`, `bound_user`, `cursor`, `last_sync_at`, `last_error`, `applying` (uzak kayıt uygulanırken tetikleyicileri susturur). |
+| `sync_outbox` | (tür, kimlik) birincil anahtar, `seq` | Gönderilecek kayıtlar; gönderim sırasında yeniden değişen kayıt `seq` uyuşmadığı için silinmez. |
+| `sync_tombstones` | (tür, kimlik), `deleted_at` | Silinen kayıt bir daha uygulanmaz (silme kazanır). |
+| Tetikleyiciler | `trg_notes_sync_*`, `trg_categories_sync_*` | Ekleme/güncelleme/silme giden kutusuna yazılır; Gelen Kutusu takip edilmez. |
+
+Sunucu (Postgres): `ai_quota(user_id, bucket, window_start, used)`, `sync_records(user_id, entity, id, data jsonb, modified_at, deleted, server_seq)`; ikisi de `auth.users` silinince cascade.
+
 ## 6. Uygulama içi ayrım (öneri)
 - UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.
 - Application/business logic: kaydetme, kategori kuralları, işleme koordinasyonu.
@@ -113,7 +134,9 @@ Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `s
 - AI yanıtları komut olarak işletilmez. Sadece izinli kategori kimlikleri ve metin alanlarından oluşan doğrulanmış veri olarak ele alınır. Uydurma veya kaynakla ilgisiz çıktıda ham metin korunur.
 - Kullanıcıya ait notların üçüncü taraf veri işleme/saklama koşulları gerçek servis seçilmeden önce açıklanır.
 - Yerel saklama tek başına şifreleme/üretim gizliliği garantisi değildir; cihaz güvenliği, yedekler, kaldırma, silme politikaları ayrıca değerlendirilir. P1'de doğrulanana kadar sentetik notlarla test.
-- Çok kullanıcıya geçişten önce backend kimlik doğrulaması, yetkilendirme, ownership kontrolleri ve izolasyon testleri zorunludur.
+- Çok kullanıcıya geçişten önce backend kimlik doğrulaması, yetkilendirme, ownership kontrolleri ve izolasyon testleri zorunludur. (2.0) Uygulandı: hız sınırı ve kota kullanıcı kimliğiyle; `sync_records` RLS ile yalnız sahibine açık, istemcinin doğrudan yazma yetkisi yok, yazma `sync_push` (security definer, `auth.uid()` zorunlu) üzerinden; `ai_quota` istemciye kapalı; hesap silinince kayıtlar cascade ile silinir. PGlite testleri: `npm run test:db`.
+- (2.0) Veri gönderim onayı olmadan uzak işleme başlamaz (D-21). Sesle yazma mümkünse cihaz üzerinde; değilse kullanıcı onayıyla platform servisi (D-24). Bağlantıyla gelen metin kaydedilmez, yalnız alana eklenir (D-25). Widget ve bildirimler not metni göstermez.
+- (2.0) E-posta ve OAuth dönüşleri PKCE ile; doğrulayıcı SecureStore'da. Apple girişinde nonce.
 
 ## 8. Teknolojik açık kararlar
-Yedekleme, mobil dağıtım, gerçek AI doğruluk seti ve model/bütçe onayı. (AI sağlayıcısı, backend ve kimlik servisi ADR-016 ile seçildi; deneme/zaman aşımı ADR-015.) Bunlar görev sırası geldiğinde değerlendirilir; erken aşamada gereksiz bağımlılık ve ücretli altyapı oluşturulmaz.
+(2.0) Yedekleme (eşitleme + dışa aktarma) ve dağıtım yapılandırması kapandı (ADR-021, ADR-024, ADR-025). Kalan: gerçek AI doğruluk seti ve model/bütçe onayı. (AI sağlayıcısı, backend ve kimlik servisi ADR-016 ile seçildi; deneme/zaman aşımı ADR-015.) Bunlar görev sırası geldiğinde değerlendirilir; erken aşamada gereksiz bağımlılık ve ücretli altyapı oluşturulmaz.

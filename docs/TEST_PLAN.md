@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 20.12.2026 | Versiyon: 1.22 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39) ve P7 (T40–T43) cihaz testi bekliyor
+Tarih: 21.12.2026 | Versiyon: 1.23 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 (T44–T56) cihaz testi bekliyor; P8 otomatik testleri geçti
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -48,6 +48,19 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T41 | Düzeltme örneği: notu elle taşı, benzer giriş kaydet | Örnek istekte gider; benzer not aynı kategoriye eğilimli | AC-38, D-18 | P7 |
 | T42 | Gelen Kutusu hatırlatması: aç (izin), saat seç, kutu dolu/boş, kapat; bildirime dokun | Seçilen saatte not metnisiz bildirim; boşken/kapalıyken yok; dokununca Gelen Kutusu | AC-39, D-19 | P7 |
 | T43 | Ekran render testleri (otomatik) | NoteList, SuggestionList, ResurfaceCard, TaskControls davranışları | BL-17 | P7 |
+| T44 | Kayıt: yeni e-posta, 8+ karakter parola; zayıf parola; kayıtlı e-posta; doğrulama bağlantısı | Hesap doğrulanır ve uygulamada oturum açılır; hatalar anlaşılır | AC-40, D-20 | P8 |
+| T45 | Şifremi unuttum (bağlantı → yeni parola), oturumdayken şifre değiştirme | Yeni parolayla giriş; bilinmeyen e-postada da aynı mesaj | FR-18 | P8 |
+| T46 | Hesap silme (iki onay; «Notlar telefonda kalsın» / «Telefondan da sil») | Sunucuda hesap ve kayıtlar silinir; seçime göre yerel veri | AC-41 | P8 |
+| T47 | Sunucu SQL: RLS izolasyonu, doğrudan yazma yasağı, LWW, silme kazanır, kota, cascade (otomatik `npm run test:db`); gerçek Supabase'de iki hesapla REST kontrolü | Hiçbir kullanıcı diğerinin kaydını göremez/yazamaz | AC-45, D-22, D-23 | P8 |
+| T48 | Veri gönderim onayı: onaysız kayıt, onay, geri alma | «Onay bekleniyor» → onayla işlenir; geri alınca yine bekler | AC-42, D-21 | P8 |
+| T49 | Günlük kota (sunucuda `AI_DAILY_LIMIT=1`) | İkinci giriş «Günlük sınır doldu», deneme harcanmaz | AC-43, D-22 | P8 |
+| T50 | Google ile giriş; Apple ile giriş (geliştirme derlemesi, ücretli hesap) | Tarayıcıdan dönüşte oturum açılır | FR-19 | P8 |
+| T51 | İki cihaz eşitleme: ekle, düzenle, taşı, sil, aynı adlı kategori, kategori silme, başka hesap | AC-44 davranışları; başka hesapta veri karışmaz | AC-44, AC-45, D-23 | P8 |
+| T52 | Sesle yazma (geliştirme derlemesi): izin, Türkçe, ağ onayı, iptal; Expo Go'da ipucu | Metin alana eklenir, kaydedilmez | AC-46, D-24 | P8 |
+| T53 | `akillinot://yaz?metin=…` (Safari/Notlar/Kestirmeler), hızlı eylemler | Metin alanda, kaydedilmemiş; eylemler doğru ekranı açar | AC-47, D-25 | P8 |
+| T54 | Android widget (geliştirme derlemesi): ekleme, «Not yaz», «Gelen Kutusu», koyu tema | Uygulama doğru ekranda açılır; not içeriği yok | AC-48, D-25 | P8 |
+| T55 | Görev tarihi hatırlatması; uygulama kapalıyken bildirime dokunma (Gelen Kutusu ve görev) | Özet bildirim; soğuk açılışta doğru ekran | AC-49, D-26 | P8 |
+| T56 | Takvimden tarih, not ekranında öneri kabul/«Gerek yok», tema Sistem/Açık/Koyu, dışa aktarma | Değişiklikler kalıcı; JSON paylaşılır | AC-50, D-27 | P8 |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -85,9 +98,10 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 20.12.2026 | P6 emülatör ön kontrolü (Claude tarafından, `Pixel_7_A36`) | PASS (kısmi) | Migration 4 mevcut verili cihazda sorunsuz açıldı; not ekranında Tür/Tarih/Tamamlandı kontrolleri; elle Görev + Tamamlandı → «Son notlar»da üstü çizili; yeniden açınca «Yapılacaklar»a taşındı; koyu temada ana ekran ve arama okunur; «kitab» araması «Kitabı geri ver»i buldu. Sunucu henüz dağıtılmadığı için AI tür/tarih, 7 günlük not olmadığı için eski not kartı görülmedi. iPhone denenmedi. |
 | 20.12.2026 | P7 otomatik (toplam 276 test) | PASS | Migration 5: v4 verisi korunur, boş öneri CHECK. Sözleşme: öneri yalnız Gelen Kutusu notunda ve ≤ 40 karakter tek satır; örnekler ≤ 10, metin ≤ 300, silinmiş kategori örneği atlanır, bozuk örnek reddedilir. Öneri gruplama (D-06), kabul (oluştur/kullan, yalnız görünen ve hâlâ Gelen Kutusu'ndaki notlar, tekrar etkisiz), Gelen Kutusu adı ve boş ad reddi, yoksayma. Düzeltme örnekleri (sıra, sınır, Gelen Kutusu'na taşıma/uzun/silinen hariç); kuyruk örnekleri gönderir; uzak işlemci yalnız gerekli alanları; Claude `<duzeltmeler>` bölümü. Hatırlatma: ayar okuma, tetikleyici, tek kimlikle kur/sil, izin yoksa kurulmaz, bildirimde not metni yok. Render testleri (T43) 10/10. Typecheck, lint temiz. |
 | 20.12.2026 | P7 emülatör ön kontrolü (Claude tarafından, `Pixel_7_A36`) | PASS (kısmi) | Migration 5 mevcut verili cihazda açıldı. Hesap'ta «Gelen Kutusu hatırlatması»: ilk denemede «Kaydedilemedi» — Expo Go Android'de özel bildirim kanalı oluşturma yerel NullPointerException veriyordu; varsayılan kanala düşülerek düzeltildi. Sonra «Her gün» → Android izin penceresi → izin; Android alarmı ertesi gün 18:00'e kuruldu; «Kapalı»da silindi, tekrar açınca kuruldu. Bildirimin gerçekten gelmesi, AI önerisi ve düzeltme örneği (sunucu yeniden dağıtılmadı) görülmedi. iPhone denenmedi. |
+| 21.12.2026 | P8 otomatik (`npm test`: 36 dosya, 353 test; `npm run test:db`: 8 SQL testi) | PASS | Onay: kuyruk onaysız uzak işlemeyi bekletir, simülasyonda sormaz. Auth: kayıt (oturum/doğrulama), hatalar, sıfırlama, PKCE (RFC 7636 vektörü), kod değişimi tek sefer, Google URL, Apple nonce, şifre değiştirme, hesap silme. Sunucu: erişim modu, kullanıcı kimliğiyle hız sınırı, kalıcı kota 429, `delete-account` yalnız kendi hesabı. Eşitleme: iki cihaz ekle/düzenle/sil, silme kazanır, LWW, kategori birleştirme iki yön, kategori silme → Gelen Kutusu, başka hesap, gönderim hatasında giden kutusu korunur, bozuk uzak satır, hesap silinince bağ çözülür, tetikleyiciler. SQL (PGlite, gerçek Postgres): RLS izolasyonu, anon engeli, doğrudan yazma yasağı, LWW, silme kazanır, bozuk zaman/501 kayıt reddi, kota dakika/gün ve yalnız servis rolü, cascade. Ses yardımcıları, bağlantı temizleme, hızlı eylemler, görev hatırlatma planı ve senkronu, dışa aktarma. Typecheck ve lint temiz; `expo-doctor` 20/20; `expo prebuild` (Android) başarılı (klasör silindi). Cihazda test edilmedi. |
 
 ## Cihaz kontrol listeleri (P2–P5)
-Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §3 P3, §4 P4, §5 P5 iPhone + Android kabul). P2 listesinin 9–10. adımları P3 ile değişti (`#bozuk` artık doğrudan «İşlenemedi» kartı); güncel hali §3'tedir. P4 kurulumu: `docs/P4_KURULUM.md`.
+P8 (T44–T56) adım adım listesi: `docs/CIHAZ_TEST_REHBERI.md`. Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §3 P3, §4 P4, §5 P5 iPhone + Android kabul). P2 listesinin 9–10. adımları P3 ile değişti (`#bozuk` artık doğrudan «İşlenemedi» kartı); güncel hali §3'tedir. P4 kurulumu: `docs/P4_KURULUM.md`.
 
 ### P-UI cihaz kontrol listesi (iPhone, Expo Go) — T33
 1. Uygulamayı kapatıp aç. **Beklenen:** «Aklında ne var?» başlığı; giriş alanı odaklı, klavye kendiliğinden açık.
