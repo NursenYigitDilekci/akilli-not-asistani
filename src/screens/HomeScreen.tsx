@@ -223,11 +223,21 @@ export function HomeScreen() {
             <Text style={styles.appTitle} accessibilityRole="header">
               Aklında ne var?
             </Text>
-            {auth.config !== null && (
-              <Link href="/account" style={styles.headerLink} accessibilityRole="link">
-                {auth.session !== null ? 'Hesap' : 'Giriş yap'}
+            <View style={styles.headerLinks}>
+              <Link
+                href="/search"
+                style={styles.headerLink}
+                accessibilityRole="link"
+                accessibilityLabel="Notlarda ara"
+              >
+                Ara
               </Link>
-            )}
+              {auth.config !== null && (
+                <Link href="/account" style={styles.headerLink} accessibilityRole="link">
+                  {auth.session !== null ? 'Hesap' : 'Giriş yap'}
+                </Link>
+              )}
+            </View>
           </View>
 
           <Pressable
@@ -392,6 +402,10 @@ const makeStyles = (colors: Palette) =>
     fontSize: font.title,
     fontWeight: '700',
     color: colors.text,
+  },
+  headerLinks: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerLink: {
     marginLeft: spacing.md,

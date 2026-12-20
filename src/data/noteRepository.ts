@@ -1,5 +1,6 @@
 import { RECENT_NOTES_LIMIT, type Note, type NoteResult } from '../domain/note';
 import { isBlankNoteText } from '../domain/noteInput';
+import { matchesSearch, SEARCH_RESULT_LIMIT, searchTerms } from '../domain/search';
 import type { AppDatabase, SqlExecutor } from './database';
 
 type NoteRow = {
@@ -46,6 +47,33 @@ export async function listNotesByCategory(db: SqlExecutor, categoryId: string): 
     [categoryId],
   );
   return rows.map(toNote);
+}
+
+/**
+ * Tüm notlarda metin araması (BL-19), en yenisi önce. Eşleştirme Türkçe harf kurallarıyla
+ * uygulamada yapılır (SQLite `LIKE` «İ/ı»yı doğru karşılaştırmaz). Tek kullanıcılı yerel veri için
+ * notların taranması yeterince hızlıdır.
+ */
+export async function searchNotes(
+  db: SqlExecutor,
+  query: string,
+  limit: number = SEARCH_RESULT_LIMIT,
+): Promise<Note[]> {
+  const terms = searchTerms(query);
+  if (terms.length === 0) {
+    return [];
+  }
+  const rows = await db.getAll<NoteRow>(`${SELECT_NOTE} ORDER BY n.updated_at DESC, n.id DESC`);
+  const found: Note[] = [];
+  for (const row of rows) {
+    if (matchesSearch(row.text, terms)) {
+      found.push(toNote(row));
+      if (found.length >= limit) {
+        break;
+      }
+    }
+  }
+  return found;
 }
 
 export async function getNote(db: SqlExecutor, id: string): Promise<Note | null> {

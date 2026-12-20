@@ -15,6 +15,7 @@ import {
   listNotesByCategory,
   listRecentNotes,
   moveNote,
+  searchNotes,
   updateNoteText,
 } from '../noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../schema';
@@ -77,6 +78,26 @@ describe('noteRepository', () => {
   it('kategoriye göre listeler', async () => {
     expect((await listNotesByCategory(db, 'm')).map((n) => n.id)).toEqual(['n1']);
     expect(await listNotesByCategory(db, INBOX_CATEGORY_ID)).toEqual([]);
+  });
+
+  describe('searchNotes (BL-19)', () => {
+    it('tüm kategorilerde Türkçe harf kuralıyla arar, en yeni önce', async () => {
+      await addNote(db, 'n3', 'Sütçüye uğra', 'e', T9);
+      expect((await searchNotes(db, 'SÜT')).map((n) => n.id)).toEqual(['n3', 'n1']);
+      expect((await searchNotes(db, 'çamaşır')).map((n) => n.id)).toEqual(['n2']);
+    });
+
+    it('boş sorgu ve eşleşmeyen sorgu boş döner', async () => {
+      expect(await searchNotes(db, '  ')).toEqual([]);
+      expect(await searchNotes(db, 'yumurta')).toEqual([]);
+    });
+
+    it('sonuç sayısını sınırlar', async () => {
+      for (let i = 0; i < 5; i++) {
+        await addNote(db, `s${i}`, `Süt ${i}`, 'm', T9);
+      }
+      expect(await searchNotes(db, 'süt', 3)).toHaveLength(3);
+    });
   });
 
   describe('updateNoteText (AC-07)', () => {

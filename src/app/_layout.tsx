@@ -31,6 +31,7 @@ export default function RootLayout() {
               <Stack.Screen name="category/[id]" options={{ title: 'Kategori' }} />
               <Stack.Screen name="note/[id]" options={{ title: 'Not' }} />
               <Stack.Screen name="account" options={{ title: 'Hesap' }} />
+              <Stack.Screen name="search" options={{ title: 'Ara' }} />
             </Stack>
           </ProcessingProvider>
         </AuthProvider>
