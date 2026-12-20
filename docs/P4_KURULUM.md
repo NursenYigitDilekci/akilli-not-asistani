@@ -1,5 +1,5 @@
 # P4 — Kurulum rehberi (senin yapacağın adımlar)
-Tarih: 17.12.2026 | Versiyon: 1.2 | Durum: A tamamlandı ve doğrulandı (17.12.2026); B kullanıcı kararı
+Tarih: 20.12.2026 | Versiyon: 1.3 | Durum: A (17.12.2026) ve B (20.12.2026, Haiku 5.5) tamamlandı ve doğrulandı
 
 Bu adımlar hesap açma, giriş yapma ve ödeme içerdiği için senin tarafından yapılmalı (CLAUDE.md: dış etkili işlemler açık onay ister). Kod, testler ve kararlar hazır (ADR-016).
 
@@ -72,6 +72,13 @@ Bu iki değer istemcide bulunmak üzere tasarlanmıştır. AI anahtarı değildi
    - Ekrana girmek, anahtarın kabuk geçmişine düşmesini de engeller.
 5. İsteğe bağlı: `ANTHROPIC_MODEL` ile model seç. Varsayılan `claude-opus-5-5`. Daha ucuz seçenek `claude-haiku-5-5`.
 6. Değişiklik ilk istekte görünmezse fonksiyonu yeniden dağıt (A4'teki deploy komutu).
+
+Notlar (20.12.2026 kurulumundan):
+- **Max/Ultra/Team planı:** Plan her ay API kredisi içerir (Max: 100 USD; kart gerekmez, kredi bitince istekler durur, plana ücret yansımaz). claude.ai → **Settings → Billing → API credits** ile Console organizasyonuna bağlanır; yeni abonelikte 7 gün sonra açılır. Önce bu kredi, sonra satın alınmış bakiye harcanır. Plan tek organizasyona bağlanır ve sonradan kullanıcı tarafından değiştirilemez.
+- **Auto-reload** kapalı kalsın; böylece harcama en fazla mevcut bakiye kadar olur.
+- **Anahtar oluştururken** «Claude API'ye bağlan» ekranında **Başka bir yerde** seçilir. Son kullanma tarihi verilmesi önerilir (ör. 90 gün).
+- **Anahtarın süresi dolunca:** uygulama bozulmaz; yeni girişler 3 denemeden sonra «İşlenemedi» kartına düşer (ham metin korunur). Console'da yeni anahtar oluşturup Secrets'ta `ANTHROPIC_API_KEY` değerini güncelle, sonra kartlarda «Tekrar dene» de.
+- Secrets ekranında aynı adla girilen değer eskisinin yerine geçer («Add or replace secrets» → **Bulk save**).
 
 ### Yaklaşık maliyet (tahmin, garanti değil)
 Bir girişte yaklaşık 600 giriş token'ı gider: yönerge, kategoriler ve metin. Çıktı genelde 100–600 token arasıdır; düşük effort'taki düşünme de buna dahildir.
