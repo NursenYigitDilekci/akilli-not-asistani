@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '../auth/AuthProvider';
 import { DatabaseProvider } from '../data/DatabaseProvider';
+import { ReminderKeeper } from '../notifications/ReminderKeeper';
 import { ProcessingProvider } from '../processing/ProcessingProvider';
 import { useColors, useColorSchemeName } from '../ui/theme';
 
@@ -14,6 +15,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <DatabaseProvider>
+        <ReminderKeeper />
         <AuthProvider>
           <ProcessingProvider>
             <Stack
