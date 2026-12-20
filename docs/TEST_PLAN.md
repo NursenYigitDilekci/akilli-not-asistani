@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 20.12.2026 | Versiyon: 1.18 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android emülatörü çalışıyor, kontrol listesi kullanıcıda
+Tarih: 20.12.2026 | Versiyon: 1.19 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -70,6 +70,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 20.12.2026 | P-UI otomatik (toplam 192 test) + bundle | PASS | `categoryColor`: aynı kimlik aynı renk, palet dışı renk yok, dağılım, Gelen Kutusu nötr. Davranış testlerinin hepsi değişmeden geçti. Typecheck, lint temiz; `expo export` iOS derlendi. Ekranların görünümü otomatik test edilmedi (BL-17); iPhone listesi kullanıcıda. |
 | 20.12.2026 | T33 cihaz (P-UI kontrol listesi 1–11) | PASS – fiziksel iPhone, Expo Go | Açılışta klavye hazır; rozet ve açıklama; boş bölümler gizli; Kaydet'te mesaj ve titreşim; renkli çipler, Gelen Kutusu gri; çipten kategori ekranı; Kategoriler ekranında kart düzeni, ekle/yeniden adlandır/sil; yeniden adlandırmada renk korunur; not ve hesap ekranları yeni temada; klavye açıkken Kaydet erişilebilir. Android denenmedi. (kullanıcı bildirimi) |
 | 20.12.2026 | P5 Android ortamı (emülatör `Pixel_7_A36`, Android 36, Expo Go) | PASS (açılış) | Eski emülatörler gri ekranda kalıyordu: kullanıcı adındaki «ı» nedeniyle `/system` bağlanamıyor, kernel panic. ASCII yollarla (`C:\AndroidSdk`, `C:\AndroidAvd`) açıldı. Expo Go kuruldu, uygulama derlendi; ana ekran açıldı (rozet «Güvenli sunucu», klavye açık, Kaydet boşken pasif, Gelen Kutusu · 0). Kabul listesi (T31) henüz yürütülmedi. Typecheck, lint, 192 test geçti. |
+| 20.12.2026 | T31 Android kabul listesi 1–17 (emülatör `Pixel_7_A36`, Android 36, Expo Go, gerçek AI `claude-haiku-5-5`) | PASS – Android emülatörü | Kullanıcı «testlerin hepsi geçti» bildirdi: AC-01, 02, 03, 04, 05, 07–18, 20, 23, 26, 27, 29 ve T33 görünüm. Gözlem: emülatör boş başladı; kategoriler iPhone'dan gelmedi — beklenen (local-first, bulut senkronu yok, PRD D-09, BL-11). AC-06, 19, 21, 24, 25 Android'de elle denenmedi (gerçek AI modunda tetiklenemiyor); otomatik testlerde ve iPhone'da geçti — açık sapma, kullanıcı kararı bekliyor. Fiziksel Android cihaz denenmedi. (kullanıcı bildirimi) |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §3 P3, §4 P4, §5 P5 iPhone + Android kabul). P2 listesinin 9–10. adımları P3 ile değişti (`#bozuk` artık doğrudan «İşlenemedi» kartı); güncel hali §3'tedir. P4 kurulumu: `docs/P4_KURULUM.md`.
