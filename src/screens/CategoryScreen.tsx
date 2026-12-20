@@ -4,12 +4,14 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { FailedInputList } from '../components/FailedInputList';
 import { NoteList } from '../components/NoteList';
+import { SuggestionList } from '../components/SuggestionList';
 import { EmptyState, Section } from '../components/Section';
 import { getCategory } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
 import { listFailedInputs } from '../data/noteInputRepository';
 import { deleteNotesInCategory, listNotesByCategory } from '../data/noteRepository';
+import { type CategorySuggestion, listCategorySuggestions } from '../data/suggestionRepository';
 import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import type { NoteInput } from '../domain/noteInput';
@@ -22,7 +24,13 @@ import {
 
 type Props = { categoryId: string };
 
-type CategoryDetail = { category: Category | null; notes: Note[]; failed: NoteInput[] };
+type CategoryDetail = {
+  category: Category | null;
+  notes: Note[];
+  failed: NoteInput[];
+  /** Yalnız Gelen Kutusu'nda: AI kategori önerileri (BL-07). */
+  suggestions: CategorySuggestion[];
+};
 
 /**
  * Bir kategorinin notları (PRD: notları kategori altında ve Gelen Kutusu'nda görüntüleme).
@@ -38,6 +46,7 @@ export function CategoryScreen({ categoryId }: Props) {
         category,
         notes: await listNotesByCategory(db, categoryId),
         failed: category?.isInbox === true ? await listFailedInputs(db) : [],
+        suggestions: category?.isInbox === true ? await listCategorySuggestions(db) : [],
       };
     },
     [categoryId],
@@ -46,6 +55,7 @@ export function CategoryScreen({ categoryId }: Props) {
     category: null,
     notes: [],
     failed: [],
+    suggestions: [],
   });
   const { state, run } = useProcessing();
   const db = useDatabase();
@@ -128,6 +138,9 @@ export function CategoryScreen({ categoryId }: Props) {
       )}
       {status === 'ready' && data.category !== null && (
         <>
+          {data.suggestions.length > 0 && (
+            <SuggestionList suggestions={data.suggestions} onChanged={() => reload()} />
+          )}
           {data.failed.length > 0 && (
             <Section title="İşlenemedi">
               <FailedInputList inputs={data.failed} onChanged={handleFailedChanged} />

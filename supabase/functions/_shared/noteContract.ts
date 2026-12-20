@@ -20,6 +20,17 @@ export type ProcessRequest = {
    * tarihe çevrilir. Eski istemciler göndermez; o zaman tarih çıkarılmaz.
    */
   today?: string;
+  /**
+   * Kullanıcının elle düzelttiği son notlar (BL-08): «bu metni kullanıcı bu kategoriye koydu».
+   * Benzer notlar için örnektir; model eğitilmez. Eski istemciler göndermez.
+   */
+  examples?: readonly CorrectionExample[];
+};
+
+/** Kullanıcının bir notu elle taşıdığı kategori (BL-08). `categoryId` istekteki kategorilerden biri. */
+export type CorrectionExample = {
+  text: string;
+  categoryId: string;
 };
 
 /** Not türü: bilgi notu ya da yapılacak iş (BL-03). */
@@ -35,6 +46,11 @@ export type ValidatedNote = {
   kind: NoteKind;
   /** `YYYY-MM-DD`, geçerli bir takvim günü; yoksa `null`. */
   dueDate: string | null;
+  /**
+   * Not Gelen Kutusu'na giderse AI'ın önerdiği yeni kategori adı (BL-07); yoksa `null`.
+   * Yalnız öneridir: kategoriyi kullanıcı onaylarsa uygulama oluşturur.
+   */
+  suggestedCategory: string | null;
 };
 
 export type ValidatedOutput =
@@ -50,7 +66,24 @@ export const REQUEST_LIMITS = {
   maxCategories: 50,
   maxIdLength: 100,
   maxCategoryNameLength: 100,
+  maxExamples: 10,
+  maxExampleTextLength: 300,
 } as const;
+
+/** Önerilen kategori adının en fazla uzunluğu (BL-07). */
+export const MAX_SUGGESTED_CATEGORY_LENGTH = 40;
+
+/** Öneri adı kabul edilebilir mi: kırpılmış, boş değil, tek satır, kısa. Değilse `null`. */
+export function cleanSuggestedCategory(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const name = value.trim();
+  if (name.length === 0 || name.length > MAX_SUGGESTED_CATEGORY_LENGTH || /[\r\n\t]/.test(name)) {
+    return null;
+  }
+  return name;
+}
 
 /** `YYYY-MM-DD` biçiminde, gerçek bir takvim günü mü? (2026-02-30 geçersiz.) */
 export function isValidDateKey(value: unknown): value is string {
@@ -82,6 +115,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * - `kind` yalnız tam olarak `"task"` ise görev; başka her değer veya yokluğu → `note`.
  * - `dueDate` geçerli bir `YYYY-MM-DD` takvim günü değilse → `null`. Geçersiz tür/tarih notu
  *   düşürmez; yalnız o alan boş kalır.
+ * - `suggestedCategory` yalnız not Gelen Kutusu'na gidiyorsa ve kısa, tek satırlık bir adsa
+ *   tutulur; aksi halde `null`. Öneri hiçbir zaman kendiliğinden kategori oluşturmaz.
  *
  * Yanıttaki diğer alanlar yok sayılır; yanıt hiçbir zaman komut olarak işletilmez.
  */
@@ -112,7 +147,9 @@ export function validateProcessorOutput(
         : null;
     const kind: NoteKind = item.kind === 'task' ? 'task' : 'note';
     const dueDate = isValidDateKey(item.dueDate) ? item.dueDate : null;
-    notes.push({ text, categoryId, kind, dueDate });
+    const suggestedCategory =
+      categoryId === null ? cleanSuggestedCategory(item.suggestedCategory) : null;
+    notes.push({ text, categoryId, kind, dueDate, suggestedCategory });
   }
 
   return notes.length === 0 ? { ok: false, error: 'malformed' } : { ok: true, notes };
@@ -130,7 +167,7 @@ export function validateProcessRequest(body: unknown): RequestValidation {
   if (!isRecord(body)) {
     return { ok: false, error: 'body_not_object' };
   }
-  const { inputId, rawText, categories, today } = body;
+  const { inputId, rawText, categories, today, examples } = body;
   if (
     typeof inputId !== 'string' ||
     inputId.length === 0 ||
@@ -166,6 +203,28 @@ export function validateProcessRequest(body: unknown): RequestValidation {
   if (today !== undefined && !isValidDateKey(today)) {
     return { ok: false, error: 'invalid_today' };
   }
+  const cleanedExamples: CorrectionExample[] = [];
+  if (examples !== undefined) {
+    if (!Array.isArray(examples) || examples.length > REQUEST_LIMITS.maxExamples) {
+      return { ok: false, error: 'invalid_examples' };
+    }
+    const categoryIds = new Set(cleaned.map((category) => category.id));
+    for (const example of examples) {
+      if (
+        !isRecord(example) ||
+        typeof example.text !== 'string' ||
+        example.text.trim().length === 0 ||
+        example.text.length > REQUEST_LIMITS.maxExampleTextLength ||
+        typeof example.categoryId !== 'string'
+      ) {
+        return { ok: false, error: 'invalid_examples' };
+      }
+      // Bu arada silinmiş kategoriye ait örnek sessizce atlanır.
+      if (categoryIds.has(example.categoryId)) {
+        cleanedExamples.push({ text: example.text, categoryId: example.categoryId });
+      }
+    }
+  }
   return {
     ok: true,
     request: {
@@ -173,6 +232,7 @@ export function validateProcessRequest(body: unknown): RequestValidation {
       rawText,
       categories: cleaned,
       ...(today === undefined ? {} : { today }),
+      ...(cleanedExamples.length === 0 ? {} : { examples: cleanedExamples }),
     },
   };
 }

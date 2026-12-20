@@ -57,6 +57,9 @@ export function NoteList({ notes, emptyMessage, showCategory = false, onChanged 
         const done = isTask && note.completedAt !== null;
         const due =
           note.dueDate === null ? null : dueLabel(note.dueDate, today, isTask && !done);
+        // AI önerisi yalnız Gelen Kutusu'ndaki notta anlamlı (BL-07).
+        const suggestion =
+          note.categoryId === INBOX_CATEGORY_ID ? note.suggestedCategory : null;
         return (
           <View key={note.id} style={styles.card}>
             {isTask && (
@@ -82,7 +85,7 @@ export function NoteList({ notes, emptyMessage, showCategory = false, onChanged 
               <Text style={[styles.text, done && styles.textDone]} numberOfLines={3}>
                 {note.text}
               </Text>
-              {(showCategory || due !== null) && (
+              {(showCategory || due !== null || suggestion !== null) && (
                 <View style={styles.meta}>
                   {showCategory && (
                     <CategoryChip
@@ -96,6 +99,9 @@ export function NoteList({ notes, emptyMessage, showCategory = false, onChanged 
                     <Text style={[styles.due, due.overdue && styles.dueOverdue]}>
                       {due.overdue ? `Gecikti · ${due.text}` : due.text}
                     </Text>
+                  )}
+                  {suggestion !== null && (
+                    <Text style={styles.suggestion}>Öneri: {suggestion}</Text>
                   )}
                 </View>
               )}
@@ -176,5 +182,9 @@ const makeStyles = (colors: Palette) =>
     },
     dueOverdue: {
       color: colors.danger,
+    },
+    suggestion: {
+      fontSize: font.caption,
+      color: colors.success,
     },
   });

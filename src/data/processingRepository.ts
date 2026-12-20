@@ -9,6 +9,8 @@ export type NoteToApply = {
   kind?: NoteKind;
   /** Doğrulanmış `YYYY-MM-DD`. */
   dueDate?: string | null;
+  /** AI'ın önerdiği kategori adı (BL-07); yalnız not Gelen Kutusu'na giderse saklanır. */
+  suggestedCategory?: string | null;
 };
 
 export type ApplyProcessingParams = {
@@ -77,10 +79,24 @@ export async function applyProcessingResult(
         inInbox += 1;
       }
       const at = new Date(base - index).toISOString();
+      // Kategori bu arada silindiyse (D-08) öneri de anlamlı değildir; yalnız AI'ın kendisi
+      // Gelen Kutusu dediği notta tutulur.
+      const suggested =
+        note.categoryId === null ? (note.suggestedCategory?.trim() || null) : null;
       await tx.run(
-        `INSERT INTO notes (id, text, category_id, created_at, updated_at, kind, due_date)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [newId(), note.text, categoryId, at, at, note.kind ?? 'note', note.dueDate ?? null],
+        `INSERT INTO notes
+           (id, text, category_id, created_at, updated_at, kind, due_date, suggested_category)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newId(),
+          note.text,
+          categoryId,
+          at,
+          at,
+          note.kind ?? 'note',
+          note.dueDate ?? null,
+          suggested,
+        ],
       );
     }
     return { kind: 'applied', created: notes.length, inInbox } as const;

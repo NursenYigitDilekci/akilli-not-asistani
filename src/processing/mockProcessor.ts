@@ -133,7 +133,19 @@ export function guessDueDate(part: string, today: string | undefined): string | 
 }
 
 /** Gecikmesiz, saf mock sonucu. Testler ve `createMockProcessor` kullanır. */
-export function mockProcess({ rawText, categories, today }: ProcessRequest): unknown {
+/**
+ * Düzeltme örneği (BL-08): kullanıcı aynı metni daha önce elle bir kategoriye taşıdıysa o kategori.
+ * Karşılaştırma harf büyüklüğü ve baş/son boşluktan bağımsızdır; benzerlik aranmaz.
+ */
+export function exampleCategoryId(
+  part: string,
+  examples: ProcessRequest['examples'],
+): string | null {
+  const key = categoryNameKey(part);
+  return examples?.find((example) => categoryNameKey(example.text) === key)?.categoryId ?? null;
+}
+
+export function mockProcess({ rawText, categories, today, examples }: ProcessRequest): unknown {
   if (toTurkishLowerCase(rawText).includes(MOCK_MALFORMED_MARKER)) {
     return { notes: 'bozuk yanıt simülasyonu' };
   }
@@ -142,7 +154,7 @@ export function mockProcess({ rawText, categories, today }: ProcessRequest): unk
       text: capitalizeFirst(part),
       categoryId: toTurkishLowerCase(part).includes(MOCK_UNKNOWN_MARKER)
         ? MOCK_UNKNOWN_CATEGORY_ID
-        : guessCategoryId(part, categories),
+        : (exampleCategoryId(part, examples) ?? guessCategoryId(part, categories)),
       kind: guessKind(part),
       dueDate: guessDueDate(part, today),
     })),

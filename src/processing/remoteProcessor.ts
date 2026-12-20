@@ -61,6 +61,11 @@ export function createRemoteProcessor(deps: RemoteProcessorDeps): NoteProcessor 
         rawText: request.rawText,
         categories: request.categories.map(({ id, name }) => ({ id, name })),
         ...(request.today === undefined ? {} : { today: request.today }),
+        ...(request.examples === undefined || request.examples.length === 0
+          ? {}
+          : {
+              examples: request.examples.map(({ text, categoryId }) => ({ text, categoryId })),
+            }),
       }),
     });
   }

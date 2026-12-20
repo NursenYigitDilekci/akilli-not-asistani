@@ -216,7 +216,7 @@ describe('migration 4 — not türü, tarih, tamamlanma ve ayarlar (ADR-018)', (
       'INSERT INTO notes (id, text, category_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
       ['n1', 'Süt al', INBOX_CATEGORY_ID, NOW, NOW],
     );
-    await migrate(db, () => NOW);
+    await migrate(db, () => NOW, 4);
     expect(await getSchemaVersion(db)).toBe(4);
     const row = await db.getFirst<{ text: string; kind: string; due_date: null; completed_at: null }>(
       'SELECT text, kind, due_date, completed_at FROM notes WHERE id = ?',
@@ -243,5 +243,43 @@ describe('migration 4 — not türü, tarih, tamamlanma ve ayarlar (ADR-018)', (
     await expect(
       db.run('INSERT INTO app_settings (key, value) VALUES (?, ?)', ['a', '2']),
     ).rejects.toThrow(/UNIQUE|PRIMARY/);
+  });
+});
+
+describe('migration 5 — kategori önerisi ve düzeltmeler (BL-07, BL-08)', () => {
+  let db: AppDatabase;
+
+  beforeEach(() => {
+    db = openNodeDatabase();
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  it('sürüm 4 verisini korur; yeni alanlar boş başlar', async () => {
+    await migrate(db, () => NOW, 4);
+    await db.run(
+      'INSERT INTO notes (id, text, category_id, created_at, updated_at, kind) VALUES (?, ?, ?, ?, ?, ?)',
+      ['n1', 'Süt al', INBOX_CATEGORY_ID, NOW, NOW, 'task'],
+    );
+    await migrate(db, () => NOW);
+    expect(await getSchemaVersion(db)).toBe(5);
+    expect(
+      await db.getFirst(
+        'SELECT text, kind, suggested_category, category_corrected_at FROM notes WHERE id = ?',
+        ['n1'],
+      ),
+    ).toEqual({ text: 'Süt al', kind: 'task', suggested_category: null, category_corrected_at: null });
+  });
+
+  it('boş öneri adını reddeder', async () => {
+    await migrate(db, () => NOW);
+    await expect(
+      db.run(
+        'INSERT INTO notes (id, text, category_id, created_at, updated_at, suggested_category) VALUES (?, ?, ?, ?, ?, ?)',
+        ['n1', 'Deneme', INBOX_CATEGORY_ID, NOW, NOW, '  '],
+      ),
+    ).rejects.toThrow(/CHECK/);
   });
 });

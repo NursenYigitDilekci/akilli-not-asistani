@@ -21,11 +21,12 @@ type NoteRow = {
   kind: string;
   due_date: string | null;
   completed_at: string | null;
+  suggested_category: string | null;
 };
 
 const SELECT_NOTE = `
   SELECT n.id, n.text, n.category_id, c.name AS category_name, n.created_at, n.updated_at,
-         n.kind, n.due_date, n.completed_at
+         n.kind, n.due_date, n.completed_at, n.suggested_category
   FROM notes n
   JOIN categories c ON c.id = n.category_id`;
 
@@ -40,6 +41,7 @@ function toNote(row: NoteRow): Note {
     kind: row.kind === 'task' ? 'task' : 'note',
     dueDate: row.due_date,
     completedAt: row.completed_at,
+    suggestedCategory: row.suggested_category,
   };
 }
 
@@ -232,7 +234,10 @@ export async function updateNoteText(
   return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
 }
 
-/** Notu başka kategoriye taşır (AC-09). Hedef kategori var olmalıdır. */
+/**
+ * Notu başka kategoriye taşır (AC-09). Hedef kategori var olmalıdır. Elle taşıma bir düzeltmedir:
+ * zamanı kaydedilir (BL-08) ve AI önerisi artık gereksiz olduğu için silinir (BL-07).
+ */
 export async function moveNote(
   db: AppDatabase,
   id: string,
@@ -247,11 +252,39 @@ export async function moveNote(
       return { ok: false, error: 'category_not_found' } as const;
     }
     const result = await tx.run(
-      'UPDATE notes SET category_id = ?, updated_at = ? WHERE id = ?',
-      [categoryId, updatedAt, id],
+      `UPDATE notes
+       SET category_id = ?, updated_at = ?, category_corrected_at = ?, suggested_category = NULL
+       WHERE id = ?`,
+      [categoryId, updatedAt, updatedAt, id],
     );
     return result.changes > 0 ? ({ ok: true } as const) : ({ ok: false, error: 'not_found' } as const);
   });
+}
+
+/** AI'ya gönderilen en fazla düzeltme örneği ve örnek metnin en fazla uzunluğu (BL-08). */
+export const CORRECTION_EXAMPLE_LIMIT = 10;
+export const CORRECTION_EXAMPLE_MAX_LENGTH = 300;
+
+export type CorrectionExampleRow = { text: string; categoryId: string };
+
+/**
+ * Kullanıcının elle taşıdığı son notlar (BL-08): en yeni düzeltme önce. Gelen Kutusu'na taşıma ve
+ * uzun metinler örnek olmaz. Not silinirse örnek de kalmaz; metin düzenlendiyse güncel hali gider.
+ */
+export async function listCorrectionExamples(
+  db: SqlExecutor,
+  limit: number = CORRECTION_EXAMPLE_LIMIT,
+): Promise<CorrectionExampleRow[]> {
+  const rows = await db.getAll<{ text: string; category_id: string }>(
+    `SELECT n.text, n.category_id
+     FROM notes n
+     JOIN categories c ON c.id = n.category_id
+     WHERE n.category_corrected_at IS NOT NULL AND c.is_inbox = 0 AND length(n.text) <= ?
+     ORDER BY n.category_corrected_at DESC, n.id DESC
+     LIMIT ?`,
+    [CORRECTION_EXAMPLE_MAX_LENGTH, limit],
+  );
+  return rows.map((row) => ({ text: row.text, categoryId: row.category_id }));
 }
 
 /** Notu kalıcı siler (AC-08). Zaten yoksa not_found döner. */

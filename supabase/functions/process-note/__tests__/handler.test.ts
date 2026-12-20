@@ -89,8 +89,8 @@ describe('process-note handler', () => {
         status: 200,
         body: {
           notes: [
-            { text: 'Süt al', categoryId: 'm', kind: 'note', dueDate: null },
-            { text: 'Yarın toplantı var', categoryId: null, kind: 'note', dueDate: null },
+            { text: 'Süt al', categoryId: 'm', kind: 'note', dueDate: null, suggestedCategory: null },
+            { text: 'Yarın toplantı var', categoryId: null, kind: 'note', dueDate: null, suggestedCategory: null },
           ],
           engine: 'claude',
         },

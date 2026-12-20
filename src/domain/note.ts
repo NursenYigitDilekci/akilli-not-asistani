@@ -14,6 +14,8 @@ export type Note = {
   dueDate: string | null;
   /** Görev tamamlandıysa zamanı (BL-04); notlarda her zaman `null`. */
   completedAt: string | null;
+  /** Gelen Kutusu'ndaki not için AI'ın önerdiği kategori adı (BL-07); yoksa `null`. */
+  suggestedCategory: string | null;
 };
 
 export type NoteError = 'empty' | 'not_found' | 'category_not_found' | 'invalid_date' | 'not_task';

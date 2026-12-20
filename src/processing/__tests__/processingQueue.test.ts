@@ -10,7 +10,7 @@ import {
   listFailedInputs,
   listPendingInputs,
 } from '../../data/noteInputRepository';
-import { listNotesByCategory, listRecentNotes } from '../../data/noteRepository';
+import { listNotesByCategory, listRecentNotes, moveNote } from '../../data/noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
 import { createMockProcessor } from '../mockProcessor';
@@ -222,6 +222,26 @@ describe('işleme kuyruğu', () => {
       calls[1].resolve({ notes: [{ text: 'Rapor yaz', categoryId: 'i' }] });
       await done;
       expect(await listPendingInputs(db)).toEqual([]);
+    });
+
+    it('elle düzeltilen notları örnek olarak gönderir; örnek yoksa alan gönderilmez (BL-08)', async () => {
+      const { processor, calls } = controllableProcessor();
+      const queue = createProcessingQueue(makeDeps(db, processor, clock));
+      await addInput(db, 'Vitamin al');
+      let done = queue.run();
+      await flush();
+      expect(calls[0].request.examples).toBeUndefined();
+      calls[0].resolve({ notes: [{ text: 'Vitamin al', categoryId: null }] });
+      await done;
+
+      const [note] = await listNotesByCategory(db, INBOX_CATEGORY_ID);
+      await moveNote(db, note.id, 'm', clock.now());
+      await addInput(db, 'Magnezyum al');
+      done = queue.run();
+      await flush();
+      expect(calls[1].request.examples).toEqual([{ text: 'Vitamin al', categoryId: 'm' }]);
+      calls[1].resolve({ notes: [{ text: 'Magnezyum al', categoryId: 'm' }] });
+      await done;
     });
 
     it('paralel run() çağrıları aynı girişi iki kez işlemez', async () => {

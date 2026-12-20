@@ -88,8 +88,8 @@ describe('mock işlemci — PRD örnekleri', () => {
     expect(validateProcessorOutput(raw, IDS)).toEqual({
       ok: true,
       notes: [
-        { text: 'Süt al', categoryId: 'c-market', kind: 'task', dueDate: null },
-        { text: 'Rapor yaz #bilinmeyen', categoryId: null, kind: 'task', dueDate: null },
+        { text: 'Süt al', categoryId: 'c-market', kind: 'task', dueDate: null, suggestedCategory: null },
+        { text: 'Rapor yaz #bilinmeyen', categoryId: null, kind: 'task', dueDate: null, suggestedCategory: null },
       ],
     });
   });
@@ -118,8 +118,8 @@ describe('mock işlemci — tür ve tarih (ADR-018)', () => {
     expect(validateProcessorOutput(raw, IDS)).toEqual({
       ok: true,
       notes: [
-        { text: 'Yarın Zehra’yı ara', categoryId: null, kind: 'task', dueDate: '2026-12-21' },
-        { text: 'Toplantı güzeldi', categoryId: 'c-is', kind: 'note', dueDate: null },
+        { text: 'Yarın Zehra’yı ara', categoryId: null, kind: 'task', dueDate: '2026-12-21', suggestedCategory: null },
+        { text: 'Toplantı güzeldi', categoryId: 'c-is', kind: 'note', dueDate: null, suggestedCategory: null },
       ],
     });
   });
@@ -245,5 +245,21 @@ describe('mock hata simülasyonları (P3)', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('mock işlemci — düzeltme örnekleri (BL-08)', () => {
+  it('aynı metin daha önce elle taşındıysa o kategoriye koyar (büyük/küçük harf fark etmez)', () => {
+    const raw = mockProcess({
+      ...request('vitamin al, portakal al'),
+      examples: [{ text: 'Vitamin Al', categoryId: 'c-ev' }],
+    });
+    expect(validateProcessorOutput(raw, IDS)).toMatchObject({
+      ok: true,
+      notes: [
+        { text: 'Vitamin al', categoryId: 'c-ev' },
+        { text: 'Portakal al', categoryId: null },
+      ],
+    });
   });
 });

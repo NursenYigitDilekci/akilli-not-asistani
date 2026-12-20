@@ -63,13 +63,13 @@ const textReply = (text: string, extra: Record<string, unknown> = {}) => ({
 describe('claudeEngine', () => {
   it('yapılandırılmış çıktı, düşük effort ve reddetme yedeğiyle istek atar', async () => {
     const { engine, sent } = setup(
-      textReply(JSON.stringify({ notes: [{ text: 'Süt al', categoryId: 'm', kind: 'task', dueDate: null }] })),
+      textReply(JSON.stringify({ notes: [{ text: 'Süt al', categoryId: 'm', kind: 'task', dueDate: null, suggestedCategory: null }] })),
     );
     const result = await engine.run(request);
 
     expect(result).toEqual({
       kind: 'ok',
-      output: { notes: [{ text: 'Süt al', categoryId: 'm', kind: 'task', dueDate: null }] },
+      output: { notes: [{ text: 'Süt al', categoryId: 'm', kind: 'task', dueDate: null, suggestedCategory: null }] },
       usage: { model: DEFAULT_MODEL, inputTokens: 120, outputTokens: 30 },
     });
     expect(sent).toHaveLength(1);
@@ -102,6 +102,19 @@ describe('claudeEngine', () => {
     expect(text.startsWith('Bugün: 2026-12-20, Pazar\n')).toBe(true);
     expect(SYSTEM_PROMPT).toContain('kind:');
     expect(SYSTEM_PROMPT).toContain('dueDate:');
+  });
+
+  it('düzeltmeleri ayrı veri bölümünde gönderir; öneri kuralı talimatta (BL-07, BL-08)', () => {
+    expect(buildUserMessage(request)).not.toContain('<duzeltmeler>');
+    expect(buildUserMessage({ ...request, examples: [] })).not.toContain('<duzeltmeler>');
+    const text = buildUserMessage({
+      ...request,
+      examples: [{ text: 'Vitamin al', categoryId: 'm' }],
+    });
+    expect(text).toContain('<duzeltmeler>\n[{"text":"Vitamin al","categoryId":"m"}]\n</duzeltmeler>');
+    expect(text.indexOf('</duzeltmeler>')).toBeLessThan(text.indexOf('<giris>'));
+    expect(SYSTEM_PROMPT).toContain('suggestedCategory:');
+    expect(SYSTEM_PROMPT).toContain('<duzeltmeler>');
   });
 
   it('yedeği desteklemeyen modelde fallbacks gönderilmez', async () => {

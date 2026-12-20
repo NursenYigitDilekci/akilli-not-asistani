@@ -7,6 +7,7 @@ import {
   recordFailure,
 } from '../data/noteInputRepository';
 import { applyProcessingResult } from '../data/processingRepository';
+import { listCorrectionExamples } from '../data/noteRepository';
 import {
   MAX_AUTO_ATTEMPTS,
   retryDelayMs,
@@ -125,6 +126,11 @@ async function attempt(deps: ProcessingQueueDeps, input: NoteInput): Promise<Att
   try {
     const categories = (await listCategories(db)).filter((category) => !category.isInbox);
     validIds = new Set(categories.map((category) => category.id));
+    const ids = validIds;
+    // Kullanıcının elle düzelttiği son notlar örnek olarak gider (BL-08).
+    const examples = (await listCorrectionExamples(db)).filter((example) =>
+      ids.has(example.categoryId),
+    );
     raw = await callWithTimeout(
       processor.process({
         inputId: input.id,
@@ -132,6 +138,7 @@ async function attempt(deps: ProcessingQueueDeps, input: NoteInput): Promise<Att
         categories: categories.map(({ id, name }) => ({ id, name })),
         // Göreli tarihler («yarın») cihazın yerel gününe göre çözülür (ADR-018).
         today: localDateKey(new Date(now())),
+        ...(examples.length === 0 ? {} : { examples }),
       }),
       processor.timeoutMs,
       timers,

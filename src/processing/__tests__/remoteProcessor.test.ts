@@ -66,6 +66,17 @@ describe('remoteProcessor', () => {
     expect(engines).toEqual(['claude']);
   });
 
+  it('bugünün tarihini ve düzeltme örneklerini yalnız gerekli alanlarla gönderir (ADR-018, BL-08)', async () => {
+    const { processor, calls } = setup([{ status: 200, body: { notes: [] } }]);
+    const examples = [{ text: 'Vitamin al', categoryId: 'm', noteId: 'gizli' }];
+    await processor.process({ ...request, today: '2026-12-20', examples } as ProcessRequest);
+    expect(calls[0].body).toMatchObject({
+      today: '2026-12-20',
+      examples: [{ text: 'Vitamin al', categoryId: 'm' }],
+    });
+    expect((calls[0].body as { examples: object[] }).examples[0]).not.toHaveProperty('noteId');
+  });
+
   it('oturum yoksa istek atmadan signed_out', async () => {
     const { processor, calls } = setup([{ status: 200 }], [null]);
     await expect(processor.process(request)).rejects.toEqual(new ProcessorAuthError('signed_out'));

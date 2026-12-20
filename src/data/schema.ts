@@ -119,6 +119,19 @@ const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    // AI kategori önerisi (BL-07) ve düzeltmelerden öğrenme (BL-08). `suggested_category` yalnız
+    // Gelen Kutusu'ndaki notta anlamlıdır; not taşınınca silinir. `category_corrected_at` kullanıcı
+    // notu elle taşıdığında dolar; son düzeltmeler AI'ya örnek olarak gönderilir.
+    version: 5,
+    up: async (tx) => {
+      await tx.exec(`
+        ALTER TABLE notes ADD COLUMN suggested_category TEXT CHECK (suggested_category IS NULL OR length(trim(suggested_category)) > 0);
+        ALTER TABLE notes ADD COLUMN category_corrected_at TEXT;
+        CREATE INDEX idx_notes_corrected ON notes(category_corrected_at) WHERE category_corrected_at IS NOT NULL;
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
