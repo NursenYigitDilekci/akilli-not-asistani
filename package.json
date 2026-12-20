@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
+    "@electric-sql/pglite": "^0.6.3",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/node": "^24.19.5",
@@ -50,7 +51,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "eval:ai": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/aiEval/run.mts"
+    "eval:ai": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/aiEval/run.mts",
+    "test:db": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test supabase/dbtests/migrations.dbtest.mts"
   },
   "private": true,
   "jest": {

@@ -132,6 +132,103 @@ const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    // Bulut eşitleme (BL-11, ADR-021). Her not ve kategori, son değişiklik zamanını (`modified_at`,
+    // «son yazan kazanır» için) taşır. Değişiklikler tetikleyicilerle `sync_outbox`'a, silinenler
+    // `sync_tombstones`'a yazılır; eşitleme kapalıyken de tutulur ki sonradan açıldığında silinen
+    // kayıt buluttan geri gelmesin. Uzaktan gelen kayıt uygulanırken `sync_state.applying` bayrağı
+    // tetikleyicileri susturur. Gelen Kutusu sabit kimliklidir ve eşitlenmez. Güncellemede zaman
+    // önceki değerden en az 2 ms ileri gider: başka cihazdan gelmiş (saati ileri) bir değişiklikten
+    // sonra yapılan yerel düzenleme yine «daha yeni» sayılır.
+    version: 6,
+    up: async (tx) => {
+      await tx.exec(`
+        ALTER TABLE categories ADD COLUMN modified_at TEXT;
+        ALTER TABLE notes ADD COLUMN modified_at TEXT;
+        UPDATE categories SET modified_at = created_at;
+        UPDATE notes SET modified_at = updated_at;
+
+        CREATE TABLE sync_state (
+          key TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
+        );
+        CREATE TABLE sync_outbox (
+          entity TEXT NOT NULL CHECK (entity IN ('category', 'note')),
+          row_id TEXT NOT NULL,
+          seq INTEGER NOT NULL,
+          PRIMARY KEY (entity, row_id)
+        );
+        CREATE TABLE sync_tombstones (
+          entity TEXT NOT NULL CHECK (entity IN ('category', 'note')),
+          row_id TEXT NOT NULL,
+          deleted_at TEXT NOT NULL,
+          PRIMARY KEY (entity, row_id)
+        );
+
+        CREATE TRIGGER trg_notes_sync_insert AFTER INSERT ON notes
+        WHEN NOT EXISTS (SELECT 1 FROM sync_state WHERE key = 'applying')
+        BEGIN
+          UPDATE notes SET modified_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = NEW.id;
+          INSERT INTO sync_outbox (entity, row_id, seq)
+            VALUES ('note', NEW.id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_outbox))
+            ON CONFLICT (entity, row_id) DO UPDATE SET seq = excluded.seq;
+        END;
+
+        CREATE TRIGGER trg_notes_sync_update AFTER UPDATE ON notes
+        WHEN NEW.modified_at IS OLD.modified_at
+          AND NOT EXISTS (SELECT 1 FROM sync_state WHERE key = 'applying')
+        BEGIN
+          UPDATE notes SET modified_at = strftime('%Y-%m-%dT%H:%M:%fZ',
+            max(julianday('now'), COALESCE(julianday(OLD.modified_at) + 2 / 86400000.0, 0)))
+          WHERE id = NEW.id;
+          INSERT INTO sync_outbox (entity, row_id, seq)
+            VALUES ('note', NEW.id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_outbox))
+            ON CONFLICT (entity, row_id) DO UPDATE SET seq = excluded.seq;
+        END;
+
+        CREATE TRIGGER trg_notes_sync_delete AFTER DELETE ON notes
+        WHEN NOT EXISTS (SELECT 1 FROM sync_state WHERE key = 'applying')
+        BEGIN
+          INSERT OR REPLACE INTO sync_tombstones (entity, row_id, deleted_at)
+            VALUES ('note', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+          INSERT INTO sync_outbox (entity, row_id, seq)
+            VALUES ('note', OLD.id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_outbox))
+            ON CONFLICT (entity, row_id) DO UPDATE SET seq = excluded.seq;
+        END;
+
+        CREATE TRIGGER trg_categories_sync_insert AFTER INSERT ON categories
+        WHEN NEW.is_inbox = 0 AND NOT EXISTS (SELECT 1 FROM sync_state WHERE key = 'applying')
+        BEGIN
+          UPDATE categories SET modified_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = NEW.id;
+          INSERT INTO sync_outbox (entity, row_id, seq)
+            VALUES ('category', NEW.id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_outbox))
+            ON CONFLICT (entity, row_id) DO UPDATE SET seq = excluded.seq;
+        END;
+
+        CREATE TRIGGER trg_categories_sync_update AFTER UPDATE ON categories
+        WHEN NEW.is_inbox = 0 AND NEW.modified_at IS OLD.modified_at
+          AND NOT EXISTS (SELECT 1 FROM sync_state WHERE key = 'applying')
+        BEGIN
+          UPDATE categories SET modified_at = strftime('%Y-%m-%dT%H:%M:%fZ',
+            max(julianday('now'), COALESCE(julianday(OLD.modified_at) + 2 / 86400000.0, 0)))
+          WHERE id = NEW.id;
+          INSERT INTO sync_outbox (entity, row_id, seq)
+            VALUES ('category', NEW.id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_outbox))
+            ON CONFLICT (entity, row_id) DO UPDATE SET seq = excluded.seq;
+        END;
+
+        CREATE TRIGGER trg_categories_sync_delete AFTER DELETE ON categories
+        WHEN OLD.is_inbox = 0 AND NOT EXISTS (SELECT 1 FROM sync_state WHERE key = 'applying')
+        BEGIN
+          INSERT OR REPLACE INTO sync_tombstones (entity, row_id, deleted_at)
+            VALUES ('category', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+          INSERT INTO sync_outbox (entity, row_id, seq)
+            VALUES ('category', OLD.id, (SELECT COALESCE(MAX(seq), 0) + 1 FROM sync_outbox))
+            ON CONFLICT (entity, row_id) DO UPDATE SET seq = excluded.seq;
+        END;
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

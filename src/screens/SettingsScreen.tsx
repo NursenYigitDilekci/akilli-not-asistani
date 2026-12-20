@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { InboxReminderSetting } from '../components/InboxReminderSetting';
 import { LinkRow } from '../components/LinkRow';
 import { ResurfaceSetting } from '../components/ResurfaceSetting';
+import { SyncSetting } from '../components/SyncSetting';
 import { ThemeSetting } from '../components/ThemeSetting';
 import { getAiConsentAt } from '../data/consentRepository';
 import { useLocalQuery } from '../hooks/useLocalQuery';
@@ -36,6 +37,7 @@ export function SettingsScreen() {
             value={consent.data !== null ? 'Onay verildi' : 'Onay bekleniyor'}
             onPress={() => router.push('/consent')}
           />
+          <SyncSetting />
         </>
       )}
 

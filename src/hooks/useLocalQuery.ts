@@ -1,5 +1,7 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+import { subscribeDataChanged } from '../data/dataEvents';
 
 import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
@@ -9,6 +11,8 @@ export type QueryStatus = 'loading' | 'ready' | 'error';
 /**
  * Yerel veritabanından veri okur. Ekran her odaklandığında yeniden yükler
  * (detay ekranından dönünce listeler güncel olur); değişiklikten sonra `reload` çağrılır.
+ *
+ * Arka planda veri değişirse (bulut eşitlemesi) de yeniden yüklenir.
  *
  * `load` sabit olmalıdır: modül düzeyinde bir fonksiyon ya da `useCallback` ile sarılmış.
  */
@@ -48,6 +52,8 @@ export function useLocalQuery<T>(load: (db: SqlExecutor) => Promise<T>, initial:
       setStatus('error');
     }
   }, [db, load]);
+
+  useEffect(() => subscribeDataChanged(() => void reload()), [reload]);
 
   return { data, status, reload };
 }

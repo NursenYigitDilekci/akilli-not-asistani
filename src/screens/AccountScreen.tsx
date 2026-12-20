@@ -8,6 +8,7 @@ import { isAppleSignInAvailable, signInWithApple, signInWithGoogle } from '../au
 import { Button, FeedbackText } from '../components/Buttons';
 import { useDatabase } from '../data/DatabaseProvider';
 import { wipeLocalData } from '../data/localDataRepository';
+import { resetSyncBinding } from '../sync/syncEngine';
 import { useProcessing } from '../processing/ProcessingProvider';
 import { font, type Palette, radius, spacing, useColors, useThemedStyles } from '../ui/theme';
 
@@ -165,6 +166,9 @@ export function AccountScreen() {
       await auth.deleteAccount();
       if (wipe) {
         await wipeLocalData(db);
+      } else {
+        // Silinen hesaba bağlı eşitleme bırakılır; notlar telefonda yalnız yerel kalır.
+        await resetSyncBinding(db);
       }
       setMessage({
         kind: 'info',

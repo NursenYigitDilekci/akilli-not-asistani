@@ -264,7 +264,7 @@ describe('migration 5 — kategori önerisi ve düzeltmeler (BL-07, BL-08)', () 
       ['n1', 'Süt al', INBOX_CATEGORY_ID, NOW, NOW, 'task'],
     );
     await migrate(db, () => NOW);
-    expect(await getSchemaVersion(db)).toBe(5);
+    expect(await getSchemaVersion(db)).toBe(LATEST_SCHEMA_VERSION);
     expect(
       await db.getFirst(
         'SELECT text, kind, suggested_category, category_corrected_at FROM notes WHERE id = ?',
