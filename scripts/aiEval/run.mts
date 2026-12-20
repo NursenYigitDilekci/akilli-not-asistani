@@ -14,8 +14,8 @@ import { type ActualNote, type CaseScore, scoreCase, summarize } from './score.t
 
 /** Sunucu hız sınırı dakikada 30 istek; aradaki bekleme bunun altında kalır. */
 const PAUSE_MS = 2500;
-/** Haiku 5.5 ile istek başına kabaca üst sınır (P4_KURULUM tahmini); yalnız bilgi. */
-const ESTIMATED_USD_PER_REQUEST = 0.003;
+/** Haiku 5.5 ile istek başına kabaca üst sınır (P4_KURULUM: ≈0,0001–0,0004 USD); yalnız bilgi. */
+const ESTIMATED_USD_PER_REQUEST = 0.0005;
 
 function env(name: string): string {
   const value = process.env[name];
