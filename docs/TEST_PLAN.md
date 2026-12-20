@@ -36,6 +36,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T29 | Girişsiz istek, izinsiz hesap, yeni kayıt denemesi; girişsiz uygulamada not alma | Backend reddeder, kayıt yapılamaz; not alınır ve bekler | AC-27 | P4 |
 | T30 | İşlenmiş ham metin 30 gün sonra (saat simülasyonu); işlenemedi girişi aynı sürede | İşlenmiş ham metin silinir, notlar kalır; işlenemedi girişi silinmez | PRD D-07 | P3 |
 | T31 | Ana kabul senaryoları Android cihaz/emülatörde | iPhone ile aynı sonuçlar | AC-28 | P5 |
+| T32 | Gelen Kutusu «Tümünü sil»: vazgeç, onay; onay sırasında yeni not; «İşlenemedi» kartı varken | Vazgeçte değişiklik yok; onayda yalnız görünen notlar silinir; yeni not ve kartlar kalır; kapat/aç sonrası geri gelmez | AC-29 | Ek (20.12.2026) |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |

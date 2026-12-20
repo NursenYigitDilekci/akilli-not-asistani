@@ -1,5 +1,5 @@
 # PRD — Akıllı Not Asistanı
-Versiyon: 1.0 | Tarih: 16.12.2026 | Durum: Onaylı – geliştirme başlangıcı. Geliştirme öncesi röportaj kararları 4.1'de.
+Versiyon: 1.1 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
 
 ## 1. Ürün vizyonu
 Kullanıcı gün içinde aklına gelen düşünceleri organize etmek zorunda kalmadan hızlıca kaydeder; organizasyon sorumluluğunu yapay zekâya devreder. Nihai ürün sesli ve yazılı girişe sahip, çok kullanıcılı bir mobil uygulamadır.
@@ -22,7 +22,7 @@ Farklı konularda akla gelen düşünceleri tek tek not almak ve elle doğru kat
 - AI ile anlamlı bağımsız notlara bölme ve mevcut kategorilere eşleme; belirsiz notları Gelen Kutusu'na alma.
 - İşlem beklemesi, kategorisizlik ve başarı durumunu kullanıcıya anlaşılır biçimde gösterme.
 - Kullanıcının kendi kategorilerini manuel oluşturması, yeniden adlandırması, silmesi.
-- Notları kategori altında ve Gelen Kutusu'nda görüntüleme; düzenleme, silme, başka kategoriye taşıma.
+- Notları kategori altında ve Gelen Kutusu'nda görüntüleme; düzenleme, silme, başka kategoriye taşıma. Gelen Kutusu'ndaki notları onayla topluca silme («Tümünü sil»).
 - Çevrimdışı not alma; bağlantı döndüğünde uygulama çalıştırabildiğinde bekleyen girdileri kategorilendirme.
 - Gerçek AI aşamasında anahtarı koruyan backend; servise erişim hatasında girdiyi kaybetmeme.
 - Backend erişimi için basit giriş: hazır kimlik servisi, yalnız izin verilen tek hesap (proje sahibi), yeni kayıt kapalı.
@@ -79,7 +79,7 @@ Ayrıntı: BACKLOG.md.
 | FR-02 | Tek/çoklu metin girişi ve yerel kalıcı kayıt. |
 | FR-03 | AI ile bağımsız notlara ayrıştırma ve mevcut kategori eşlemesi. |
 | FR-04 | Belirsiz kategori ve servis hatası için Gelen Kutusu; bekleyen işlem ayrı durum. |
-| FR-05 | Notları görüntüleme, düzenleme, silme, manuel kategori değiştirme. |
+| FR-05 | Notları görüntüleme, düzenleme, silme, manuel kategori değiştirme; Gelen Kutusu'ndaki notları onayla topluca silme. |
 | FR-06 | Kategori oluşturma, yeniden adlandırma, silme (kullanıcı tarafından); Gelen Kutusu korunur. |
 | FR-07 | Çevrimdışı kayıt ve bağlantı geri geldiğinde güvenli, mükerrersiz işleme. |
 | FR-08 | Kullanıcıya kayıt/işlem başarısı ve hata durumlarının gösterilmesi. |
@@ -117,6 +117,7 @@ Ayrıntı: BACKLOG.md.
 | AC-26 | «Süt ve ekmek al» girilir | AI işler | Tek not oluşur (D-05). |
 | AC-27 | Gerçek AI aşaması | İzinsiz hesap veya girişsiz istek backend'e gelir | İstek reddedilir; yeni hesap kaydı yapılamaz. Girişsiz uygulamada not alma çalışır, girişler bekler. |
 | AC-28 | Notlar ve kategoriler var | Uygulama iPhone ve Android'de açılıp kabul testleri çalıştırılır | Her iki platformda kabul kriterleri karşılanır. |
+| AC-29 | Gelen Kutusu'nda not var | «Tümünü sil» seçilip onaylanır | Onayda not sayısı gösterilir; yalnız o an görünen Gelen Kutusu notları kalıcı silinir, diğer kategoriler ve «İşlenemedi» kartları kalır; onay sırasında yeni gelen not silinmez. Vazgeçte değişiklik olmaz. Silinenler yeniden açılışta geri gelmez. |
 
 AC-19 ve AC-21, önceki veri kaybı/mükerrerlik risklerinin teknik olarak test edilebilir hale getirilmesidir; ayrıntılı mekanizma P1/P3'te seçilir. D-01 (bekleyen giriş düzenlenemez) AC-21'in kapsamını küçültür.
 

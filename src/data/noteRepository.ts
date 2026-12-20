@@ -98,3 +98,30 @@ export async function deleteNote(db: SqlExecutor, id: string): Promise<NoteResul
   const result = await db.run('DELETE FROM notes WHERE id = ?', [id]);
   return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
 }
+
+/**
+ * Bir kategorideki notları toplu siler (Gelen Kutusu «Tümünü sil», AC-29).
+ * Yalnız verilen kimlikler silinir: onay sırasında arka planda aynı kategoriye eklenen not
+ * kullanıcının görmediği bir not olduğu için silinmez. Notu başka kategoriye taşınmış kimlik de
+ * silinmez. Tek transaction: hepsi silinir ya da hiçbiri. Silinen not sayısını döner.
+ */
+export async function deleteNotesInCategory(
+  db: AppDatabase,
+  categoryId: string,
+  noteIds: readonly string[],
+): Promise<number> {
+  if (noteIds.length === 0) {
+    return 0;
+  }
+  return db.transaction(async (tx) => {
+    let deleted = 0;
+    for (const id of noteIds) {
+      const result = await tx.run('DELETE FROM notes WHERE id = ? AND category_id = ?', [
+        id,
+        categoryId,
+      ]);
+      deleted += result.changes;
+    }
+    return deleted;
+  });
+}

@@ -1,14 +1,15 @@
 import { Stack } from 'expo-router';
-import { useCallback, useEffect } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { FailedInputList } from '../components/FailedInputList';
 import { NoteList } from '../components/NoteList';
 import { EmptyState, Section } from '../components/Section';
 import { getCategory } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
+import { useDatabase } from '../data/DatabaseProvider';
 import { listFailedInputs } from '../data/noteInputRepository';
-import { listNotesByCategory } from '../data/noteRepository';
+import { deleteNotesInCategory, listNotesByCategory } from '../data/noteRepository';
 import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import type { NoteInput } from '../domain/noteInput';
@@ -21,7 +22,8 @@ type CategoryDetail = { category: Category | null; notes: Note[]; failed: NoteIn
 
 /**
  * Bir kategorinin notları (PRD: notları kategori altında ve Gelen Kutusu'nda görüntüleme).
- * Gelen Kutusu'nda «İşlenemedi» kartları notlardan ayrı, üstte gösterilir (D-04).
+ * Gelen Kutusu'nda «İşlenemedi» kartları notlardan ayrı, üstte gösterilir (D-04). Gelen Kutusu'nda
+ * «Tümünü sil» ekranda görünen notları onayla siler; «İşlenemedi» kartlarına dokunmaz (AC-29).
  */
 export function CategoryScreen({ categoryId }: Props) {
   const load = useCallback(
@@ -41,6 +43,9 @@ export function CategoryScreen({ categoryId }: Props) {
     failed: [],
   });
   const { state, run } = useProcessing();
+  const db = useDatabase();
+  const [deleting, setDeleting] = useState(false);
+  const deletingRef = useRef(false);
 
   // Ekran açıkken işlenen girişlerin notları da görünsün.
   useEffect(() => {
@@ -53,6 +58,60 @@ export function CategoryScreen({ categoryId }: Props) {
     await reload();
     run();
   }
+
+  function confirmDeleteAll() {
+    // Onay penceresi açıkken liste değişse bile yalnız kullanıcının gördüğü notlar silinir.
+    const ids = data.notes.map((note) => note.id);
+    if (ids.length === 0 || deletingRef.current) {
+      return;
+    }
+    Alert.alert(
+      'Tümünü sil',
+      `Gelen Kutusu'ndaki ${ids.length} not kalıcı olarak silinecek. «İşlenemedi» kartları silinmez.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Tümünü sil',
+          style: 'destructive',
+          onPress: () => void deleteAll(ids),
+        },
+      ],
+    );
+  }
+
+  async function deleteAll(ids: string[]) {
+    if (deletingRef.current) {
+      return;
+    }
+    deletingRef.current = true;
+    setDeleting(true);
+    try {
+      await deleteNotesInCategory(db, categoryId, ids);
+    } catch {
+      Alert.alert('Silinemedi', 'Notlar silinemedi. Tekrar deneyin.');
+    } finally {
+      deletingRef.current = false;
+      setDeleting(false);
+      await reload();
+    }
+  }
+
+  const showDeleteAll = data.category?.isInbox === true && data.notes.length > 0;
+  const deleteAllButton = showDeleteAll ? (
+    <Pressable
+      onPress={confirmDeleteAll}
+      disabled={deleting}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: deleting }}
+      accessibilityHint="Gelen Kutusu'ndaki notları onaydan sonra kalıcı olarak siler"
+      hitSlop={8}
+      style={({ pressed }) => [styles.deleteAll, pressed && styles.deleteAllPressed]}
+    >
+      <Text style={styles.deleteAllText}>
+        {deleting ? 'Siliniyor…' : `Tümünü sil (${data.notes.length})`}
+      </Text>
+    </Pressable>
+  ) : null;
 
   return (
     // iOS'ta içerik başlık çubuğunun altında başlamasın.
@@ -71,10 +130,14 @@ export function CategoryScreen({ categoryId }: Props) {
           )}
           {data.failed.length > 0 ? (
             <Section title="Notlar">
+              {deleteAllButton}
               <NoteList notes={data.notes} emptyMessage="Bu kategoride not yok." />
             </Section>
           ) : (
-            <NoteList notes={data.notes} emptyMessage="Bu kategoride not yok." />
+            <>
+              {deleteAllButton}
+              <NoteList notes={data.notes} emptyMessage="Bu kategoride not yok." />
+            </>
           )}
         </>
       )}
@@ -88,6 +151,21 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: 14,
+    color: '#b91c1c',
+  },
+  deleteAll: {
+    alignSelf: 'flex-end',
+    marginBottom: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  deleteAllPressed: {
+    backgroundColor: '#fee2e2',
+  },
+  deleteAllText: {
+    fontSize: 14,
+    fontWeight: '600',
     color: '#b91c1c',
   },
 });

@@ -10,6 +10,7 @@ import { createCategory, deleteCategory, getCategory } from '../categoryReposito
 import type { AppDatabase } from '../database';
 import {
   deleteNote,
+  deleteNotesInCategory,
   getNote,
   listNotesByCategory,
   listRecentNotes,
@@ -125,6 +126,33 @@ describe('noteRepository', () => {
       expect(await deleteNote(db, 'n1')).toEqual({ ok: true });
       expect(await deleteNote(db, 'n1')).toEqual({ ok: false, error: 'not_found' });
       expect((await listRecentNotes(db)).map((n) => n.id)).toEqual(['n2']);
+    });
+  });
+
+  describe('deleteNotesInCategory (AC-29, Gelen Kutusu «Tümünü sil»)', () => {
+    beforeEach(async () => {
+      await addNote(db, 'g1', 'Kitabı geri ver', INBOX_CATEGORY_ID, T0);
+      await addNote(db, 'g2', 'Bir şey düşün', INBOX_CATEGORY_ID, T0);
+    });
+
+    it('yalnız verilen kimlikleri siler; sonradan gelen not ve diğer kategoriler kalır', async () => {
+      // Onaydan sonra arka planda Gelen Kutusu'na yeni not düştü: kullanıcı onu görmedi.
+      await addNote(db, 'g3', 'Yeni gelen', INBOX_CATEGORY_ID, T9);
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toBe(2);
+      expect((await listNotesByCategory(db, INBOX_CATEGORY_ID)).map((n) => n.id)).toEqual(['g3']);
+      expect(await getNote(db, 'n1')).not.toBeNull();
+    });
+
+    it('bu arada başka kategoriye taşınan notu silmez; tekrar çağrı mükerrer etki yapmaz', async () => {
+      await moveNote(db, 'g2', 'm', T9);
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toBe(1);
+      expect(await getNote(db, 'g2')).not.toBeNull();
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toBe(0);
+    });
+
+    it('boş listede hiçbir şey yapmaz', async () => {
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, [])).toBe(0);
+      expect(await listNotesByCategory(db, INBOX_CATEGORY_ID)).toHaveLength(2);
     });
   });
 });
