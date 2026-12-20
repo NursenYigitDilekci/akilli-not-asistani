@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../auth/AuthProvider';
 import { DatabaseProvider } from '../data/DatabaseProvider';
 import { ProcessingProvider } from '../processing/ProcessingProvider';
+import { colors } from '../ui/theme';
 
 /** Kök düzen: güvenli alan, yerel veritabanı, giriş (P4), not işleme (mock veya güvenli sunucu) ve ekran yığını (ADR-013). */
 export default function RootLayout() {
@@ -13,8 +14,18 @@ export default function RootLayout() {
       <DatabaseProvider>
         <AuthProvider>
           <ProcessingProvider>
-            <Stack screenOptions={{ headerBackTitle: 'Geri' }}>
+            <Stack
+              screenOptions={{
+                headerBackTitle: 'Geri',
+                headerTintColor: colors.accent,
+                headerTitleStyle: { color: colors.text },
+                headerStyle: { backgroundColor: colors.background },
+                headerShadowVisible: false,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            >
               <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="categories" options={{ title: 'Kategoriler' }} />
               <Stack.Screen name="category/[id]" options={{ title: 'Kategori' }} />
               <Stack.Screen name="note/[id]" options={{ title: 'Not' }} />
               <Stack.Screen name="account" options={{ title: 'Hesap' }} />

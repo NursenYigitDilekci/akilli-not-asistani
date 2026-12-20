@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
-import { Link, useFocusEffect } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -15,7 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../auth/AuthProvider';
-import { CategoryManager } from '../components/CategoryManager';
+import { CategoryChip } from '../components/CategoryChip';
 import { FailedInputList } from '../components/FailedInputList';
 import { NoteList } from '../components/NoteList';
 import { PendingInputList } from '../components/PendingInputList';
@@ -41,6 +42,7 @@ import {
 } from '../processing/outcomeMessage';
 import type { ProcessorKind } from '../processing/processor';
 import { useProcessing } from '../processing/ProcessingProvider';
+import { colors, font, MIN_TOUCH, radius, spacing } from '../ui/theme';
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
@@ -58,12 +60,37 @@ function processingNotice(kind: ProcessorKind, engine: RemoteEngine | null): str
   return `Kategorilere ayırma güvenli sunucuda yapılır (${engineText}). Notlar cihazda kalır; işleme için yalnız giriş metni ve kategori adları gönderilir.`;
 }
 
+/** Kısa durum rozeti metni; simülasyon her zaman açıkça «simülasyon» der (ADR-014, ADR-017). */
+function badgeText(kind: ProcessorKind, engine: RemoteEngine | null): string {
+  if (kind === 'mock') {
+    return 'Simülasyon';
+  }
+  switch (engine) {
+    case 'claude':
+      return 'Claude ile ayrılıyor';
+    case 'mock':
+      return 'Sunucu simülasyonu';
+    case null:
+      return 'Güvenli sunucu';
+  }
+}
+
+/** Titreşim desteklenmezse sessizce yok sayılır; kayıt akışını asla bozmaz. */
+function tapFeedback(kind: 'success' | 'error') {
+  const type =
+    kind === 'success'
+      ? Haptics.NotificationFeedbackType.Success
+      : Haptics.NotificationFeedbackType.Error;
+  Haptics.notificationAsync(type).catch(() => undefined);
+}
+
 /**
- * Ana ekran. Kaydet, girişi cihazda kalıcı «bekleyen giriş» olarak saklar (FR-02, FR-04);
- * ardından işleme arka planda başlar ve kullanıcı yeni giriş yazabilir (ADR-004, AC-17).
- * İşlemci: backend yapılandırılmamışsa kural tabanlı mock, ekranda «simülasyon» (ADR-014); aksi
- * halde güvenli sunucu, motor ekranda belirtilir (ADR-016). Girişsizken girişler bekler (D-09).
- * İşlenemeyen girişler ayrı «İşlenemedi» kartlarında görünür (D-04, D-11).
+ * Ana ekran — yazmaya odaklı, ADHD dostu düzen (ADR-017). Kaydet, girişi cihazda kalıcı
+ * «bekleyen giriş» olarak saklar (FR-02, FR-04); işleme arka planda başlar ve kullanıcı yeni giriş
+ * yazabilir (ADR-004, AC-17). İşlemci: backend yoksa kural tabanlı mock, rozette «Simülasyon»
+ * (ADR-014); aksi halde güvenli sunucu, motor rozette belirtilir (ADR-016). Girişsizken girişler
+ * bekler (D-09). İşlenemeyen girişler ayrı «İşlenemedi» kartlarında görünür (D-04, D-11).
+ * Bekleyen ve İşlenemedi bölümleri yalnız doluyken görünür; kategori yönetimi `/categories`'te.
  */
 export function HomeScreen() {
   const db = useDatabase();
@@ -83,6 +110,8 @@ export function HomeScreen() {
   const label = processorLabel(processorKind, engine);
   const lastMessage = outcomeMessage(lastOutcome, label);
   const auth = useAuth();
+  const [showNotice, setShowNotice] = useState(false);
+  const isSimulation = processorKind === 'mock' || engine === 'mock';
 
   // Ekran her odaklandığında bekleyen girişlerin işlenmesini tetikle.
   useFocusEffect(
@@ -103,11 +132,6 @@ export function HomeScreen() {
   async function handleFailedChanged() {
     await Promise.all([reloadPending(), reloadFailed(), reloadRecentNotes(), reloadCategories()]);
     runProcessing();
-  }
-
-  // Kategori silinince notlar Gelen Kutusu'na geçer; son notlardaki kategori adı da yenilenmeli.
-  async function handleCategoriesChanged() {
-    await Promise.all([categories.reload(), recentNotes.reload()]);
   }
 
   const [text, setText] = useState('');
@@ -142,6 +166,7 @@ export function HomeScreen() {
     } catch {
       // Metin alanda kalır; kullanıcı tekrar deneyebilir (AC-16).
       setFeedback({ kind: 'error', message: 'Kaydedilemedi. Metniniz duruyor; tekrar deneyin.' });
+      tapFeedback('error');
       savingRef.current = false;
       setSaving(false);
       return;
@@ -149,7 +174,8 @@ export function HomeScreen() {
 
     inputIdRef.current = null;
     setText('');
-    setFeedback({ kind: 'success', message: 'Kaydedildi.' });
+    setFeedback({ kind: 'success', message: 'Kaydedildi ✓  Kategorilere ayrılıyor.' });
+    tapFeedback('success');
     savingRef.current = false;
     setSaving(false);
     await reloadPending();
@@ -174,33 +200,47 @@ export function HomeScreen() {
     ]);
   }
 
+  const showPending = pending.status === 'error' || pending.data.length > 0;
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.titleRow}>
-            <Text style={styles.appTitle}>Akıllı Not Asistanı</Text>
+            <Text style={styles.appTitle} accessibilityRole="header">
+              Aklında ne var?
+            </Text>
             {auth.config !== null && (
-              <Link href="/account" style={styles.accountLink} accessibilityRole="link">
+              <Link href="/account" style={styles.headerLink} accessibilityRole="link">
                 {auth.session !== null ? 'Hesap' : 'Giriş yap'}
               </Link>
             )}
           </View>
 
-          <View style={styles.notice}>
+          <Pressable
+            onPress={() => setShowNotice((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showNotice }}
+            accessibilityHint="İşlemenin nasıl yapıldığını gösterir"
+            style={[styles.badge, isSimulation && styles.badgeSimulation]}
+            hitSlop={8}
+          >
+            <View style={[styles.badgeDot, isSimulation && styles.badgeDotSimulation]} />
+            <Text style={[styles.badgeText, isSimulation && styles.badgeTextSimulation]}>
+              {badgeText(processorKind, engine)} ⓘ
+            </Text>
+          </Pressable>
+          {showNotice && (
             <Text style={styles.noticeText}>{processingNotice(processorKind, engine)}</Text>
-          </View>
+          )}
 
           {blocked !== null && pending.data.length > 0 && (
             <View style={styles.blocked}>
               <Text style={styles.blockedText}>{blockedMessage(blocked)}</Text>
-              <Link href="/account" style={styles.accountLink} accessibilityRole="link">
+              <Link href="/account" style={styles.headerLink} accessibilityRole="link">
                 {blocked === 'signed_out' ? 'Giriş yap' : 'Hesabı değiştir'}
               </Link>
             </View>
@@ -211,8 +251,9 @@ export function HomeScreen() {
             value={text}
             onChangeText={handleChangeText}
             editable={!saving}
-            placeholder="Aklındakini yaz…"
-            placeholderTextColor="#9ca3af"
+            autoFocus
+            placeholder="Düşündüğün her şeyi yaz. Ayırmayı bana bırak."
+            placeholderTextColor={colors.placeholder}
             multiline
             textAlignVertical="top"
             accessibilityLabel="Not metni"
@@ -240,6 +281,14 @@ export function HomeScreen() {
               {feedback.message}
             </Text>
           )}
+          {lastMessage !== null && (
+            <Text
+              style={[styles.outcome, lastMessage.kind === 'error' && styles.outcomeError]}
+              accessibilityLiveRegion="polite"
+            >
+              {lastMessage.text}
+            </Text>
+          )}
 
           {failed.data.length > 0 && (
             <Section title="İşlenemedi">
@@ -247,22 +296,11 @@ export function HomeScreen() {
             </Section>
           )}
 
-          <Section title="Bekleyen girişler">
-            {pending.status === 'error' ? (
-              <Text style={styles.feedbackError}>Bekleyen girişler yüklenemedi.</Text>
-            ) : (
-              <>
-                {lastMessage !== null && (
-                  <Text
-                    style={[
-                      styles.outcome,
-                      lastMessage.kind === 'error' && styles.feedbackError,
-                    ]}
-                    accessibilityLiveRegion="polite"
-                  >
-                    {lastMessage.text}
-                  </Text>
-                )}
+          {showPending && (
+            <Section title="Bekleyenler">
+              {pending.status === 'error' ? (
+                <Text style={styles.loadError}>Bekleyen girişler yüklenemedi.</Text>
+              ) : (
                 <PendingInputList
                   inputs={pending.data}
                   processingId={processingId}
@@ -271,26 +309,47 @@ export function HomeScreen() {
                   processorLabel={label}
                   onDelete={handleDelete}
                 />
-              </>
-            )}
-          </Section>
+              )}
+            </Section>
+          )}
 
-          <Section title="Kategoriler">
+          <Section
+            title="Kategoriler"
+            action={{ label: 'Düzenle', onPress: () => router.push('/categories') }}
+          >
             {categories.status === 'error' ? (
-              <Text style={styles.feedbackError}>Kategoriler yüklenemedi.</Text>
+              <Text style={styles.loadError}>Kategoriler yüklenemedi.</Text>
             ) : (
-              <CategoryManager categories={categories.data} onChanged={handleCategoriesChanged} />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipRow}
+                keyboardShouldPersistTaps="handled"
+              >
+                {categories.data.map((category) => (
+                  <CategoryChip
+                    key={category.id}
+                    categoryId={category.id}
+                    name={category.name}
+                    isInbox={category.isInbox}
+                    count={category.noteCount}
+                    onPress={() =>
+                      router.push({ pathname: '/category/[id]', params: { id: category.id } })
+                    }
+                  />
+                ))}
+              </ScrollView>
             )}
           </Section>
 
           <Section title="Son notlar">
             {recentNotes.status === 'error' ? (
-              <Text style={styles.feedbackError}>Notlar yüklenemedi.</Text>
+              <Text style={styles.loadError}>Notlar yüklenemedi.</Text>
             ) : (
               <NoteList
                 notes={recentNotes.data}
                 showCategory
-                emptyMessage="Henüz not yok. Kaydettiğin girişler kategorilere ayrılınca burada görünür."
+                emptyMessage="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür."
               />
             )}
           </Section>
@@ -303,14 +362,14 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.background,
   },
   flex: {
     flex: 1,
   },
   content: {
-    padding: 20,
-    paddingBottom: 40,
+    padding: spacing.xl - 4,
+    paddingBottom: spacing.xxl + 8,
   },
   titleRow: {
     flexDirection: 'row',
@@ -319,77 +378,118 @@ const styles = StyleSheet.create({
   },
   appTitle: {
     flexShrink: 1,
-    fontSize: 24,
+    fontSize: font.title,
     fontWeight: '700',
-    color: '#111827',
+    color: colors.text,
   },
-  accountLink: {
-    marginLeft: 12,
-    fontSize: 15,
+  headerLink: {
+    marginLeft: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: font.small + 1,
     fontWeight: '600',
-    color: '#2563eb',
+    color: colors.accent,
   },
-  blocked: {
-    marginTop: 8,
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: '#fee2e2',
+  badge: {
+    marginTop: spacing.sm,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: colors.successSoft,
   },
-  blockedText: {
-    fontSize: 13,
-    color: '#991b1b',
-    marginBottom: 6,
+  badgeSimulation: {
+    backgroundColor: colors.warningSoft,
   },
-  notice: {
-    marginTop: 12,
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: '#fef3c7',
+  badgeDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+  },
+  badgeDotSimulation: {
+    backgroundColor: colors.warning,
+  },
+  badgeText: {
+    fontSize: font.caption,
+    fontWeight: '600',
+    color: colors.success,
+  },
+  badgeTextSimulation: {
+    color: colors.warning,
   },
   noticeText: {
-    fontSize: 13,
-    color: '#92400e',
+    marginTop: spacing.sm,
+    fontSize: font.caption,
+    lineHeight: 18,
+    color: colors.textMuted,
+  },
+  blocked: {
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.dangerSoft,
+  },
+  blockedText: {
+    fontSize: font.caption,
+    color: colors.danger,
   },
   input: {
-    marginTop: 16,
-    minHeight: 120,
+    marginTop: spacing.lg,
+    minHeight: 150,
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 16,
-    color: '#111827',
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    fontSize: font.body + 1,
+    lineHeight: 24,
+    color: colors.text,
+    backgroundColor: colors.surface,
   },
   button: {
-    marginTop: 12,
-    paddingVertical: 12,
-    borderRadius: 10,
+    marginTop: spacing.md,
+    minHeight: MIN_TOUCH + 8,
+    borderRadius: radius.lg,
     alignItems: 'center',
-    backgroundColor: '#2563eb',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
   },
   buttonDisabled: {
-    backgroundColor: '#93c5fd',
+    backgroundColor: colors.accentDisabled,
   },
   buttonPressed: {
-    backgroundColor: '#1d4ed8',
+    backgroundColor: colors.accentPressed,
   },
   buttonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
+    color: colors.onAccent,
+    fontSize: font.body + 1,
+    fontWeight: '700',
   },
   feedback: {
-    marginTop: 8,
-    fontSize: 14,
-    color: '#047857',
-  },
-  outcome: {
-    marginBottom: 8,
-    fontSize: 13,
-    color: '#374151',
+    marginTop: spacing.sm + 2,
+    fontSize: font.small + 1,
+    fontWeight: '600',
+    color: colors.success,
   },
   feedbackError: {
-    fontSize: 14,
-    color: '#b91c1c',
+    color: colors.danger,
+  },
+  outcome: {
+    marginTop: spacing.xs,
+    fontSize: font.caption,
+    color: colors.textMuted,
+  },
+  outcomeError: {
+    color: colors.danger,
+  },
+  loadError: {
+    fontSize: font.small,
+    color: colors.danger,
+  },
+  chipRow: {
+    gap: spacing.sm,
+    paddingRight: spacing.lg,
   },
 });

@@ -12,7 +12,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P2 | Mock ile ayrıştırma, kategori ve Gelen Kutusu | Tamamlandı – iPhone'da doğrulandı (17.12.2026); Android P5'te |
 | P3 | Kesinti, offline, hata ve veri bütünlüğü | Tamamlandı – iPhone'da doğrulandı (17.12.2026); uçak modu P4-A'da, Android P5'te |
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Tamamlandı – iPhone'da doğrulandı: P4-A (17.12.2026, sunucu simülasyonu), P4-B (20.12.2026, gerçek AI, `claude-haiku-5-5`). Doğruluk metriği sayısı ve gerçek maliyet ölçümü kayda geçmedi |
-| P-UI | ADHD dostu arayüz (ADR-017) | Sürüyor – UI-a tamamlandı (tema, kategori rengi, dokümanlar) |
+| P-UI | ADHD dostu arayüz (ADR-017) | Sürüyor – UI-a tamamlandı; UI-b kod tamamlandı |
 | P5 | İlk MVP iPhone + Android doğrulaması | Kontrol listesi hazır – kullanıcı testi bekliyor (gerçek AI krediye bağlı) |
 
 ## P0 — Çalışan iskelet
@@ -109,7 +109,7 @@ Kullanıcı isteği (20.12.2026): Android testi yapılamadığı için P5'ten ö
 | Alt adım | Çıktı | Durum |
 |---|---|---|
 | UI-a | `src/ui/theme.ts`, `src/ui/categoryColor.ts` (+ test), ADR-017, PRD 1.2, BACKLOG BL-18–20 | Tamamlandı (otomatik testler) |
-| UI-b | Ana ekran: autofocus, durum rozeti, koşullu bölümler, kategori çipleri, `/categories` ekranı, `expo-haptics` geri bildirimi | Bekliyor |
+| UI-b | Ana ekran: autofocus, durum rozeti, koşullu bölümler, kategori çipleri, `/categories` ekranı, `expo-haptics` geri bildirimi | Kod tamamlandı (test, lint, typecheck, bundle); iPhone testi bekliyor |
 | UI-c | Kategori, not, hesap ekranları ve bileşenler temaya geçer; TEST_PLAN iPhone listesi | Bekliyor |
 
 - DoD: test, lint, typecheck, bundle geçer; iPhone UI kontrol listesi kullanıcıda geçer; eski cihaz testleri bozulmaz.

@@ -1,36 +1,48 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { INBOX_CATEGORY_ID } from '../data/schema';
 import type { Note } from '../domain/note';
+import { colors, font, radius, spacing } from '../ui/theme';
+import { CategoryChip } from './CategoryChip';
 import { EmptyState } from './Section';
 
 type Props = {
   notes: readonly Note[];
   emptyMessage: string;
-  /** Ana ekrandaki karışık listede notun kategorisini göster. */
+  /** Ana ekrandaki karışık listede notun kategorisini renkli etiketle göster. */
   showCategory?: boolean;
 };
 
-/** Not listesi; bir nota dokununca düzenleme ekranı açılır. */
+/** Not kartları; bir nota dokununca düzenleme ekranı açılır. */
 export function NoteList({ notes, emptyMessage, showCategory = false }: Props) {
   if (notes.length === 0) {
     return <EmptyState message={emptyMessage} />;
   }
 
   return (
-    <View>
+    <View style={styles.list}>
       {notes.map((note) => (
         <Pressable
           key={note.id}
           onPress={() => router.push({ pathname: '/note/[id]', params: { id: note.id } })}
           accessibilityRole="button"
           accessibilityHint="Notu açar"
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
         >
           <Text style={styles.text} numberOfLines={3}>
             {note.text}
           </Text>
-          {showCategory && <Text style={styles.category}>{note.categoryName}</Text>}
+          {showCategory && (
+            <View style={styles.chip}>
+              <CategoryChip
+                categoryId={note.categoryId}
+                name={note.categoryName}
+                isInbox={note.categoryId === INBOX_CATEGORY_ID}
+                size="sm"
+              />
+            </View>
+          )}
         </Pressable>
       ))}
     </View>
@@ -38,22 +50,25 @@ export function NoteList({ notes, emptyMessage, showCategory = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e5e7eb',
+  list: {
+    gap: spacing.sm,
   },
-  rowPressed: {
-    backgroundColor: '#f3f4f6',
+  card: {
+    padding: spacing.md + 2,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  cardPressed: {
+    backgroundColor: colors.surfaceMuted,
   },
   text: {
-    fontSize: 15,
-    color: '#111827',
+    fontSize: font.body - 1,
+    color: colors.text,
     lineHeight: 21,
   },
-  category: {
-    marginTop: 4,
-    fontSize: 13,
-    color: '#6b7280',
+  chip: {
+    marginTop: spacing.sm,
   },
 });
