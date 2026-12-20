@@ -41,7 +41,24 @@
         }
       ],
       "expo-quick-actions",
-      "react-native-android-widget"
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "QuickNote",
+              "label": "Akıllı Not",
+              "description": "Tek dokunuşla not yaz veya Gelen Kutusu'nu aç",
+              "minWidth": "180dp",
+              "minHeight": "80dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal",
+              "updatePeriodMillis": 0
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "akillinot"
   }

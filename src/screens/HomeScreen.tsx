@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
-import { Link, router, useFocusEffect } from 'expo-router';
+import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -43,6 +43,8 @@ import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
 import { useLocalQuery } from '../hooks/useLocalQuery';
+import { parseCaptureText } from '../shortcuts/capture';
+import { useQuickActions } from '../shortcuts/useQuickActions';
 import { appendDictation } from '../voice/dictation';
 import {
   blockedAction,
@@ -193,6 +195,22 @@ export function HomeScreen() {
     setFeedback(null);
     inputIdRef.current = null;
   }
+
+  // Kısayol veya bağlantıyla gelen metin (akillinot://yaz?metin=…) alana eklenir, kaydedilmez
+  // (BL-02). Her gelişte bir kez uygulanır (render sırasında durum ayarı; React'in önerdiği kalıp).
+  const captureParams = useLocalSearchParams<{ metin?: string | string[]; t?: string }>();
+  const captureText = parseCaptureText(captureParams.metin);
+  const captureKey = captureText === null ? null : `${captureParams.t ?? ''}|${captureText}`;
+  const [appliedCapture, setAppliedCapture] = useState<string | null>(null);
+  if (captureKey !== null && captureText !== null && captureKey !== appliedCapture) {
+    setAppliedCapture(captureKey);
+    setText((current) => appendDictation(current, captureText));
+  }
+  // Metin değiştiyse kaydetme yeni kimlikle yapılır.
+  useEffect(() => {
+    inputIdRef.current = null;
+  }, [appliedCapture]);
+  useQuickActions();
 
   // Sesle yazılan metin alana eklenir (BL-01); kaydetmek kullanıcının elindedir.
   const handleDictation = useCallback((spoken: string) => {
