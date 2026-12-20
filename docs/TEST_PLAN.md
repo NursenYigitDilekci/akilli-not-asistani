@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 20.12.2026 | Versiyon: 1.20 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor
+Tarih: 20.12.2026 | Versiyon: 1.21 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39) cihaz testi bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -38,6 +38,12 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T31 | Ana kabul senaryoları Android cihaz/emülatörde | iPhone ile aynı sonuçlar | AC-28 | P5 |
 | T32 | Gelen Kutusu «Tümünü sil»: vazgeç, onay; onay sırasında yeni not; «İşlenemedi» kartı varken | Vazgeçte değişiklik yok; onayda yalnız görünen notlar silinir; yeni not ve kartlar kalır; kapat/aç sonrası geri gelmez | AC-29 | Ek (20.12.2026) |
 | T33 | ADHD dostu arayüz (P-UI cihaz listesi 1–11) | Açılışta klavye hazır; Kaydet'te mesaj + titreşim; boş bölümler gizli; renkli çipler; kategori yönetimi ayrı ekranda; simülasyon rozeti dürüst; eski davranışlar bozulmaz | FR-01, ADR-017 | P-UI |
+| T34 | Gerçek AI tür/tarih: «Süt al, cuma müşteriye sunum gönder, Ekin'in doğum günü 3 Ocak» | Görevler «Yapılacaklar»da, cuma ve 3 Ocak tarihli; tarih ifadesi metinde kalır; tür/tarih yanlışsa not kaybolmaz | AC-30, D-13 | P6 |
+| T35 | Görev tamamlama ve yeniden açma; kapat/aç | Tamamlanan görev üstü çizili «Son notlar»da ve kategoride; yeniden açılır; kalıcı | AC-31, D-14 | P6 |
+| T36 | Not ekranında tür/tarih düzeltme; geçersiz tarih (31.02.2027) | Değişiklik kalıcı; geçersiz tarih reddedilir; nota çevirince tamamlanma silinir | AC-32 | P6 |
+| T37 | Arama: büyük/küçük harf, İ/ı, çok kelime, eşleşme yok | Doğru notlar, kategori etiketiyle; «Eşleşen not yok.» | AC-33, D-15 | P6 |
+| T38 | Eski not kartı (≥7 gün), «Bugün gizle», Hesap anahtarı | Kart görünür/gizlenir/kapanır; dokununca not açılır | AC-34, D-16 | P6 |
+| T39 | Koyu tema tüm ekranlar | Okunur, kategori renkleri ayırt edilir; açık temaya dönüş | AC-35 | P6 |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -71,6 +77,8 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 20.12.2026 | T33 cihaz (P-UI kontrol listesi 1–11) | PASS – fiziksel iPhone, Expo Go | Açılışta klavye hazır; rozet ve açıklama; boş bölümler gizli; Kaydet'te mesaj ve titreşim; renkli çipler, Gelen Kutusu gri; çipten kategori ekranı; Kategoriler ekranında kart düzeni, ekle/yeniden adlandır/sil; yeniden adlandırmada renk korunur; not ve hesap ekranları yeni temada; klavye açıkken Kaydet erişilebilir. Android denenmedi. (kullanıcı bildirimi) |
 | 20.12.2026 | P5 Android ortamı (emülatör `Pixel_7_A36`, Android 36, Expo Go) | PASS (açılış) | Eski emülatörler gri ekranda kalıyordu: kullanıcı adındaki «ı» nedeniyle `/system` bağlanamıyor, kernel panic. ASCII yollarla (`C:\AndroidSdk`, `C:\AndroidAvd`) açıldı. Expo Go kuruldu, uygulama derlendi; ana ekran açıldı (rozet «Güvenli sunucu», klavye açık, Kaydet boşken pasif, Gelen Kutusu · 0). Kabul listesi (T31) henüz yürütülmedi. Typecheck, lint, 192 test geçti. |
 | 20.12.2026 | T31 Android kabul listesi 1–17 (emülatör `Pixel_7_A36`, Android 36, Expo Go, gerçek AI `claude-haiku-5-5`) | PASS – Android emülatörü | Kullanıcı «testlerin hepsi geçti» bildirdi: AC-01, 02, 03, 04, 05, 07–18, 20, 23, 26, 27, 29 ve T33 görünüm. Gözlem: emülatör boş başladı; kategoriler iPhone'dan gelmedi — beklenen (local-first, bulut senkronu yok, PRD D-09, BL-11). AC-06, 19, 21, 24, 25 Android'de elle denenmedi (gerçek AI modunda tetiklenemiyor); otomatik testlerde ve iPhone'da geçti; kullanıcı kararıyla (20.12.2026) Android için yeterli sayıldı. Fiziksel Android cihaz denenmedi. (kullanıcı bildirimi) |
+| 20.12.2026 | P6 otomatik (toplam 239 test) | PASS | Migration 4: v3 verisi korunur, `kind`/`due_date` CHECK'leri, `app_settings`. Repository: açık görevler en yakın tarih önce, «Son notlar» açık görevleri dışlar, tamamlama yalnız görevde ve tekrar çağrıda etkisiz, nota çevirince tamamlanma silinir, geçersiz tarih reddi, arama (Türkçe İ/ı, çok kelime, sınır 50), eski not seçimi (≥7 gün, tamamlanmamış, aynı gün aynı not). Sözleşme: bilinmeyen tür → not, geçersiz tarih → null, `today` doğrulaması; Claude talimatında «Bugün» satırı; mock tür/tarih tahmini. Tarih etiketleri (Bugün/Yarın/Dün/gün adı/Gecikti). Doğruluk seti puanlama. Typecheck, lint temiz. |
+| 20.12.2026 | P6 emülatör ön kontrolü (Claude tarafından, `Pixel_7_A36`) | PASS (kısmi) | Migration 4 mevcut verili cihazda sorunsuz açıldı; not ekranında Tür/Tarih/Tamamlandı kontrolleri; elle Görev + Tamamlandı → «Son notlar»da üstü çizili; yeniden açınca «Yapılacaklar»a taşındı; koyu temada ana ekran ve arama okunur; «kitab» araması «Kitabı geri ver»i buldu. Sunucu henüz dağıtılmadığı için AI tür/tarih, 7 günlük not olmadığı için eski not kartı görülmedi. iPhone denenmedi. |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Güncel sabah test sırası ve tüm listeler: `docs/SABAH_RAPORU.md` (§2 P2, §3 P3, §4 P4, §5 P5 iPhone + Android kabul). P2 listesinin 9–10. adımları P3 ile değişti (`#bozuk` artık doğrudan «İşlenemedi» kartı); güncel hali §3'tedir. P4 kurulumu: `docs/P4_KURULUM.md`.
@@ -114,6 +122,26 @@ Açılınca proje klasöründe `npx expo start --android` (Expo Go ilk seferde k
 | 17 | Tekrar giriş yap; uygulamayı kapat ve aç | Bekleyen işlenir; oturum, notlar ve kategoriler korunur, çoğalmaz | AC-20 |
 
 Android'de bu listeyle denenmeyenler: AC-06, 19, 21, 24, 25 hata ve yarış durumları gerçek AI modunda elle tetiklenemiyor (`#bozuk`, `#hata` yalnız yerel simülasyonda). Bunlar platformdan bağımsız iş mantığıdır; otomatik testlerde ve iPhone'da geçti. Kullanıcı kararı (20.12.2026): Android için yeterli sayılır. AC-22 platformdan bağımsızdır (iPhone/sunucu kontrolünde geçti).
+
+### P6 birleşik kontrol listesi (iPhone + Android, Expo Go) — T34–T39
+**Önce (bir kez, bilgisayarda):** sunucu fonksiyonunu yeniden dağıt — proje klasöründe `npx supabase@latest functions deploy process-note` (Docker hatası verirse sonuna `--use-api`). Dağıtmadan da uygulama çalışır, ama AI her şeyi tarihsiz «not» olarak döndürür (4–5. adımlar geçmez). Uygulamayı Expo Go'da yeniden yükle. Her adımı iki cihazda da yap; sonucu cihaz adıyla bildir.
+
+| # | Adım | Beklenen | Test |
+|---|---|---|---|
+| 1 | Uygulamayı aç | Eski notlar, kategoriler ve oturum yerinde; hata ekranı yok (migration 4) | AC-20 |
+| 2 | Ana ekranda «Ara»ya dokun; «süt», sonra «SÜT», sonra «istanbul» (İstanbul geçen bir not ekleyerek), sonra «zzz» yaz | Aynı sonuçlar harf büyüklüğünden bağımsız; İ/ı doğru; «zzz»de «Eşleşen not yok.»; sonuca dokununca not açılır | T37 |
+| 3 | Bir notu aç → Tür «Görev» → Tarih «Yarın» → geri dön | Ana ekranda «Yapılacaklar»da, «Yarın» etiketiyle; «Son notlar»da tekrar görünmez | T36, AC-32 |
+| 4 | «Süt al, cuma müşteriye sunum gönder, Ekin'in doğum günü 3 Ocak» kaydet | 3 not; «Süt al» ve sunum görev (Yapılacaklar), sunum tarihi bu/gelecek cuma; doğum günü 3 Oca tarihli (not veya görev olabilir); metinler değişmeden | T34, AC-30 |
+| 5 | «Yarın sabah dişçiyi ara, kitap okumak çok keyifli» kaydet | Dişçi görev, «Yarın»; kitap cümlesi not, tarihsiz | T34 |
+| 6 | «Yapılacaklar»da bir görevin kutusuna dokun; sonra kategorisine git ve tekrar dokun | Yapılacaklar'dan çıkar, «Son notlar»da/kategoride üstü çizili; ikinci dokunuşta yeniden açık ve Yapılacaklar'da | T35, AC-31 |
+| 7 | Bir görevin tarihini GG.AA.YYYY ile geçmiş bir güne (ör. dünkü tarih) ver; sonra «31.02.2027» dene | Geçmiş tarih kırmızı «Gecikti · Dün»; 31.02.2027 reddedilir, tarih değişmez | T36 |
+| 8 | Tamamlanmış bir görevi «Not» yap | Üstü çizili gider, onay kutusu kaybolur; tekrar Görev yapınca açık görev | AC-32 |
+| 9 | Uygulamayı kapat ve aç | Görevler, tarihler, tamamlanma korunur | T35 |
+| 10 | Hesap → «Eski notları hatırlat» anahtarını kapat/aç | Anahtar durumu kapat/aç sonrası korunur. (Kart en az 7 günlük not gerektirir: iPhone'da varsa ana ekranda «Hatırlıyor musun? · N gün önce» görünür, dokununca not açılır; «Bugün gizle» sonrası yarına kadar görünmez; anahtar kapalıyken hiç görünmez) | T38, AC-34 |
+| 11 | Telefonu koyu görünüme al (iPhone: Ayarlar → Ekran ve Parlaklık → Koyu; Android: hızlı ayarlar → Dark theme); tüm ekranları gez: ana, Ara, kategori, Kategoriler, not, Hesap, onay pencereleri | Koyu zemin, okunur yazı, kategori çipleri ayırt edilir, durum çubuğu yazıları açık renk; açık görünüme dönünce eski renkler | T39, AC-35 |
+| 12 | Koyu temada «Kaydet» ve bekleyen/işlenemedi kartları (uçak modunda bir giriş kaydet) | Kartlar ve düğmeler okunur | T39 |
+
+Emülatörde ön kontrol yapıldı (Sonuç kaydı); 7 günlük not yalnız eski verisi olan cihazda (iPhone) denenebilir.
 
 ### P2 cihaz kontrol listesi (tarihsel)
 Adım adım tarif ve beklenen sonuçlar: `docs/P2_TEST_VE_GECE_RAPORU.md` §2. Kapsadığı testler: T02, T03, T04, T05, T17, T25 (UI), T27, P2 hata davranışı (`#bozuk`) ve P1'den kalan cihaz testleri T07, T08, T09, notlu kategori detayı ve notlu kategori silme (T11). Sonuçlar bu tablonun «Sonuç kaydı»na işlenir.

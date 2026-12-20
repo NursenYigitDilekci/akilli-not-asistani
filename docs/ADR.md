@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 20.12.2026 | Versiyon: 1.7 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 20.12.2026 | Versiyon: 1.8 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -164,7 +164,20 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - Tüm renk, boşluk ve yazı ölçüleri tek dosyada (`src/ui/theme.ts`); UI kütüphanesi veya design system kurulmaz.
 - Dürüstlük: simülasyon modunda rozet «Simülasyon» der; mock gerçek AI gibi sunulmaz (ADR-014).
 - Yeni bağımlılık: `expo-haptics` (Expo Go'da hazır, SDK 58 sürümü). Titreşim başarısız olursa sessizce yok sayılır.
-- Ertelenenler: widget/kısayol (BL-02), eski notu yeniden gösterme (BL-18), arama (BL-19), koyu tema (BL-20).
+- Ertelenenler: widget/kısayol (BL-02), eski notu yeniden gösterme (BL-18), arama (BL-19), koyu tema (BL-20). Güncelleme (20.12.2026): BL-18, BL-19, BL-20 ADR-018 ile uygulandı.
+
+## ADR-018 — Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema (20.12.2026)
+- Bağlam: Kullanıcı, P5 ölçümleri sürerken Expo Go'da hemen yapılabilecek backlog maddelerinin (BL-03/04/05, BL-16, BL-18, BL-19, BL-20) peş peşe uygulanmasını istedi; kararlar seçenekli soruyla alındı (hepsi önerilen seçenek).
+- Karar:
+  - **Tür ve tarih (BL-03/04/05):** AI her not için `kind` (`note`/`task`) ve `dueDate` (`YYYY-MM-DD` veya `null`) döndürür; istemci isteğe cihazın yerel `today` tarihini ekler, sunucu talimatta «Bugün: tarih, gün adı» satırıyla göreli ifadeleri çözdürür. Ortak sözleşme (`noteContract.ts`) bilinmeyen türü `note`, geçersiz tarihi `null` yapar; not düşürülmez. Eski sunucu yanıtı (alanlar yok) not/tarihsiz sayılır → uygulama, sunucu dağıtımından önce de çalışır. Mock: emirle biten parça görev, «bugün/yarın» tarihi (gerçek AI değildir).
+  - Kullanıcı türü, tarihi ve tamamlanmayı not ekranında değiştirir; tarih seçici kütüphanesi eklenmez (hazır seçenekler + GG.AA.YYYY). Açık görevler ana ekranda «Yapılacaklar»; «Son notlar» açık görevleri tekrar etmez.
+  - **Şema — migration 4:** `notes.kind` (varsayılan `note`, CHECK), `notes.due_date` (GLOB biçim CHECK), `notes.completed_at`; `app_settings(key, value)`. Mevcut notlar «not» olur.
+  - **Arama (BL-19):** SQLite `LIKE` Türkçe İ/ı'yı doğru karşılaştırmadığı için notlar okunup uygulamada `toTurkishLowerCase` ile eşleştirilir (tek kullanıcı, yerel veri). FTS gerekmedi.
+  - **Eski not (BL-18):** gün anahtarından FNV özetiyle deterministik seçim; ayarlar `app_settings`'te (`resurface_enabled`, `resurface_hidden_on`).
+  - **Koyu tema (BL-20):** `theme.ts` iki palet + `useColors`/`useThemedStyles`; `app.json` `userInterfaceStyle: automatic`; kategori renklerinin aynı sıradaki koyu karşılıkları. Ayrı tema ayarı yok.
+  - **Doğruluk seti (BL-16):** `scripts/aiEval/` — 15 sentetik giriş; betik Edge Function'ı izinli hesapla çağırır (anahtar istemcide yok), `--onayla` olmadan istek atmaz; her çalıştırma ücretlidir.
+- Sonuç: Yeni bağımlılık yok. Sunucu fonksiyonu yeniden dağıtılana kadar gerçek AI tür/tarih önermez (her şey not gelir); elle düzeltme çalışır. CLAUDE.md'deki «görev/tamamlanma, tarihler kapsam dışı» kuralı kullanıcı isteğiyle güncellendi; bildirim, saat ve tekrarlayan görev hâlâ kapsam dışı.
+- Ertelenenler: tarih hatırlatma bildirimi (BL-06 ile birlikte), tarih seçici bileşeni, tema elle seçimi.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

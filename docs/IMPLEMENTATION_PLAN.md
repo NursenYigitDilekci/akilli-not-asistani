@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.20 | Tarih: 20.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor.
+Versiyon: 1.21 | Tarih: 20.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018): kod tamam, cihaz testi bekliyor.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -14,6 +14,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P4 | Gerçek AI için güvenli backend ve tek hesapla giriş | Tamamlandı – iPhone'da doğrulandı: P4-A (17.12.2026, sunucu simülasyonu), P4-B (20.12.2026, gerçek AI, `claude-haiku-5-5`). Doğruluk metriği sayısı ve gerçek maliyet ölçümü kayda geçmedi |
 | P-UI | ADHD dostu arayüz (ADR-017) | Tamamlandı – iPhone'da doğrulandı (20.12.2026, T33); Android P5'te |
 | P5 | İlk MVP iPhone + Android doğrulaması | Devam ediyor – Android kabul listesi emülatörde geçti (20.12.2026, T31); kullanım metriği (T24), doğruluk/maliyet ve son rapor bekliyor |
+| P6 | Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema, AI doğruluk seti (ADR-018) | Kod tamamlandı (20.12.2026, 239 test); sunucu dağıtımı ve iPhone + Android birleşik listesi (T34–T39) bekliyor |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -128,7 +129,22 @@ Kullanıcı isteği (20.12.2026): Android testi yapılamadığı için P5'ten ö
 |---|---|---|
 | P5a | Android ortamı: çalışan emülatör, Expo Go, uygulama açılışı | Tamamlandı (20.12.2026). Kök neden: Windows kullanıcı adındaki «ı» emülatör disk yolunu bozuyordu (`Failed to mount /system`). Çözüm: ASCII yollar `C:\AndroidSdk` (bağlantı) ve `C:\AndroidAvd\Pixel_7_A36` (Android 36); açma komutu TEST_PLAN «P5 Android kontrol listesi»nde. Kod değişmedi |
 | P5b | Android kabul listesi 1–17 (T31, AC-28) | Tamamlandı – emülatörde geçti (20.12.2026, kullanıcı bildirimi). AC-06, 19, 21, 24, 25 Android'de elle denenmedi; otomatik test + iPhone sonucu kullanıcı kararıyla yeterli sayıldı (20.12.2026) |
-| P5c | 1 günlük kullanım metriği (T24), doğruluk sayısı ve maliyet; açık sapmalar raporu | Bekliyor |
+| P5c | 1 günlük kullanım metriği (T24), doğruluk sayısı ve maliyet; açık sapmalar raporu | Bekliyor. Not: ölçüm P6 ile genişlemiş uygulamada yapılır; raporda belirtilir. Doğruluk sayısı için `npm run eval:ai` (P6e) kullanılabilir |
+
+## P6 — Kapsam genişlemesi (ADR-018)
+Kullanıcı isteği (20.12.2026): Expo Go'da hemen yapılabilecek backlog maddeleri peş peşe; test tek seferde. Kararlar seçenekli soruyla alındı (PRD 1.3, D-13–D-16).
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P6a | BL-20 koyu tema: iki palet, `useColors`/`useThemedStyles`, koyu kategori renkleri | Kod tamam; emülatörde ana ekran ve arama koyu temada görüldü |
+| P6b | BL-19 arama: `/search`, Türkçe harf kuralı, en fazla 50 sonuç | Kod tamam; emülatörde «kitab» → «Kitabı geri ver» görüldü |
+| P6c | BL-18 eski not: migration 4 `app_settings`, günlük kart, «Bugün gizle», Hesap anahtarı | Kod tamam; 7 günlük not olmadığı için emülatörde görülmedi |
+| P6d | BL-03/04/05 tür, tamamlanma, tarih: migration 4 sütunları, sözleşme `kind`/`dueDate`/`today`, Claude talimatı, mock, not ekranı kontrolleri, «Yapılacaklar» | Kod tamam; emülatörde elle Görev/Tamamlandı ve «Yapılacaklar» görüldü. Gerçek AI tür/tarihi için sunucu fonksiyonunun yeniden dağıtılması gerekir (kullanıcı çalıştırır) |
+| P6e | BL-16 doğruluk seti: `scripts/aiEval/`, `npm run eval:ai` | Kod tamam; ücretli olduğu için çalıştırılmadı (`--onayla` ile kullanıcı onayıyla) |
+| P6f | Birleşik iPhone + Android cihaz listesi (TEST_PLAN T34–T39) | Bekliyor |
+
+- DoD: typecheck, lint, tüm testler geçer; sunucu dağıtılır; birleşik liste iPhone ve Android'de geçer.
+- Öğrenme: SQLite migration ile sütun ekleme, tema kancaları, sözleşmede geriye uyumluluk, ücretli ölçümü kontrollü çalıştırma.
 
 ## Sonraki ürün iterasyonları
 Sesli giriş; ardından açık kullanıcı kaydı/veri izolasyonu ve dağıtım. Ayrıntılı kapsam, backlog önceliklendirme görüşmesinde belirlenir. Şu an uygulanmaz.

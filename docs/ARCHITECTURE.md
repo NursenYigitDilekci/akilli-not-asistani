@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 1.7 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 1.8 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -81,6 +81,14 @@ Eklenmeyenler: notun hangi girişten geldiği (mükerrer önleme durum kontrolü
 
 P4'te yerel şema değişmedi; sunucu tarafında veritabanı tablosu yoktur (notlar cihazda kalır).
 
+### Genişleme — migration 4 (20.12.2026, ADR-018)
+| Tablo | Değişiklik | Kurallar |
+|---|---|---|
+| `notes` | yeni `kind`, `due_date`, `completed_at`; indeks `(kind, completed_at, due_date)` | `kind` ∈ {`note`, `task`}, varsayılan `note`; `due_date` `YYYY-MM-DD` (yerel gün) veya NULL; `completed_at` yalnız görevde dolu (uygulama kuralı; nota çevrilince silinir). |
+| `app_settings` | yeni: `key` (PK), `value` | Küçük cihaz ayarları; kullanıcı notu içermez (`resurface_enabled`, `resurface_hidden_on`). |
+
+İşleme sözleşmesi: istek `today` (isteğe bağlı) taşır; yanıt notu `kind` ve `dueDate` taşır. Eksik/geçersiz alanlar not/tarihsiz sayılır (geriye uyumlu).
+
 ## 6. Uygulama içi ayrım (öneri)
 - UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.
 - Application/business logic: kaydetme, kategori kuralları, işleme koordinasyonu.
@@ -89,7 +97,7 @@ P4'te yerel şema değişmedi; sunucu tarafında veritabanı tablosu yoktur (not
 
 Bu fiziksel klasör yapısının bire bir dayatılması değildir. Küçük proje için mevcut Expo şablonuna uygun minimal modüler yapı yeterli.
 
-Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. P1 sonunda: `src/app/` yalnız rota dosyaları (expo-router, ADR-013), `src/screens/` ekranlar (Ana, Kategori, Not), `src/components/` UI parçaları, `src/hooks/useLocalQuery` (ekran odaklandığında yerel veriyi yeniden okur), `src/domain/` UI'dan bağımsız kurallar ve tipler, `src/data/` veritabanı arayüzü, expo-sqlite adaptörü, şema/migration ve repository'ler (`noteInput`, `category`, `note`). P2: `src/processing/` — sözleşme (`processor.ts`), yanıt doğrulayıcı (`validateOutput.ts`), mock (`mockProcessor.ts`), koordinatör (`processingQueue.ts`), React bağlamı (`ProcessingProvider.tsx`, kök düzende `DatabaseProvider` içinde) ve ekran mesajı (`outcomeMessage.ts`). Sonucu yazan transaction `src/data/processingRepository.ts`'te (ADR-014). P3: `FailedInputList` bileşeni, deneme/temizlik fonksiyonları `noteInputRepository.ts`'te (ADR-015). P4: `src/auth/` (yapılandırma, Supabase Auth REST istemcisi, güvenli oturum deposu, `AuthProvider`), `src/processing/remoteProcessor.ts`, `src/screens/AccountScreen.tsx` (`/account` rotası). Backend `supabase/functions/`: ortak sözleşme `_shared/noteContract.ts` (uygulama da buradan içe aktarır), `process-note/handler.ts` (platformdan bağımsız çekirdek), `claudeEngine.ts`, `mockEngine.ts`, `index.ts` (Deno giriş noktası, uygulama typecheck'inden hariç), `deno.json` (npm sürümleri). P-UI (ADR-017): `src/ui/theme.ts` (tüm renk, boşluk ve yazı ölçüleri), `src/ui/categoryColor.ts` (kategori kimliğinden sabit renk), `src/components/CategoryChip.tsx`, kategori yönetimi `src/screens/CategoriesScreen.tsx` (`/categories` rotası).
+Mevcut yapı (P0, ADR-012): `App.tsx` kök bileşen; `src/screens/` ekranlar, `src/components/` UI parçaları, `src/domain/` UI'dan bağımsız kurallar. P1 sonunda: `src/app/` yalnız rota dosyaları (expo-router, ADR-013), `src/screens/` ekranlar (Ana, Kategori, Not), `src/components/` UI parçaları, `src/hooks/useLocalQuery` (ekran odaklandığında yerel veriyi yeniden okur), `src/domain/` UI'dan bağımsız kurallar ve tipler, `src/data/` veritabanı arayüzü, expo-sqlite adaptörü, şema/migration ve repository'ler (`noteInput`, `category`, `note`). P2: `src/processing/` — sözleşme (`processor.ts`), yanıt doğrulayıcı (`validateOutput.ts`), mock (`mockProcessor.ts`), koordinatör (`processingQueue.ts`), React bağlamı (`ProcessingProvider.tsx`, kök düzende `DatabaseProvider` içinde) ve ekran mesajı (`outcomeMessage.ts`). Sonucu yazan transaction `src/data/processingRepository.ts`'te (ADR-014). P3: `FailedInputList` bileşeni, deneme/temizlik fonksiyonları `noteInputRepository.ts`'te (ADR-015). P4: `src/auth/` (yapılandırma, Supabase Auth REST istemcisi, güvenli oturum deposu, `AuthProvider`), `src/processing/remoteProcessor.ts`, `src/screens/AccountScreen.tsx` (`/account` rotası). Backend `supabase/functions/`: ortak sözleşme `_shared/noteContract.ts` (uygulama da buradan içe aktarır), `process-note/handler.ts` (platformdan bağımsız çekirdek), `claudeEngine.ts`, `mockEngine.ts`, `index.ts` (Deno giriş noktası, uygulama typecheck'inden hariç), `deno.json` (npm sürümleri). P-UI (ADR-017): `src/ui/theme.ts` (tüm renk, boşluk ve yazı ölçüleri), `src/ui/categoryColor.ts` (kategori kimliğinden sabit renk), `src/components/CategoryChip.tsx`, kategori yönetimi `src/screens/CategoriesScreen.tsx` (`/categories` rotası). Genişleme (ADR-018): tema kancaları `useColors`/`useThemedStyles` (her dosyada `makeStyles(colors)`), `src/screens/SearchScreen.tsx` (`/search`), `src/components/ResurfaceCard.tsx`, `ResurfaceSetting.tsx`, `TaskControls.tsx`; `src/domain/` `search.ts`, `resurface.ts`, `localDate.ts`, `dueDate.ts`; `src/data/settingsRepository.ts`; doğruluk seti `scripts/aiEval/` (`score.ts`, `cases.ts`, `run.mts`; `npm run eval:ai`).
 
 ## 7. Güvenlik ve gizlilik sınırları
 - Mobil client güvenilmeyen ortamdır. Sağlayıcının API anahtarı backend dışında saklanmaz. (P4: bundle taramasında Anthropic anahtarı/izi yok; istemcide yalnız herkese açık Supabase URL ve anon anahtarı.)

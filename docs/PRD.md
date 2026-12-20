@@ -1,5 +1,5 @@
 # PRD — Akıllı Not Asistanı
-Versiyon: 1.2 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.2: Ekran tasarımı kararı kapandı – ADHD dostu arayüz (ADR-017); davranış ve kabul kriterleri değişmedi. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
+Versiyon: 1.3 | Tarih: 20.12.2026 | Durum: Onaylı – geliştirme başlangıcı. 1.3: Kullanıcı isteğiyle kapsam genişledi (20.12.2026, ADR-018): not/görev, tamamlanma, tarih, arama, eski notu yeniden gösterme, koyu tema (FR-11–FR-14, D-13–D-16, AC-30–AC-35). 1.2: Ekran tasarımı kararı kapandı – ADHD dostu arayüz (ADR-017); davranış ve kabul kriterleri değişmedi. 1.1: Gelen Kutusu «Tümünü sil» eklendi (kullanıcı isteği, 20.12.2026; FR-05, AC-29). Geliştirme öncesi röportaj kararları 4.1'de.
 
 ## 1. Ürün vizyonu
 Kullanıcı gün içinde aklına gelen düşünceleri organize etmek zorunda kalmadan hızlıca kaydeder; organizasyon sorumluluğunu yapay zekâya devreder. Nihai ürün sesli ve yazılı girişe sahip, çok kullanıcılı bir mobil uygulamadır.
@@ -27,12 +27,16 @@ Farklı konularda akla gelen düşünceleri tek tek not almak ve elle doğru kat
 - Gerçek AI aşamasında anahtarı koruyan backend; servise erişim hatasında girdiyi kaybetmeme.
 - Backend erişimi için basit giriş: hazır kimlik servisi, yalnız izin verilen tek hesap (proje sahibi), yeni kayıt kapalı.
 - Kalıcı yerel veri ve veri bütünlüğü doğrulamaları.
+- (1.3) Not/görev ayrımı: AI her not için tür ve varsa tarih önerir; kullanıcı not ekranında düzeltir. Görevler onay kutusuyla tamamlanır; açık görevler ana ekranda «Yapılacaklar»da.
+- (1.3) Tüm notlarda metin araması.
+- (1.3) Ana ekranda günde bir eski notu yeniden gösterme; bugün gizlenebilir, ayarlardan kapatılabilir.
+- (1.3) Telefonun görünüm ayarını izleyen koyu tema.
 
 Örnek kategoriler: Market, İş, Ev, Defne, Okul. Bunlar örnektir, kullanıcıya zorunlu olarak dayatılmayacaktır.
 
 ### Kapsam dışında
 - Sesli giriş/speech-to-text, işletim sistemi kısayolları.
-- Not/görev sınıflandırması, tamamlandı işareti, tarih algılama/son tarih.
+- Saat, tekrarlayan görevler ve tarih/görev hatırlatmaları (1.3'te tür, tamamlanma ve gün düzeyinde tarih kapsama alındı).
 - Günlük/haftalık bildirimler ve hatırlatmalar.
 - AI'ın otomatik kategori oluşturması ve geçmiş düzeltmelerden öğrenmesi.
 - Açık kullanıcı kaydı, çok kullanıcı, bulut eşitleme veya herkese açık yayın.
@@ -54,6 +58,10 @@ Ayrıntı: BACKLOG.md.
 | D-10 | Platform | MVP kabul testleri hem iPhone hem Android cihaz/emülatörde geçmeli. |
 | D-11 | Ana ekran | Son 10 not gösterilir; bekleyen ve işlenemedi girişleri ana ekranda görünür. |
 | D-12 | Veri gönderim onayı | Veri sahibi proje sahibi olduğu için MVP'de ayrı onay ekranı yok; çok kullanıcılı sürümde gerekir. |
+| D-13 | Not türü ve tarih (1.3) | AI her not için «not» veya «görev» ve yalnız açık bir gün söylenmişse tarih (YYYY-MM-DD, cihazın bugünkü tarihine göre) önerir; emin değilse not ve tarihsiz. Geçersiz tür/tarih notu düşürmez, yalnız o alan boş kalır. Tarih ifadesi metinde kalır. Kullanıcının elle yaptığı tür/tarih/tamamlanma değişikliği kalıcıdır. Saat ve bildirim yok. |
+| D-14 | Görev listesi (1.3) | Açık görevler ana ekranda «Yapılacaklar»da: tarihi olanlar en yakın önce, tarihsizler sonda. Açık görev «Son notlar»da tekrar edilmez; tamamlanınca orada ve kategorisinde üstü çizili görünür. Tamamlanmamış görevin geçmiş tarihi «Gecikti» diye kırmızı gösterilir. |
+| D-15 | Arama (1.3) | Tüm notların metninde, Türkçe büyük/küçük harf kuralıyla (İ/ı) ve tüm kelimeleri içeren eşleşme; en yeni önce, en fazla 50 sonuç. |
+| D-16 | Eski notu yeniden gösterme (1.3) | Günde bir, en az 7 gün önce oluşturulmuş, tamamlanmamış not; gün içinde aynı not. «Bugün gizle» ertesi güne kadar saklar; Hesap ekranındaki anahtar tamamen kapatır. |
 
 ## 5. Kullanıcı akışları
 ### Ana akış
@@ -85,6 +93,10 @@ Ayrıntı: BACKLOG.md.
 | FR-08 | Kullanıcıya kayıt/işlem başarısı ve hata durumlarının gösterilmesi. |
 | FR-09 | İşlenemeyen girişi elle tekrar deneme veya olduğu gibi not olarak kaydetme (D-04). |
 | FR-10 | Gerçek AI aşamasında yalnız izinli tek hesapla giriş; yeni kayıt kapalı (D-09). |
+| FR-11 | Not/görev türü, görev tamamlama ve gün düzeyinde tarih; AI önerir, kullanıcı düzeltir (D-13, D-14). |
+| FR-12 | Tüm notlarda arama (D-15). |
+| FR-13 | Eski notu yeniden gösterme (D-16). |
+| FR-14 | Koyu tema: telefonun görünüm ayarı izlenir. |
 
 ## 7. Kabul kriterleri (Given–When–Then)
 | ID | Given — başlangıç | When — eylem | Then — beklenen |
@@ -118,6 +130,13 @@ Ayrıntı: BACKLOG.md.
 | AC-27 | Gerçek AI aşaması | İzinsiz hesap veya girişsiz istek backend'e gelir | İstek reddedilir; yeni hesap kaydı yapılamaz. Girişsiz uygulamada not alma çalışır, girişler bekler. |
 | AC-28 | Notlar ve kategoriler var | Uygulama iPhone ve Android'de açılıp kabul testleri çalıştırılır | Her iki platformda kabul kriterleri karşılanır. |
 | AC-29 | Gelen Kutusu'nda not var | «Tümünü sil» seçilip onaylanır | Onayda not sayısı gösterilir; yalnız o an görünen Gelen Kutusu notları kalıcı silinir, diğer kategoriler ve «İşlenemedi» kartları kalır; onay sırasında yeni gelen not silinmez. Vazgeçte değişiklik olmaz. Silinenler yeniden açılışta geri gelmez. |
+
+| AC-30 | Market ve İş var; cihaz tarihi biliniyor | «Süt al, cuma müşteriye sunum gönder» kaydedilir (gerçek AI) | İki not; ikisi görev, sunum notunda tarih gelecek cuma; ikisi de «Yapılacaklar»da. |
+| AC-31 | Açık görev var | Onay kutusuna dokunulur; sonra tekrar dokunulur | Görev «Yapılacaklar»dan çıkar, «Son notlar»da ve kategorisinde üstü çizili görünür; ikinci dokunuşta yeniden açılır. Yeniden açılışta korunur. |
+| AC-32 | Not var | Not ekranında Görev seçilir, tarih «Yarın» veya GG.AA.YYYY ile verilir; geçersiz tarih yazılır | Tür ve tarih kaydedilir; geçersiz tarih reddedilir, mevcut tarih değişmez. Göreve çevrilen not tekrar Not yapılınca tamamlanma bilgisi silinir. |
+| AC-33 | Farklı kategorilerde notlar var | «Ara» ekranında «İSTANBUL» veya «istanbul» yazılır | «İstanbul» geçen notlar kategori etiketiyle listelenir; eşleşme yoksa «Eşleşen not yok.» |
+| AC-34 | En az 7 günlük not var | Ana ekran açılır; «Bugün gizle»ye dokunulur | «Hatırlıyor musun?» kartı görünür, dokununca not açılır; gizleyince ertesi güne kadar görünmez; Hesap'tan kapatılınca hiç görünmez. |
+| AC-35 | Telefon koyu görünümde | Uygulama açılır, tüm ekranlar gezilir | Zemin koyu, yazılar okunur, kategori renkleri ayırt edilir; açık görünüme dönünce eski renkler. |
 
 AC-19 ve AC-21, önceki veri kaybı/mükerrerlik risklerinin teknik olarak test edilebilir hale getirilmesidir; ayrıntılı mekanizma P1/P3'te seçilir. D-01 (bekleyen giriş düzenlenemez) AC-21'in kapsamını küçültür.
 
