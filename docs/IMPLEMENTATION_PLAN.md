@@ -17,7 +17,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P6 | Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema, AI doğruluk seti (ADR-018) | Kod tamamlandı (20.12.2026, 239 test); sunucu dağıtıldı (kullanıcı, 20.12.2026); iPhone + Android birleşik listesi (T34–T39) bekliyor |
 | P7 | Backlog: AI kategori önerisi, düzeltmelerden öğrenme, Gelen Kutusu hatırlatması, ekran testleri (ADR-019) | Kod tamamlandı (20.12.2026, 276 test); emülatörde hatırlatma doğrulandı; sunucu yeniden dağıtımı ve cihaz listesi (T40–T43) bekliyor |
 | P8 | Backlog'un tamamı: hesap/kayıt, onay, kota, Google/Apple, eşitleme, ses, kısayol/widget, görev hatırlatması, dışa aktarma, dağıtım yapılandırması (ADR-020–025) | Kod tamamlandı (21.12.2026, 353 test + 8 PGlite SQL testi; typecheck, lint, expo-doctor temiz). Cihazda test edilmedi. Sunucu migration/dağıtım, hesaplar ve cihaz listesi (T44–T56) kullanıcıda |
-| P9-UI | Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar, sade liste satırları (ADR-026) | Kod tamamlandı (21.12.2026, 360 test); cihaz kontrolü (T57) bekliyor |
+| P9-UI | Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar, sade liste satırları (ADR-026) | Tamamlandı (21.12.2026, 360 test; T57 iPhone'da geçti) |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -186,7 +186,7 @@ Kullanıcı isteği (21.12.2026): ana ekranda listeler alt alta, okumak ve seçm
 | Alt adım | Çıktı | Durum |
 |---|---|---|
 | P9a | `(tabs)` düzeni, Yaz / Yapılacaklar / Notlar ekranları, sade satır, rozet, bildirim yönü | Kod tamam; 360 test, typecheck, lint, expo-doctor temiz |
-| P9b | Cihaz kontrolü T57 (`CIHAZ_TEST_REHBERI` A16–A21) | Bekliyor |
+| P9b | Cihaz kontrolü T57 (`CIHAZ_TEST_REHBERI` A16–A21) | iPhone'da geçti (21.12.2026, kullanıcı) |
 
 ## Sonraki ürün iterasyonları
 Backlog'da açık madde yok. Sıradaki iş: kurulum ve cihaz testleri (`docs/SABAH_RAPORU_21-12.md`), ardından yayın kararı.
