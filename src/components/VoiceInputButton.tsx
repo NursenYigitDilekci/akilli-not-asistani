@@ -5,7 +5,8 @@ import { useDictation } from '../voice/useDictation';
 
 /**
  * Yazı alanının altındaki «Sesle yaz» düğmesi (BL-01). Söylenen metin alana eklenir; kaydetmek
- * yine kullanıcının elindedir. Expo Go'da yerel modül olmadığından klavye dikte ipucu gösterilir.
+ * yine kullanıcının elindedir. Expo Go'da yerel modül olmadığından düğme hiç görünmez (klavyenin
+ * kendi mikrofon tuşu kullanılabilir).
  */
 export function VoiceInputButton({
   onText,
@@ -18,11 +19,7 @@ export function VoiceInputButton({
   const dictation = useDictation(onText);
 
   if (!dictation.supported) {
-    return (
-      <Text style={styles.hint}>
-        İpucu: Sesle yazmak için klavyedeki mikrofon tuşunu kullanabilirsin.
-      </Text>
-    );
+    return null;
   }
 
   const label = dictation.listening ? 'Bitir' : 'Sesle yaz';
@@ -100,10 +97,5 @@ const makeStyles = (colors: Palette) =>
       marginTop: spacing.sm,
       fontSize: font.caption,
       color: colors.danger,
-    },
-    hint: {
-      marginTop: spacing.sm,
-      fontSize: font.caption,
-      color: colors.textMuted,
     },
   });

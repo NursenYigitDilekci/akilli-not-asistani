@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { ExportSetting } from '../components/ExportSetting';
 import { InboxReminderSetting } from '../components/InboxReminderSetting';
 import { LinkRow } from '../components/LinkRow';
+import { ProcessingInfo } from '../components/ProcessingInfo';
 import { ResurfaceSetting } from '../components/ResurfaceSetting';
 import { SyncSetting } from '../components/SyncSetting';
 import { TaskReminderSetting } from '../components/TaskReminderSetting';
@@ -59,13 +60,8 @@ export function SettingsScreen() {
       <Text style={styles.heading} accessibilityRole="header">
         Hakkında
       </Text>
+      <ProcessingInfo />
       <LinkRow title="Gizlilik politikası" onPress={() => router.push('/privacy')} />
-      {!backend && (
-        <Text style={styles.note}>
-          Sunucu yapılandırılmamış: kategorilere ayırma bu cihazda kural tabanlı simülasyonla
-          yapılır; giriş gerekmez.
-        </Text>
-      )}
     </ScrollView>
   );
 }
@@ -81,10 +77,5 @@ const makeStyles = (colors: Palette) =>
       fontSize: font.heading,
       fontWeight: '700',
       color: colors.text,
-    },
-    note: {
-      marginTop: spacing.lg,
-      fontSize: font.caption,
-      color: colors.textMuted,
     },
   });

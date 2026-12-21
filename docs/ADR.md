@@ -163,7 +163,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - Kategori rengi kimlikten deterministik üretilir (`src/ui/categoryColor.ts`); şema değişmez; Gelen Kutusu nötr gri.
   - Kayıtta sakin geri bildirim: kısa mesaj ve hafif titreşim (`expo-haptics`).
   - Tüm renk, boşluk ve yazı ölçüleri tek dosyada (`src/ui/theme.ts`); UI kütüphanesi veya design system kurulmaz.
-- Dürüstlük: simülasyon modunda rozet «Simülasyon» der; mock gerçek AI gibi sunulmaz (ADR-014).
+- Dürüstlük: simülasyon modunda rozet «Simülasyon» der; mock gerçek AI gibi sunulmaz (ADR-014). Güncelleme (21.12.2026, ADR-026): işleme rozeti ve açıklaması Ayarlar → Hakkında'ya taşındı; ana ekranda yalnız gerçek AI kullanılmıyorsa küçük «Simülasyon · gerçek AI değil» uyarısı kalır.
 - Yeni bağımlılık: `expo-haptics` (Expo Go'da hazır, SDK 58 sürümü). Titreşim başarısız olursa sessizce yok sayılır.
 - Güncelleme (21.12.2026): Ana ekran düzeni ADR-026 ile alt sekmelere bölündü; kategoriler artık Notlar sekmesinde dikey liste.
 - Ertelenenler: widget/kısayol (BL-02), eski notu yeniden gösterme (BL-18), arama (BL-19), koyu tema (BL-20). Güncelleme (20.12.2026): BL-18, BL-19, BL-20 ADR-018 ile uygulandı.
@@ -250,6 +250,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Bağlam: P8 Bölüm A testinden sonra kullanıcı, ana ekranda yazma alanı + «Yapılacaklar» + «Kategoriler» + «Son notlar» listelerinin alt alta durmasının okumayı ve not seçmeyi zorlaştırdığını bildirdi; karar öncesi araştırma istedi. Bulgular (çoğu blog/satıcı kaynağı, kontrollü çalışma yok): hızlı yakalama uygulamaları yakalamayı düzenlemeden ayırır; Todoist 3–5 sekmeli alt çubuk (Gelen Kutusu/Bugün/Yaklaşan/Göz at) kullanır; NN/g: üst düzey 3–5 hedef için alt sekme, iki ilgili görünüm için segment, akordeon ana içerik için uygun değil; ADHD rehberleri: ekran başına tek iş.
 - Karar:
   - Kök yığında `(tabs)` grubu (expo-router `js-tabs`): **Yaz** (`/`, yalnız yakalama: giriş, Kaydet, Bekleyenler/İşlenemedi, «Bugün N görev ›» özeti, eski not kartı), **Yapılacaklar** (`/yapilacaklar`, açık görevler Gecikti/Bugün/Yakında/Tarihsiz; sekmede bugün+geciken rozeti), **Notlar** (`/notlar`, segment: Kategoriler dikey liste | Son notlar, 30 not). Not, kategori, arama, ayarlar yığında sekmenin üstüne açılır; arama ve ayarlar simgeleri her sekmenin başlığında.
+  - Güncelleme (21.12.2026, kullanıcı isteği — rötuş): Yaz yer tutucusu «Düşündüğün her şeyi yaz. Düzenlemeyi bana bırak.»; işleme bilgisi (Güvenli sunucu / Claude) Ayarlar → Hakkında'da (`ProcessingInfo`), ana ekranda yalnız simülasyon uyarısı; Expo Go'daki «İpucu: Sesle yazmak için…» metni kaldırıldı (ses düğmesi desteklenmiyorsa hiç görünmez).
   - Listelerde sade satır (`NoteList compact`): tek zemin, ince ayraç, metin en çok 2 satır.
   - Güncelleme (21.12.2026, kullanıcı isteği): «Son notlar» son 30 notu kategoriye göre gruplu gösterir (Gelen Kutusu üstte, diğerleri ada göre; grup içinde en yeni önce; `src/domain/noteGroups.ts`). Giriş sırası bu görünümde önemli değil.
   - Görev hatırlatmasına dokununca Yapılacaklar açılır. `/` ve `akillinot://yaz` Yaz sekmesine gider (davranış aynı).

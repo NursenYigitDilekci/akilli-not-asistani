@@ -56,7 +56,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T49 | Günlük kota (sunucuda `AI_DAILY_LIMIT=1`) | İkinci giriş «Günlük sınır doldu», deneme harcanmaz | AC-43, D-22 | P8 |
 | T50 | Google ile giriş; Apple ile giriş (geliştirme derlemesi, ücretli hesap) | Tarayıcıdan dönüşte oturum açılır | FR-19 | P8 |
 | T51 | İki cihaz eşitleme: ekle, düzenle, taşı, sil, aynı adlı kategori, kategori silme, başka hesap | AC-44 davranışları; başka hesapta veri karışmaz | AC-44, AC-45, D-23 | P8 |
-| T52 | Sesle yazma (geliştirme derlemesi): izin, Türkçe, ağ onayı, iptal; Expo Go'da ipucu | Metin alana eklenir, kaydedilmez | AC-46, D-24 | P8 |
+| T52 | Sesle yazma (geliştirme derlemesi): izin, Türkçe, ağ onayı, iptal; Expo Go'da düğme görünmez | Metin alana eklenir, kaydedilmez | AC-46, D-24 | P8 |
 | T53 | `akillinot://yaz?metin=…` (Safari/Notlar/Kestirmeler), hızlı eylemler | Metin alanda, kaydedilmemiş; eylemler doğru ekranı açar | AC-47, D-25 | P8 |
 | T54 | Android widget (geliştirme derlemesi): ekleme, «Not yaz», «Gelen Kutusu», koyu tema | Uygulama doğru ekranda açılır; not içeriği yok | AC-48, D-25 | P8 |
 | T55 | Görev tarihi hatırlatması; uygulama kapalıyken bildirime dokunma (Gelen Kutusu ve görev) | Özet bildirim; soğuk açılışta doğru ekran | AC-49, D-26 | P8 |
@@ -104,6 +104,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 21.12.2026 | P9-UI otomatik (`npx jest`: 38 dosya, 360 test; typecheck, lint, expo-doctor 20/20) | PASS | `groupOpenTasks`/`countDueNow` birim testleri; Yapılacaklar grupları ve boş durum, Notlar kategori listesi ve «Son notlar» segmenti render testleri. Cihaz kontrolü (T57) bekliyor |
 | 21.12.2026 | P9-UI cihaz (iPhone, Expo Go; kullanıcı) | PASS | cihaz listesi A16–A21 (T57) geçti: sekmeler, «Bugün N görev» satırı, Yapılacaklar grupları ve rozet, Notlar segmenti, geri dönüş, koyu tema, `…/--/yaz`. Android'de denenmedi |
 | 21.12.2026 | P9-UI ek düzeltmeler (iPhone; kullanıcı) | PASS | Başlıkta arama ve ayarlar simgeleri; «Son notlar» kategoriye göre gruplu (362 otomatik test). Arama açılışındaki titreme (klavye geçiş sırasında açılıyordu) giderildi, iPhone'da doğrulandı |
+| 21.12.2026 | P9-UI rötuş (otomatik) | PASS | 364 test, typecheck, lint: yer tutucu «Düzenlemeyi bana bırak», işleme bilgisi Ayarlar → Hakkında, ses ipucu kaldırıldı; `processingInfo` birim testi (simülasyon her zaman «simülasyon» der). Cihazda bekliyor |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

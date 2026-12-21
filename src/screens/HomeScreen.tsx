@@ -44,10 +44,9 @@ import {
   blockedMessage,
   outcomeMessage,
   processorLabel,
-  type RemoteEngine,
 } from '../processing/outcomeMessage';
-import type { ProcessorKind } from '../processing/processor';
 import { useProcessing } from '../processing/ProcessingProvider';
+import { isSimulation } from '../processing/processingInfo';
 import {
   font,
   MIN_TOUCH,
@@ -63,35 +62,6 @@ type Feedback = { kind: 'success' | 'error'; message: string };
 const loadResurfaced = (db: Parameters<typeof getResurfacedNote>[0]) =>
   getResurfacedNote(db, new Date());
 
-/** Uyarı metni: işlemenin nerede ve neyle yapıldığını dürüstçe söyler (mock AI gibi sunulmaz). */
-function processingNotice(kind: ProcessorKind, engine: RemoteEngine | null): string {
-  if (kind === 'mock') {
-    return 'Geliştirme önizlemesi: kategorilere ayırma kural tabanlı bir simülasyondur, gerçek yapay zekâ değildir. Veriler yalnız bu cihazda kalır.';
-  }
-  const engineText =
-    engine === 'claude'
-      ? 'Claude yapay zekâsı kullanılıyor'
-      : engine === 'mock'
-        ? 'sunucu şu an simülasyon modunda; gerçek yapay zekâ değildir'
-        : 'işleme motoru ilk işlemde gösterilir';
-  return `Kategorilere ayırma güvenli sunucuda yapılır (${engineText}). Notlar cihazda kalır; işleme için yalnız giriş metni ve kategori adları gönderilir.`;
-}
-
-/** Kısa durum rozeti metni; simülasyon her zaman açıkça «simülasyon» der (ADR-014, ADR-017). */
-function badgeText(kind: ProcessorKind, engine: RemoteEngine | null): string {
-  if (kind === 'mock') {
-    return 'Simülasyon';
-  }
-  switch (engine) {
-    case 'claude':
-      return 'Claude ile ayrılıyor';
-    case 'mock':
-      return 'Sunucu simülasyonu';
-    case null:
-      return 'Güvenli sunucu';
-  }
-}
-
 /** Titreşim desteklenmezse sessizce yok sayılır; kayıt akışını asla bozmaz. */
 function tapFeedback(kind: 'success' | 'error') {
   const type =
@@ -104,8 +74,9 @@ function tapFeedback(kind: 'success' | 'error') {
 /**
  * Ana ekran — yazmaya odaklı, ADHD dostu düzen (ADR-017). Kaydet, girişi cihazda kalıcı
  * «bekleyen giriş» olarak saklar (FR-02, FR-04); işleme arka planda başlar ve kullanıcı yeni giriş
- * yazabilir (ADR-004, AC-17). İşlemci: backend yoksa kural tabanlı mock, rozette «Simülasyon»
- * (ADR-014); aksi halde güvenli sunucu, motor rozette belirtilir (ADR-016). Girişsizken girişler
+ * yazabilir (ADR-004, AC-17). İşlemci: backend yoksa kural tabanlı mock, sunucuda gerçek AI
+ * (ADR-014, ADR-016). Ayrıntı Ayarlar → Hakkında'da; gerçek AI kullanılmıyorsa burada küçük
+ * «Simülasyon» uyarısı kalır (mock gerçek AI gibi sunulmaz). Girişsizken girişler
  * bekler (D-09). İşlenemeyen girişler ayrı «İşlenemedi» kartlarında görünür (D-04, D-11).
  * Bekleyen ve İşlenemedi bölümleri yalnız doluyken görünür; kategori yönetimi `/categories`'te.
  */
@@ -128,8 +99,7 @@ export function HomeScreen() {
     processing.state;
   const label = processorLabel(processorKind, engine);
   const lastMessage = outcomeMessage(lastOutcome, label);
-  const [showNotice, setShowNotice] = useState(false);
-  const isSimulation = processorKind === 'mock' || engine === 'mock';
+  const simulation = isSimulation(processorKind, engine);
 
   // Ekran her odaklandığında bekleyen girişlerin işlenmesini tetikle.
   useFocusEffect(
@@ -262,21 +232,11 @@ export function HomeScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <TabHeader title="Aklında ne var?" />
 
-          <Pressable
-            onPress={() => setShowNotice((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showNotice }}
-            accessibilityHint="İşlemenin nasıl yapıldığını gösterir"
-            style={[styles.badge, isSimulation && styles.badgeSimulation]}
-            hitSlop={8}
-          >
-            <View style={[styles.badgeDot, isSimulation && styles.badgeDotSimulation]} />
-            <Text style={[styles.badgeText, isSimulation && styles.badgeTextSimulation]}>
-              {badgeText(processorKind, engine)} ⓘ
-            </Text>
-          </Pressable>
-          {showNotice && (
-            <Text style={styles.noticeText}>{processingNotice(processorKind, engine)}</Text>
+          {simulation && (
+            <View style={styles.badge}>
+              <View style={styles.badgeDot} />
+              <Text style={styles.badgeText}>Simülasyon · gerçek AI değil</Text>
+            </View>
           )}
 
           {blocked !== null && pending.data.length > 0 && (
@@ -300,7 +260,7 @@ export function HomeScreen() {
             onChangeText={handleChangeText}
             editable={!saving}
             autoFocus
-            placeholder="Düşündüğün her şeyi yaz. Ayırmayı bana bırak."
+            placeholder="Düşündüğün her şeyi yaz. Düzenlemeyi bana bırak."
             placeholderTextColor={colors.placeholder}
             multiline
             textAlignVertical="top"
@@ -415,33 +375,18 @@ const makeStyles = (colors: Palette) =>
     paddingHorizontal: spacing.md - 2,
     paddingVertical: 5,
     borderRadius: radius.pill,
-    backgroundColor: colors.successSoft,
-  },
-  badgeSimulation: {
     backgroundColor: colors.warningSoft,
   },
   badgeDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: colors.success,
-  },
-  badgeDotSimulation: {
     backgroundColor: colors.warning,
   },
   badgeText: {
     fontSize: font.caption,
     fontWeight: '600',
-    color: colors.success,
-  },
-  badgeTextSimulation: {
     color: colors.warning,
-  },
-  noticeText: {
-    marginTop: spacing.sm,
-    fontSize: font.caption,
-    lineHeight: 18,
-    color: colors.textMuted,
   },
   blocked: {
     marginTop: spacing.md,
