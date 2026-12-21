@@ -86,8 +86,9 @@ describe('NotesScreen', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/category/[id]', params: { id: 'm' } });
   });
 
-  it('«Son notlar» seçilince yalnız not listesi görünür', async () => {
+  it('«Son notlar» seçilince notlar kategoriye göre gruplu görünür', async () => {
     await insertNote('n1', 'Ekmek al');
+    await insertNote('n2', 'Fikir: kitap kulübü', { categoryId: 'inbox' });
 
     await render(<NotesScreen />);
     await screen.findByLabelText('Market, 1 not');
@@ -95,5 +96,7 @@ describe('NotesScreen', () => {
 
     expect(await screen.findByText('Ekmek al')).toBeTruthy();
     expect(screen.queryByLabelText('Market, 1 not')).toBeNull();
+    const headers = screen.getAllByRole('header').map((h) => h.props.children);
+    expect(headers).toEqual(['Notlar', 'Gelen Kutusu', 'Market']);
   });
 });

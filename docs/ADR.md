@@ -251,6 +251,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Karar:
   - Kök yığında `(tabs)` grubu (expo-router `js-tabs`): **Yaz** (`/`, yalnız yakalama: giriş, Kaydet, Bekleyenler/İşlenemedi, «Bugün N görev ›» özeti, eski not kartı), **Yapılacaklar** (`/yapilacaklar`, açık görevler Gecikti/Bugün/Yakında/Tarihsiz; sekmede bugün+geciken rozeti), **Notlar** (`/notlar`, segment: Kategoriler dikey liste | Son notlar, 30 not). Not, kategori, arama, ayarlar yığında sekmenin üstüne açılır; arama ve ayarlar simgeleri her sekmenin başlığında.
   - Listelerde sade satır (`NoteList compact`): tek zemin, ince ayraç, metin en çok 2 satır.
+  - Güncelleme (21.12.2026, kullanıcı isteği): «Son notlar» son 30 notu kategoriye göre gruplu gösterir (Gelen Kutusu üstte, diğerleri ada göre; grup içinde en yeni önce; `src/domain/noteGroups.ts`). Giriş sırası bu görünümde önemli değil.
   - Görev hatırlatmasına dokununca Yapılacaklar açılır. `/` ve `akillinot://yaz` Yaz sekmesine gider (davranış aynı).
   - Gruplama saf fonksiyon (`src/domain/taskGroups.ts`); veri katmanı ve şema değişmedi.
 - Yeni bağımlılık: `@expo/vector-icons` (sekme simgeleri) ve onun gerektirdiği `expo-font` (ikisi de Expo Go'da hazır, SDK 58 sürümleri).

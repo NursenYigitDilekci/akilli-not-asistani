@@ -9,8 +9,10 @@ import { TabHeader } from '../components/TabHeader';
 import type { SqlExecutor } from '../data/database';
 import { listCategories } from '../data/categoryRepository';
 import { listRecentNotes } from '../data/noteRepository';
+import { INBOX_CATEGORY_ID } from '../data/schema';
 import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
+import { groupNotesByCategory } from '../domain/noteGroups';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { categoryColor } from '../ui/categoryColor';
 import {
@@ -37,7 +39,8 @@ const SEGMENTS: readonly { value: NotesView; label: string }[] = [
 
 /**
  * Notlar sekmesi (ADR-026): üstte iki görünüm arasında geçiş — «Kategoriler» (dikey liste, not
- * sayısıyla; dokununca kategori ekranı) ve «Son notlar» (sade satırlar). Aynı anda tek liste görünür.
+ * sayısıyla; dokununca kategori ekranı) ve «Son notlar» (son 30 not, kategoriye göre gruplu; sade
+ * satırlar). Aynı anda tek liste görünür.
  */
 export function NotesScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -118,13 +121,30 @@ export function NotesScreen() {
         ) : recent.status === 'ready' && recent.data.length === 0 ? (
           <EmptyState message="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür." />
         ) : (
-          <NoteList
-            notes={recent.data}
-            showCategory
-            compact
-            emptyMessage=""
-            onChanged={() => void recent.reload()}
-          />
+          groupNotesByCategory(recent.data, INBOX_CATEGORY_ID).map((group) => {
+            const color = categoryColor(
+              group.categoryId,
+              group.categoryId === INBOX_CATEGORY_ID,
+              scheme,
+            );
+            return (
+              <View key={group.categoryId} style={styles.group}>
+                <View style={styles.groupHeader}>
+                  <View style={[styles.dot, { backgroundColor: color.text }]} />
+                  <Text style={styles.groupTitle} accessibilityRole="header" numberOfLines={1}>
+                    {group.categoryName}
+                  </Text>
+                  <Text style={styles.count}>{group.notes.length}</Text>
+                </View>
+                <NoteList
+                  notes={group.notes}
+                  compact
+                  emptyMessage=""
+                  onChanged={() => void recent.reload()}
+                />
+              </View>
+            );
+          })
         )}
       </ScrollView>
     </SafeAreaView>
@@ -187,6 +207,21 @@ const makeStyles = (colors: Palette) =>
     },
     pressed: {
       backgroundColor: colors.surfaceMuted,
+    },
+    group: {
+      marginBottom: spacing.lg,
+    },
+    groupHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginBottom: spacing.sm,
+    },
+    groupTitle: {
+      flex: 1,
+      fontSize: font.heading,
+      fontWeight: '700',
+      color: colors.text,
     },
     dot: {
       width: 10,
