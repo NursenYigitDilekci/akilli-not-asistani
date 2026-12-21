@@ -3,10 +3,10 @@ import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { font, MIN_TOUCH, type Palette, spacing, useColors, useThemedStyles } from '../ui/theme';
+import { font, MIN_TOUCH, type Palette, useColors, useThemedStyles } from '../ui/theme';
 
 /**
- * Sekme ekranlarının ortak başlığı (ADR-026): büyük başlık, sağda arama simgesi ve «Ayarlar».
+ * Sekme ekranlarının ortak başlığı (ADR-026): büyük başlık, sağda arama ve ayarlar simgeleri.
  * Böylece her sekmede arama ve ayarlar aynı yerde durur.
  */
 export function TabHeader({ title, children }: { title: string; children?: ReactNode }) {
@@ -29,8 +29,15 @@ export function TabHeader({ title, children }: { title: string; children?: React
             <Ionicons name="search" size={22} color={colors.accent} />
           </Pressable>
         </Link>
-        <Link href="/settings" style={styles.link} accessibilityRole="link">
-          Ayarlar
+        <Link href="/settings" asChild>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Ayarlar"
+            hitSlop={6}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          >
+            <Ionicons name="settings-outline" size={22} color={colors.accent} />
+          </Pressable>
         </Link>
       </View>
     </View>
@@ -62,12 +69,5 @@ const makeStyles = (colors: Palette) =>
     },
     pressed: {
       opacity: 0.6,
-    },
-    link: {
-      marginLeft: spacing.md,
-      paddingVertical: spacing.sm,
-      fontSize: font.small + 1,
-      fontWeight: '600',
-      color: colors.accent,
     },
   });
