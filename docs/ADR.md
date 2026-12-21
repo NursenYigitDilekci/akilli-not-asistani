@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 21.12.2026 | Versiyon: 2.0 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 21.12.2026 | Versiyon: 2.1 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -165,6 +165,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - Tüm renk, boşluk ve yazı ölçüleri tek dosyada (`src/ui/theme.ts`); UI kütüphanesi veya design system kurulmaz.
 - Dürüstlük: simülasyon modunda rozet «Simülasyon» der; mock gerçek AI gibi sunulmaz (ADR-014).
 - Yeni bağımlılık: `expo-haptics` (Expo Go'da hazır, SDK 58 sürümü). Titreşim başarısız olursa sessizce yok sayılır.
+- Güncelleme (21.12.2026): Ana ekran düzeni ADR-026 ile alt sekmelere bölündü; kategoriler artık Notlar sekmesinde dikey liste.
 - Ertelenenler: widget/kısayol (BL-02), eski notu yeniden gösterme (BL-18), arama (BL-19), koyu tema (BL-20). Güncelleme (20.12.2026): BL-18, BL-19, BL-20 ADR-018 ile uygulandı.
 
 ## ADR-018 — Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema (20.12.2026)
@@ -244,6 +245,16 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Bağlam: BL-12. Mağaza hesapları ücretli/kimlik doğrulamalı; yayın geri dönüşü zor bir dış işlem → kullanıcıda.
 - Karar: `ios.bundleIdentifier` ve `android.package` = `com.akillinot.app` (mağazaya ilk yüklemeden önce değiştirilebilir); `usesAppleSignIn`; `ITSAppUsesNonExemptEncryption: false`; gereksiz depolama izinleri engellendi. `eas.json`: development (dev client, iç dağıtım, Android APK), preview, production (otomatik sürüm). `expo-dev-client`, `expo-system-ui` (Android koyu tema) eklendi; kullanılmayan `expo-document-picker` kaldırıldı. `expo-doctor` 20/20; Android prebuild denemesi başarılı (klasör silindi, CNG). Gizlilik politikası uygulamada ve `docs/GIZLILIK_POLITIKASI.md`; adım adım rehber `docs/DAGITIM_VE_HESAPLAR.md`.
 - Sonuç: iOS geliştirme/mağaza derlemesi Apple Developer Program (yıllık ücret) ister; Android iç test APK'sı ücretsiz EAS hesabıyla alınabilir, Play Console tek seferlik ücret ister.
+
+## ADR-026 — Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar (21.12.2026)
+- Bağlam: P8 Bölüm A testinden sonra kullanıcı, ana ekranda yazma alanı + «Yapılacaklar» + «Kategoriler» + «Son notlar» listelerinin alt alta durmasının okumayı ve not seçmeyi zorlaştırdığını bildirdi; karar öncesi araştırma istedi. Bulgular (çoğu blog/satıcı kaynağı, kontrollü çalışma yok): hızlı yakalama uygulamaları yakalamayı düzenlemeden ayırır; Todoist 3–5 sekmeli alt çubuk (Gelen Kutusu/Bugün/Yaklaşan/Göz at) kullanır; NN/g: üst düzey 3–5 hedef için alt sekme, iki ilgili görünüm için segment, akordeon ana içerik için uygun değil; ADHD rehberleri: ekran başına tek iş.
+- Karar:
+  - Kök yığında `(tabs)` grubu (expo-router `js-tabs`): **Yaz** (`/`, yalnız yakalama: giriş, Kaydet, Bekleyenler/İşlenemedi, «Bugün N görev ›» özeti, eski not kartı), **Yapılacaklar** (`/yapilacaklar`, açık görevler Gecikti/Bugün/Yakında/Tarihsiz; sekmede bugün+geciken rozeti), **Notlar** (`/notlar`, segment: Kategoriler dikey liste | Son notlar, 30 not). Not, kategori, arama, ayarlar yığında sekmenin üstüne açılır; «Ara» ve «Ayarlar» her sekmenin başlığında.
+  - Listelerde sade satır (`NoteList compact`): tek zemin, ince ayraç, metin en çok 2 satır.
+  - Görev hatırlatmasına dokununca Yapılacaklar açılır. `/` ve `akillinot://yaz` Yaz sekmesine gider (davranış aynı).
+  - Gruplama saf fonksiyon (`src/domain/taskGroups.ts`); veri katmanı ve şema değişmedi.
+- Yeni bağımlılık: `@expo/vector-icons` (sekme simgeleri) ve onun gerektirdiği `expo-font` (ikisi de Expo Go'da hazır, SDK 58 sürümleri).
+- Sonuç: ADR-017'nin «ana ekranda yalnız gerekli olan» ilkesi sekmelerle sürdürüldü; ADR-017'deki «kategoriler ana ekranda yatay çipler» kararının yerini aldı. BL-22 («Bugün» paneli) büyük ölçüde karşılanıyor; kapatma kararı kullanıcıda.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

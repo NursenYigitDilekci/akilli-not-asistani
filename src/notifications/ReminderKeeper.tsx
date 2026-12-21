@@ -36,7 +36,7 @@ export function ReminderKeeper() {
     if (tapped.identifier === INBOX_REMINDER_ID) {
       router.push({ pathname: '/category/[id]', params: { id: INBOX_CATEGORY_ID } });
     } else if (tapped.identifier.startsWith(TASK_REMINDER_PREFIX)) {
-      router.navigate('/'); // Ana ekranda «Yapılacaklar» görünür.
+      router.navigate('/yapilacaklar'); // Görevler Yapılacaklar sekmesinde (ADR-026).
     }
   }, [navigationReady, tapped]);
 

@@ -32,7 +32,7 @@ export default function RootLayout() {
                   contentStyle: { backgroundColor: colors.background },
                 }}
               >
-                <Stack.Screen name="index" options={{ headerShown: false }} />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                 <Stack.Screen name="categories" options={{ title: 'Kategoriler' }} />
                 <Stack.Screen name="category/[id]" options={{ title: 'Kategori' }} />
                 <Stack.Screen name="note/[id]" options={{ title: 'Not' }} />

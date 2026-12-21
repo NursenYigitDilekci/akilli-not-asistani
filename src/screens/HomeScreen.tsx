@@ -15,14 +15,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CategoryChip } from '../components/CategoryChip';
 import { FailedInputList } from '../components/FailedInputList';
-import { NoteList } from '../components/NoteList';
 import { PendingInputList } from '../components/PendingInputList';
 import { ResurfaceCard } from '../components/ResurfaceCard';
 import { Section } from '../components/Section';
+import { TabHeader } from '../components/TabHeader';
 import { VoiceInputButton } from '../components/VoiceInputButton';
-import { listCategories } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import {
   createPendingInput,
@@ -30,18 +28,13 @@ import {
   listFailedInputs,
   listPendingInputs,
 } from '../data/noteInputRepository';
-import {
-  getResurfacedNote,
-  listOpenTasks,
-  listRecentNotes,
-  type ResurfacedNote,
-} from '../data/noteRepository';
+import { getResurfacedNote, listOpenTasks, type ResurfacedNote } from '../data/noteRepository';
 import { setSetting } from '../data/settingsRepository';
-import type { Category } from '../domain/category';
 import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
+import { countDueNow } from '../domain/taskGroups';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { parseCaptureText } from '../shortcuts/capture';
 import { useQuickActions } from '../shortcuts/useQuickActions';
@@ -122,16 +115,12 @@ export function HomeScreen() {
   const db = useDatabase();
   const pending = useLocalQuery<NoteInput[]>(listPendingInputs, []);
   const failed = useLocalQuery<NoteInput[]>(listFailedInputs, []);
-  const categories = useLocalQuery<Category[]>(listCategories, []);
-  const recentNotes = useLocalQuery<Note[]>(listRecentNotes, []);
   const resurfaced = useLocalQuery<ResurfacedNote | null>(loadResurfaced, null);
   const openTasks = useLocalQuery<Note[]>(listOpenTasks, []);
   const reloadOpenTasks = openTasks.reload;
   const reloadResurfaced = resurfaced.reload;
   const reloadPending = pending.reload;
   const reloadFailed = failed.reload;
-  const reloadCategories = categories.reload;
-  const reloadRecentNotes = recentNotes.reload;
   const processing = useProcessing();
   const { run: runProcessing } = processing;
   const { engine } = processing;
@@ -154,28 +143,12 @@ export function HomeScreen() {
     if (version === 0) {
       return;
     }
-    void Promise.all([
-      reloadPending(),
-      reloadFailed(),
-      reloadCategories(),
-      reloadRecentNotes(),
-      reloadOpenTasks(),
-    ]);
-  }, [version, reloadPending, reloadFailed, reloadCategories, reloadRecentNotes, reloadOpenTasks]);
-
-  // Bir görev tamamlanınca/yeniden açılınca ilgili listeler.
-  const handleNotesChanged = useCallback(() => {
-    void Promise.all([
-      reloadOpenTasks(),
-      reloadRecentNotes(),
-      reloadResurfaced(),
-      reloadCategories(),
-    ]);
-  }, [reloadOpenTasks, reloadRecentNotes, reloadResurfaced, reloadCategories]);
+    void Promise.all([reloadPending(), reloadFailed(), reloadOpenTasks(), reloadResurfaced()]);
+  }, [version, reloadPending, reloadFailed, reloadOpenTasks, reloadResurfaced]);
 
   // «İşlenemedi» kartında bir işlemden sonra: listeleri yenile, tekrar denemeyi başlat.
   async function handleFailedChanged() {
-    await Promise.all([reloadPending(), reloadFailed(), reloadRecentNotes(), reloadCategories()]);
+    await Promise.all([reloadPending(), reloadFailed()]);
     runProcessing();
   }
 
@@ -278,6 +251,7 @@ export function HomeScreen() {
   }
 
   const showPending = pending.status === 'error' || pending.data.length > 0;
+  const dueNow = countDueNow(openTasks.data, localDateKey(new Date()));
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -286,24 +260,7 @@ export function HomeScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.titleRow}>
-            <Text style={styles.appTitle} accessibilityRole="header">
-              Aklında ne var?
-            </Text>
-            <View style={styles.headerLinks}>
-              <Link
-                href="/search"
-                style={styles.headerLink}
-                accessibilityRole="link"
-                accessibilityLabel="Notlarda ara"
-              >
-                Ara
-              </Link>
-              <Link href="/settings" style={styles.headerLink} accessibilityRole="link">
-                Ayarlar
-              </Link>
-            </View>
-          </View>
+          <TabHeader title="Aklında ne var?" />
 
           <Pressable
             onPress={() => setShowNotice((v) => !v)}
@@ -406,62 +363,23 @@ export function HomeScreen() {
             </Section>
           )}
 
-          {openTasks.data.length > 0 && (
-            <Section title="Yapılacaklar">
-              <NoteList
-                notes={openTasks.data}
-                showCategory
-                emptyMessage=""
-                onChanged={handleNotesChanged}
-              />
-            </Section>
+          {dueNow > 0 && (
+            <Pressable
+              onPress={() => router.navigate('/yapilacaklar')}
+              accessibilityRole="link"
+              accessibilityHint="Yapılacaklar sekmesini açar"
+              style={({ pressed }) => [styles.dueNow, pressed && styles.dueNowPressed]}
+            >
+              <Text style={styles.dueNowText}>
+                Bugün {dueNow} görev
+              </Text>
+              <Text style={styles.dueNowChevron}>›</Text>
+            </Pressable>
           )}
-
-          <Section
-            title="Kategoriler"
-            action={{ label: 'Düzenle', onPress: () => router.push('/categories') }}
-          >
-            {categories.status === 'error' ? (
-              <Text style={styles.loadError}>Kategoriler yüklenemedi.</Text>
-            ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipRow}
-                keyboardShouldPersistTaps="handled"
-              >
-                {categories.data.map((category) => (
-                  <CategoryChip
-                    key={category.id}
-                    categoryId={category.id}
-                    name={category.name}
-                    isInbox={category.isInbox}
-                    count={category.noteCount}
-                    onPress={() =>
-                      router.push({ pathname: '/category/[id]', params: { id: category.id } })
-                    }
-                  />
-                ))}
-              </ScrollView>
-            )}
-          </Section>
 
           {resurfaced.data !== null && (
             <ResurfaceCard item={resurfaced.data} onHideToday={handleHideResurfaced} />
           )}
-
-          <Section title="Son notlar">
-            {recentNotes.status === 'error' ? (
-              <Text style={styles.loadError}>Notlar yüklenemedi.</Text>
-            ) : (
-              <NoteList
-                notes={recentNotes.data}
-                showCategory
-                emptyMessage="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür."
-                onChanged={handleNotesChanged}
-              />
-            )}
-          </Section>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -480,21 +398,6 @@ const makeStyles = (colors: Palette) =>
   content: {
     padding: spacing.xl - 4,
     paddingBottom: spacing.xxl + 8,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  appTitle: {
-    flexShrink: 1,
-    fontSize: font.title,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  headerLinks: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   headerLink: {
     marginLeft: spacing.md,
@@ -602,8 +505,28 @@ const makeStyles = (colors: Palette) =>
     fontSize: font.small,
     color: colors.danger,
   },
-  chipRow: {
-    gap: spacing.sm,
-    paddingRight: spacing.lg,
+  dueNow: {
+    marginTop: spacing.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: MIN_TOUCH + 4,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  dueNowPressed: {
+    backgroundColor: colors.surfaceMuted,
+  },
+  dueNowText: {
+    flex: 1,
+    fontSize: font.body,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  dueNowChevron: {
+    fontSize: font.heading + 3,
+    color: colors.textMuted,
   },
 });

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { emitDataChanged } from '../data/dataEvents';
 import { useDatabase } from '../data/DatabaseProvider';
 import { setTaskCompleted } from '../data/noteRepository';
 import { INBOX_CATEGORY_ID } from '../data/schema';
@@ -19,13 +20,24 @@ type Props = {
   showCategory?: boolean;
   /** Bir görev tamamlandıktan/yeniden açıldıktan sonra listeyi yenilemek için. */
   onChanged?: () => void;
+  /**
+   * Sade satır görünümü (ADR-026): tek zemin üzerinde ince çizgiyle ayrılmış satırlar, metin en çok
+   * 2 satır. Sekme ekranlarında kullanılır; tam metin not ekranında görünür.
+   */
+  compact?: boolean;
 };
 
 /**
  * Not kartları; bir nota dokununca düzenleme ekranı açılır. Görevlerde onay kutusu (BL-04),
  * tarihli notlarda tarih etiketi (BL-05) görünür.
  */
-export function NoteList({ notes, emptyMessage, showCategory = false, onChanged }: Props) {
+export function NoteList({
+  notes,
+  emptyMessage,
+  showCategory = false,
+  onChanged,
+  compact = false,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
   const busyRef = useRef(false);
@@ -48,11 +60,13 @@ export function NoteList({ notes, emptyMessage, showCategory = false, onChanged 
       busyRef.current = false;
     }
     onChanged?.();
+    // Sekme rozeti gibi başka ekranlardaki sayılar da güncellensin.
+    emitDataChanged();
   }
 
   return (
-    <View style={styles.list}>
-      {notes.map((note) => {
+    <View style={compact ? styles.compactList : styles.list}>
+      {notes.map((note, index) => {
         const isTask = note.kind === 'task';
         const done = isTask && note.completedAt !== null;
         const due =
@@ -61,7 +75,12 @@ export function NoteList({ notes, emptyMessage, showCategory = false, onChanged 
         const suggestion =
           note.categoryId === INBOX_CATEGORY_ID ? note.suggestedCategory : null;
         return (
-          <View key={note.id} style={styles.card}>
+          <View
+            key={note.id}
+            style={
+              compact ? [styles.compactRow, index > 0 && styles.compactDivider] : styles.card
+            }
+          >
             {isTask && (
               <Pressable
                 onPress={() => void toggle(note)}
@@ -69,7 +88,7 @@ export function NoteList({ notes, emptyMessage, showCategory = false, onChanged 
                 accessibilityState={{ checked: done }}
                 accessibilityLabel={done ? 'Tamamlandı; yeniden aç' : 'Tamamlandı olarak işaretle'}
                 hitSlop={6}
-                style={styles.checkHit}
+                style={[styles.checkHit, compact && styles.compactCheckHit]}
               >
                 <View style={[styles.check, done && styles.checkDone]}>
                   {done && <Text style={styles.checkMark}>✓</Text>}
@@ -80,13 +99,17 @@ export function NoteList({ notes, emptyMessage, showCategory = false, onChanged 
               onPress={() => router.push({ pathname: '/note/[id]', params: { id: note.id } })}
               accessibilityRole="button"
               accessibilityHint="Notu açar"
-              style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.body,
+                compact && styles.compactBody,
+                pressed && styles.pressed,
+              ]}
             >
-              <Text style={[styles.text, done && styles.textDone]} numberOfLines={3}>
+              <Text style={[styles.text, done && styles.textDone]} numberOfLines={compact ? 2 : 3}>
                 {note.text}
               </Text>
               {(showCategory || due !== null || suggestion !== null) && (
-                <View style={styles.meta}>
+                <View style={[styles.meta, compact && styles.compactMeta]}>
                   {showCategory && (
                     <CategoryChip
                       categoryId={note.categoryId}
@@ -117,6 +140,30 @@ const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     list: {
       gap: spacing.sm,
+    },
+    compactList: {
+      borderRadius: radius.md,
+      backgroundColor: colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    compactRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+    },
+    compactDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    compactBody: {
+      paddingVertical: spacing.md - 2,
+    },
+    compactCheckHit: {
+      paddingTop: spacing.md - 3,
+    },
+    compactMeta: {
+      marginTop: spacing.xs,
     },
     card: {
       flexDirection: 'row',

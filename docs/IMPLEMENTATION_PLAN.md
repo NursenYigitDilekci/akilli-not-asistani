@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.24 | Tarih: 21.12.2026
+Versiyon: 1.25 | Tarih: 21.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda.
 
 ## Amaç
@@ -17,6 +17,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P6 | Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema, AI doğruluk seti (ADR-018) | Kod tamamlandı (20.12.2026, 239 test); sunucu dağıtıldı (kullanıcı, 20.12.2026); iPhone + Android birleşik listesi (T34–T39) bekliyor |
 | P7 | Backlog: AI kategori önerisi, düzeltmelerden öğrenme, Gelen Kutusu hatırlatması, ekran testleri (ADR-019) | Kod tamamlandı (20.12.2026, 276 test); emülatörde hatırlatma doğrulandı; sunucu yeniden dağıtımı ve cihaz listesi (T40–T43) bekliyor |
 | P8 | Backlog'un tamamı: hesap/kayıt, onay, kota, Google/Apple, eşitleme, ses, kısayol/widget, görev hatırlatması, dışa aktarma, dağıtım yapılandırması (ADR-020–025) | Kod tamamlandı (21.12.2026, 353 test + 8 PGlite SQL testi; typecheck, lint, expo-doctor temiz). Cihazda test edilmedi. Sunucu migration/dağıtım, hesaplar ve cihaz listesi (T44–T56) kullanıcıda |
+| P9-UI | Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar, sade liste satırları (ADR-026) | Kod tamamlandı (21.12.2026, 360 test); cihaz kontrolü (T57) bekliyor |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -178,6 +179,14 @@ Kullanıcı isteği (21.12.2026): «Ücret gerektiren maddeler hariç kalan tüm
 
 - DoD: typecheck, lint, tüm testler ve `npm run test:db` geçer; dokümanlar güncel; cihaz listesi iki platformda geçer.
 - Öğrenme: PKCE ve OAuth, RLS ve security definer, local-first eşitleme (LWW, tombstone, outbox), isteğe bağlı yerel modüller, CNG/EAS.
+
+## P9-UI — Alt sekmeli gezinme (ADR-026)
+Kullanıcı isteği (21.12.2026): ana ekranda listeler alt alta, okumak ve seçmek zor; araştırarak iyileştir.
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P9a | `(tabs)` düzeni, Yaz / Yapılacaklar / Notlar ekranları, sade satır, rozet, bildirim yönü | Kod tamam; 360 test, typecheck, lint, expo-doctor temiz |
+| P9b | Cihaz kontrolü T57 (`CIHAZ_TEST_REHBERI` A16–A21) | Bekliyor |
 
 ## Sonraki ürün iterasyonları
 Backlog'da açık madde yok. Sıradaki iş: kurulum ve cihaz testleri (`docs/SABAH_RAPORU_21-12.md`), ardından yayın kararı.

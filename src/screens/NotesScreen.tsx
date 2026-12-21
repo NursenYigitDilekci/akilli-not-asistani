@@ -1,0 +1,223 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { NoteList } from '../components/NoteList';
+import { EmptyState } from '../components/Section';
+import { TabHeader } from '../components/TabHeader';
+import type { SqlExecutor } from '../data/database';
+import { listCategories } from '../data/categoryRepository';
+import { listRecentNotes } from '../data/noteRepository';
+import type { Category } from '../domain/category';
+import type { Note } from '../domain/note';
+import { useLocalQuery } from '../hooks/useLocalQuery';
+import { categoryColor } from '../ui/categoryColor';
+import {
+  font,
+  MIN_TOUCH,
+  type Palette,
+  radius,
+  spacing,
+  useColorSchemeName,
+  useThemedStyles,
+} from '../ui/theme';
+
+/** Notlar sekmesindeki «Son notlar» görünümünde gösterilen en fazla not. */
+export const NOTES_TAB_RECENT_LIMIT = 30;
+
+const loadRecent = (db: SqlExecutor) => listRecentNotes(db, NOTES_TAB_RECENT_LIMIT);
+
+type NotesView = 'categories' | 'recent';
+
+const SEGMENTS: readonly { value: NotesView; label: string }[] = [
+  { value: 'categories', label: 'Kategoriler' },
+  { value: 'recent', label: 'Son notlar' },
+];
+
+/**
+ * Notlar sekmesi (ADR-026): üstte iki görünüm arasında geçiş — «Kategoriler» (dikey liste, not
+ * sayısıyla; dokununca kategori ekranı) ve «Son notlar» (sade satırlar). Aynı anda tek liste görünür.
+ */
+export function NotesScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const scheme = useColorSchemeName();
+  const [view, setView] = useState<NotesView>('categories');
+  const categories = useLocalQuery<Category[]>(listCategories, []);
+  const recent = useLocalQuery<Note[]>(loadRecent, []);
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <TabHeader title="Notlar" />
+
+        <View style={styles.segments} accessibilityRole="tablist">
+          {SEGMENTS.map((segment) => {
+            const selected = segment.value === view;
+            return (
+              <Pressable
+                key={segment.value}
+                onPress={() => setView(segment.value)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                style={[styles.segment, selected && styles.segmentSelected]}
+              >
+                <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                  {segment.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {view === 'categories' ? (
+          categories.status === 'error' ? (
+            <Text style={styles.loadError}>Kategoriler yüklenemedi.</Text>
+          ) : (
+            <>
+              <View style={styles.list}>
+                {categories.data.map((category, index) => {
+                  const color = categoryColor(category.id, category.isInbox, scheme);
+                  return (
+                    <Pressable
+                      key={category.id}
+                      onPress={() =>
+                        router.push({ pathname: '/category/[id]', params: { id: category.id } })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`${category.name}, ${category.noteCount} not`}
+                      accessibilityHint="Kategorinin notlarını açar"
+                      style={({ pressed }) => [
+                        styles.row,
+                        index > 0 && styles.divider,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <View style={[styles.dot, { backgroundColor: color.text }]} />
+                      <Text style={styles.rowText} numberOfLines={1}>
+                        {category.name}
+                      </Text>
+                      <Text style={styles.count}>{category.noteCount}</Text>
+                      <Text style={styles.chevron}>›</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Pressable
+                onPress={() => router.push('/categories')}
+                accessibilityRole="button"
+                style={styles.manage}
+                hitSlop={8}
+              >
+                <Text style={styles.manageText}>Kategorileri düzenle</Text>
+              </Pressable>
+            </>
+          )
+        ) : recent.status === 'error' ? (
+          <Text style={styles.loadError}>Notlar yüklenemedi.</Text>
+        ) : recent.status === 'ready' && recent.data.length === 0 ? (
+          <EmptyState message="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür." />
+        ) : (
+          <NoteList
+            notes={recent.data}
+            showCategory
+            compact
+            emptyMessage=""
+            onChanged={() => void recent.reload()}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      padding: spacing.xl - 4,
+      paddingBottom: spacing.xxl,
+    },
+    segments: {
+      flexDirection: 'row',
+      marginTop: spacing.lg,
+      marginBottom: spacing.lg,
+      padding: 3,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceMuted,
+    },
+    segment: {
+      flex: 1,
+      minHeight: MIN_TOUCH - 6,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.md - 3,
+    },
+    segmentSelected: {
+      backgroundColor: colors.surface,
+    },
+    segmentText: {
+      fontSize: font.small,
+      fontWeight: '600',
+      color: colors.textMuted,
+    },
+    segmentTextSelected: {
+      color: colors.text,
+    },
+    list: {
+      borderRadius: radius.md,
+      backgroundColor: colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      overflow: 'hidden',
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: MIN_TOUCH + 6,
+      paddingHorizontal: spacing.lg,
+      gap: spacing.md,
+    },
+    divider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    pressed: {
+      backgroundColor: colors.surfaceMuted,
+    },
+    dot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+    },
+    rowText: {
+      flex: 1,
+      fontSize: font.body,
+      color: colors.text,
+    },
+    count: {
+      fontSize: font.small,
+      color: colors.textMuted,
+    },
+    chevron: {
+      fontSize: font.heading + 3,
+      color: colors.textMuted,
+    },
+    manage: {
+      alignSelf: 'flex-start',
+      marginTop: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    manageText: {
+      fontSize: font.small,
+      fontWeight: '600',
+      color: colors.accent,
+    },
+    loadError: {
+      fontSize: font.small,
+      color: colors.danger,
+    },
+  });
