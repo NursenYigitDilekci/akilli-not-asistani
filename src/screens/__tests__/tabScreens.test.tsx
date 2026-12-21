@@ -3,6 +3,7 @@
  * Sekme ekranları render testleri (ADR-026). Gerçek (Node) SQLite; gezinme sahte. Sentetik veriler.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { createCategory } from '../../data/categoryRepository';
 import type { AppDatabase } from '../../data/database';
@@ -98,5 +99,24 @@ describe('NotesScreen', () => {
     expect(screen.queryByLabelText('Market, 1 not')).toBeNull();
     const headers = screen.getAllByRole('header').map((h) => h.props.children);
     expect(headers).toEqual(['Notlar', 'Gelen Kutusu', 'Market']);
+  });
+
+  it('«Tümünü sil» onaydan sonra yalnız görünen notları siler', async () => {
+    await insertNote('n1', 'Ekmek al');
+    await insertNote('t1', 'Açık görev', { kind: 'task' });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+    });
+
+    await render(<NotesScreen />);
+    await screen.findByLabelText('Market, 2 not');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Son notlar' }));
+    await fireEvent.press(await screen.findByText('Tümünü sil (1)'));
+
+    expect(alert).toHaveBeenCalledWith('Tümünü sil', expect.stringContaining('1 not'), expect.any(Array));
+    expect(await screen.findByText(/Henüz not yok/)).toBeTruthy();
+    const remaining = await mockDb.getAll<{ id: string }>('SELECT id FROM notes');
+    expect(remaining.map((r) => r.id)).toEqual(['t1']);
+    alert.mockRestore();
   });
 });

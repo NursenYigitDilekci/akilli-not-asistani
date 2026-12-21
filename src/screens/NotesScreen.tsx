@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NoteList } from '../components/NoteList';
@@ -8,7 +8,8 @@ import { EmptyState } from '../components/Section';
 import { TabHeader } from '../components/TabHeader';
 import type { SqlExecutor } from '../data/database';
 import { listCategories } from '../data/categoryRepository';
-import { listRecentNotes } from '../data/noteRepository';
+import { useDatabase } from '../data/DatabaseProvider';
+import { deleteNotesByIds, listRecentNotes } from '../data/noteRepository';
 import { INBOX_CATEGORY_ID } from '../data/schema';
 import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
@@ -48,6 +49,42 @@ export function NotesScreen() {
   const [view, setView] = useState<NotesView>('categories');
   const categories = useLocalQuery<Category[]>(listCategories, []);
   const recent = useLocalQuery<Note[]>(loadRecent, []);
+  const db = useDatabase();
+  const [deleting, setDeleting] = useState(false);
+  const deletingRef = useRef(false);
+
+  // Onay penceresi açıkken liste değişse bile yalnız kullanıcının gördüğü notlar silinir.
+  function confirmDeleteRecent() {
+    const ids = recent.data.map((note) => note.id);
+    if (ids.length === 0 || deletingRef.current) {
+      return;
+    }
+    Alert.alert(
+      'Tümünü sil',
+      `Son notlardaki ${ids.length} not kalıcı olarak silinecek. Kategoriler ve Yapılacaklar'daki açık görevler kalır.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Tümünü sil', style: 'destructive', onPress: () => void deleteRecent(ids) },
+      ],
+    );
+  }
+
+  async function deleteRecent(ids: string[]) {
+    if (deletingRef.current) {
+      return;
+    }
+    deletingRef.current = true;
+    setDeleting(true);
+    try {
+      await deleteNotesByIds(db, ids);
+    } catch {
+      Alert.alert('Silinemedi', 'Notlar silinemedi. Tekrar deneyin.');
+    } finally {
+      deletingRef.current = false;
+      setDeleting(false);
+      await Promise.all([recent.reload(), categories.reload()]);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -121,30 +158,45 @@ export function NotesScreen() {
         ) : recent.status === 'ready' && recent.data.length === 0 ? (
           <EmptyState message="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür." />
         ) : (
-          groupNotesByCategory(recent.data, INBOX_CATEGORY_ID).map((group) => {
-            const color = categoryColor(
-              group.categoryId,
-              group.categoryId === INBOX_CATEGORY_ID,
-              scheme,
-            );
-            return (
-              <View key={group.categoryId} style={styles.group}>
-                <View style={styles.groupHeader}>
-                  <View style={[styles.dot, { backgroundColor: color.text }]} />
-                  <Text style={styles.groupTitle} accessibilityRole="header" numberOfLines={1}>
-                    {group.categoryName}
-                  </Text>
-                  <Text style={styles.count}>{group.notes.length}</Text>
+          <>
+            <Pressable
+              onPress={confirmDeleteRecent}
+              disabled={deleting}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: deleting }}
+              accessibilityHint="Son notlardaki notları onaydan sonra kalıcı olarak siler"
+              hitSlop={8}
+              style={({ pressed }) => [styles.deleteAll, pressed && styles.deleteAllPressed]}
+            >
+              <Text style={styles.deleteAllText}>
+                {deleting ? 'Siliniyor…' : `Tümünü sil (${recent.data.length})`}
+              </Text>
+            </Pressable>
+            {groupNotesByCategory(recent.data, INBOX_CATEGORY_ID).map((group) => {
+              const color = categoryColor(
+                group.categoryId,
+                group.categoryId === INBOX_CATEGORY_ID,
+                scheme,
+              );
+              return (
+                <View key={group.categoryId} style={styles.group}>
+                  <View style={styles.groupHeader}>
+                    <View style={[styles.dot, { backgroundColor: color.text }]} />
+                    <Text style={styles.groupTitle} accessibilityRole="header" numberOfLines={1}>
+                      {group.categoryName}
+                    </Text>
+                    <Text style={styles.count}>{group.notes.length}</Text>
+                  </View>
+                  <NoteList
+                    notes={group.notes}
+                    compact
+                    emptyMessage=""
+                    onChanged={() => void recent.reload()}
+                  />
                 </View>
-                <NoteList
-                  notes={group.notes}
-                  compact
-                  emptyMessage=""
-                  onChanged={() => void recent.reload()}
-                />
-              </View>
-            );
-          })
+              );
+            })}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -250,6 +302,21 @@ const makeStyles = (colors: Palette) =>
       fontSize: font.small,
       fontWeight: '600',
       color: colors.accent,
+    },
+    deleteAll: {
+      alignSelf: 'flex-end',
+      marginBottom: spacing.sm,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: radius.sm,
+    },
+    deleteAllPressed: {
+      backgroundColor: colors.dangerSoft,
+    },
+    deleteAllText: {
+      fontSize: font.small,
+      fontWeight: '600',
+      color: colors.danger,
     },
     loadError: {
       fontSize: font.small,

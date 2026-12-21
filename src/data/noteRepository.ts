@@ -183,7 +183,10 @@ export type ResurfacedNote = { note: Note; ageDays: number };
  * `null`. Adaylar: en az `RESURFACE_MIN_AGE_DAYS` gün önce oluşturulmuş, tamamlanmamış notlar.
  * Seçim gün boyunca aynıdır (notlar değişmedikçe).
  */
-export async function getResurfacedNote(db: SqlExecutor, now: Date): Promise<ResurfacedNote | null> {
+export async function getResurfacedNote(
+  db: SqlExecutor,
+  now: Date,
+): Promise<ResurfacedNote | null> {
   const today = localDateKey(now);
   if ((await getSetting(db, RESURFACE_ENABLED_KEY)) === '0') {
     return null;
@@ -257,7 +260,9 @@ export async function moveNote(
        WHERE id = ?`,
       [categoryId, updatedAt, updatedAt, id],
     );
-    return result.changes > 0 ? ({ ok: true } as const) : ({ ok: false, error: 'not_found' } as const);
+    return result.changes > 0
+      ? ({ ok: true } as const)
+      : ({ ok: false, error: 'not_found' } as const);
   });
 }
 
@@ -291,6 +296,26 @@ export async function listCorrectionExamples(
 export async function deleteNote(db: SqlExecutor, id: string): Promise<NoteResult> {
   const result = await db.run('DELETE FROM notes WHERE id = ?', [id]);
   return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+}
+
+/**
+ * Verilen notları toplu siler (Notlar → Son notlar «Tümünü sil»). Yalnız kullanıcının onayladığı
+ * kimlikler silinir; onay sırasında eklenen not silinmez. Tek transaction. Silinen sayıyı döner.
+ */
+export async function deleteNotesByIds(
+  db: AppDatabase,
+  noteIds: readonly string[],
+): Promise<number> {
+  if (noteIds.length === 0) {
+    return 0;
+  }
+  return db.transaction(async (tx) => {
+    let deleted = 0;
+    for (const id of noteIds) {
+      deleted += (await tx.run('DELETE FROM notes WHERE id = ?', [id])).changes;
+    }
+    return deleted;
+  });
 }
 
 /**

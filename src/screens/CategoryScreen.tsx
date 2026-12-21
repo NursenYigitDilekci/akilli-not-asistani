@@ -17,10 +17,7 @@ import type { Note } from '../domain/note';
 import type { NoteInput } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { useProcessing } from '../processing/ProcessingProvider';
-import {
-  type Palette,
-  useThemedStyles,
-} from '../ui/theme';
+import { type Palette, useThemedStyles } from '../ui/theme';
 
 type Props = { categoryId: string };
 
@@ -35,7 +32,8 @@ type CategoryDetail = {
 /**
  * Bir kategorinin notları (PRD: notları kategori altında ve Gelen Kutusu'nda görüntüleme).
  * Gelen Kutusu'nda «İşlenemedi» kartları notlardan ayrı, üstte gösterilir (D-04). Gelen Kutusu'nda
- * «Tümünü sil» ekranda görünen notları onayla siler; «İşlenemedi» kartlarına dokunmaz (AC-29).
+ * «Tümünü sil» (her kategoride) ekranda görünen notları onayla siler; «İşlenemedi» kartlarına
+ * dokunmaz (AC-29). Kategorinin kendisi silinmez.
  */
 export function CategoryScreen({ categoryId }: Props) {
   const styles = useThemedStyles(makeStyles);
@@ -82,7 +80,9 @@ export function CategoryScreen({ categoryId }: Props) {
     }
     Alert.alert(
       'Tümünü sil',
-      `Gelen Kutusu'ndaki ${ids.length} not kalıcı olarak silinecek. «İşlenemedi» kartları silinmez.`,
+      data.category?.isInbox === true
+        ? `Gelen Kutusu'ndaki ${ids.length} not kalıcı olarak silinecek. «İşlenemedi» kartları silinmez.`
+        : `«${data.category?.name ?? ''}» kategorisindeki ${ids.length} not kalıcı olarak silinecek. Kategori kalır.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
         {
@@ -111,14 +111,14 @@ export function CategoryScreen({ categoryId }: Props) {
     }
   }
 
-  const showDeleteAll = data.category?.isInbox === true && data.notes.length > 0;
+  const showDeleteAll = data.category !== null && data.notes.length > 0;
   const deleteAllButton = showDeleteAll ? (
     <Pressable
       onPress={confirmDeleteAll}
       disabled={deleting}
       accessibilityRole="button"
       accessibilityState={{ disabled: deleting }}
-      accessibilityHint="Gelen Kutusu'ndaki notları onaydan sonra kalıcı olarak siler"
+      accessibilityHint="Bu kategorideki notları onaydan sonra kalıcı olarak siler"
       hitSlop={8}
       style={({ pressed }) => [styles.deleteAll, pressed && styles.deleteAllPressed]}
     >
@@ -173,26 +173,26 @@ export function CategoryScreen({ categoryId }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
-  content: {
-    padding: 20,
-  },
-  error: {
-    fontSize: 14,
-    color: colors.danger,
-  },
-  deleteAll: {
-    alignSelf: 'flex-end',
-    marginBottom: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-  },
-  deleteAllPressed: {
-    backgroundColor: colors.dangerSoft,
-  },
-  deleteAllText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.danger,
-  },
-});
+    content: {
+      padding: 20,
+    },
+    error: {
+      fontSize: 14,
+      color: colors.danger,
+    },
+    deleteAll: {
+      alignSelf: 'flex-end',
+      marginBottom: 8,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+    },
+    deleteAllPressed: {
+      backgroundColor: colors.dangerSoft,
+    },
+    deleteAllText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.danger,
+    },
+  });

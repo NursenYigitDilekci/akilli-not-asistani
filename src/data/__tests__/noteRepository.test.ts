@@ -10,6 +10,7 @@ import { createCategory, deleteCategory, getCategory } from '../categoryReposito
 import type { AppDatabase } from '../database';
 import {
   deleteNote,
+  deleteNotesByIds,
   deleteNotesInCategory,
   getNote,
   listNotesByCategory,
@@ -269,6 +270,18 @@ describe('noteRepository', () => {
     it('boş listede hiçbir şey yapmaz', async () => {
       expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, [])).toBe(0);
       expect(await listNotesByCategory(db, INBOX_CATEGORY_ID)).toHaveLength(2);
+    });
+  });
+
+  describe('deleteNotesByIds (Son notlar «Tümünü sil»)', () => {
+    it('yalnız verilen notları siler; sonradan eklenen not kalır; tekrar çağrı etkisiz', async () => {
+      await addNote(db, 'g1', 'Kitabı geri ver', INBOX_CATEGORY_ID, T0);
+      await addNote(db, 'g2', 'Yeni gelen', INBOX_CATEGORY_ID, T9);
+      expect(await deleteNotesByIds(db, ['n1', 'g1'])).toBe(2);
+      expect(await getNote(db, 'n1')).toBeNull();
+      expect(await getNote(db, 'g2')).not.toBeNull();
+      expect(await deleteNotesByIds(db, ['n1', 'g1'])).toBe(0);
+      expect(await deleteNotesByIds(db, [])).toBe(0);
     });
   });
 });
