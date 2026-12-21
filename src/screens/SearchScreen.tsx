@@ -1,5 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { type NativeStackNavigationProp, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
 import { NoteList } from '../components/NoteList';
@@ -25,6 +25,20 @@ export function SearchScreen() {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ kind: 'idle' });
   const requestRef = useRef(0);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, undefined>>>();
+
+  // Klavye, açılış kaydırması bittikten sonra açılır: geçiş sırasında açılan klavye ekranı
+  // titretiyordu (P9-UI cihaz geri bildirimi). Yalnız ilk açılışta odaklanır.
+  useEffect(() => {
+    let focused = false;
+    return navigation.addListener('transitionEnd', (event) => {
+      if (!focused && !event.data.closing) {
+        focused = true;
+        inputRef.current?.focus();
+      }
+    });
+  }, [navigation]);
 
   const runSearch = useCallback(
     async (value: string) => {
@@ -70,8 +84,8 @@ export function SearchScreen() {
       <TextInput
         style={styles.input}
         value={query}
+        ref={inputRef}
         onChangeText={handleChange}
-        autoFocus
         placeholder="Notlarda ara"
         placeholderTextColor={colors.placeholder}
         returnKeyType="search"

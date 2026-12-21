@@ -24,7 +24,7 @@ export function TabHeader({ title, children }: { title: string; children?: React
             accessibilityRole="link"
             accessibilityLabel="Notlarda ara"
             hitSlop={6}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            style={styles.iconButton}
           >
             <Ionicons name="search" size={22} color={colors.accent} />
           </Pressable>
@@ -34,7 +34,7 @@ export function TabHeader({ title, children }: { title: string; children?: React
             accessibilityRole="link"
             accessibilityLabel="Ayarlar"
             hitSlop={6}
-            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            style={styles.iconButton}
           >
             <Ionicons name="settings-outline" size={22} color={colors.accent} />
           </Pressable>
@@ -66,8 +66,5 @@ const makeStyles = (colors: Palette) =>
       height: MIN_TOUCH,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    pressed: {
-      opacity: 0.6,
     },
   });
