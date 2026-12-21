@@ -44,3 +44,10 @@ yarn-error.*
 supabase/.temp/
 supabase/.env
 supabase/functions/.env
+
+# İç çalışma dosyaları (yerelde kalır, depoya gönderilmez)
+CLAUDE.md
+docs/SABAH_RAPORU*.md
+docs/P2_TEST_VE_GECE_RAPORU.md
+docs/START_HERE.md
+docs/CIHAZ_TEST_REHBERI.md

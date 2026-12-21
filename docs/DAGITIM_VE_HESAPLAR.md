@@ -77,7 +77,7 @@ Expo Go bu yerel modülleri içermez. EAS bulutta derler; ücretsiz planda aylı
    ```
    Bitince bağlantıdan APK'yı telefona/emülatöre kur. Sonra `npm run start:dev` ile geliştirme sunucusunu aç; kurulu uygulama sunucuya bağlanır. (`npm start` Expo Go içindir: `expo-dev-client` kurulu olduğu için `--go` ile başlatılır.)
 4. iOS (ücretli hesap): `npx eas-cli@latest device:create` ile iPhone'u kaydet, sonra `--platform ios`.
-5. Test sırası: `docs/CIHAZ_TEST_REHBERI.md` Bölüm C.
+5. Test: TEST_PLAN T52–T54 (sesle yazma, kısayollar, widget).
 
 ## 6. Mağaza (ücretli: Apple yıllık, Google Play tek seferlik)
 Yayın geri alınması zor bir adımdır; önce iç test önerilir (TestFlight / Play iç test kanalı).

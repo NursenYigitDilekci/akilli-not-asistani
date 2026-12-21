@@ -56,7 +56,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 - Sonuçları doğrula; Bölme, kategorilendirme, Gelen Kutusu akışını tamamla.
 - DoD: PRD'deki örnekleri mock ile uçtan uca çalıştır, sonuçların simülasyon olduğunu göster. Bilinmeyen kategori kimlikli not Gelen Kutusu'na gider; yeni kategori oluşmaz (D-03). Bu aşamada gerçek AI veya API anahtarı yoktur.
 - Öğrenme: interface, adapter, mock, async çalışma, validation.
-- Kararlar (17.12.2026): sözleşme, doğrulama, mock kuralları ve P2 hata davranışı ADR-014'te; şema migration 2 ARCHITECTURE §5'te. Kullanıcı onayıyla: hata/bozuk yanıtta giriş bekler (otomatik deneme P3), `#bilinmeyen` test işareti, ~2 sn mock gecikmesi. Gece çalışmasında ajan kararıyla eklenenler (geri alınabilir): `#bozuk` test işareti, ön plana dönüşte işleme tetiklemesi; ayrıntı `docs/P2_TEST_VE_GECE_RAPORU.md`.
+- Kararlar (17.12.2026): sözleşme, doğrulama, mock kuralları ve P2 hata davranışı ADR-014'te; şema migration 2 ARCHITECTURE §5'te. Kullanıcı onayıyla: hata/bozuk yanıtta giriş bekler (otomatik deneme P3), `#bilinmeyen` test işareti, ~2 sn mock gecikmesi. Gece çalışmasında ajan kararıyla eklenenler (geri alınabilir): `#bozuk` test işareti, ön plana dönüşte işleme tetiklemesi.
 - Sonuç (17.12.2026, cihaz testi öncesi): 110 otomatik test, typecheck, lint ve iOS/Android bundle başarılı. PRD örnekleri (T02, T03, T04, T05, T27) ve yarış senaryoları (T17, silinen giriş, silinen kategori, tekrar uygulama) otomatik testlerde geçti. Ek bağımlılık yok, ücretli servis yok. Cihaz testi bekliyor (kontrol listesi TEST_PLAN «P2 cihaz kontrol listesi»). Android denenmedi (P5).
 - Alt adımlar:
 
@@ -84,7 +84,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P3c | «İşlenemedi» kartları (ana ekran + Gelen Kutusu), durum metinleri | Tamamlandı – iPhone'da doğrulandı, commit c67c5a1 |
 | P3d | Dokümanlar (ADR-015, ARCHITECTURE, TEST_PLAN, rapor) | Tamamlandı |
 
-- Sonuç (17.12.2026, cihaz testi öncesi): 132 otomatik test, typecheck, lint, iOS/Android bundle başarılı. T06, T19, T25, T26, T28, T30 ve çevrimdışı davranış (T18'in kuyruk kısmı) otomatik testlerde geçti. Ek bağımlılık yok. Cihaz testi bekliyor: `docs/SABAH_RAPORU.md` §3.
+- Sonuç (17.12.2026, cihaz testi öncesi): 132 otomatik test, typecheck, lint, iOS/Android bundle başarılı. T06, T19, T25, T26, T28, T30 ve çevrimdışı davranış (T18'in kuyruk kısmı) otomatik testlerde geçti. Ek bağımlılık yok. Cihaz testi sonrası geçti (TEST_PLAN «Sonuç kaydı»).
 
 ## P4 — Gerçek AI ve backend
 Bu pakete gelmeden önce kullanıcı onayı: AI sağlayıcısı, model, backend/hosting, kimlik servisi, ücret/rate limit, erişim güvenliği ve gizlilik koşulları.
@@ -125,7 +125,7 @@ Kullanıcı isteği (20.12.2026): Android testi yapılamadığı için P5'ten ö
 - Açık kusurları ve doğrulanmamış maddeleri raporla.
 - DoD: PRD kabul kriterleri doğrulanır veya açık sapmalar listelenir; kullanıcının onayı alınır. Gerçek AI olmayan mock yapı bu kriteri karşılamış sayılmaz.
 - Öğrenme: test planı, release gate, gözlemlenebilir sonuç.
-- Hazırlık (17.12.2026): iPhone + Android kabul listesi `docs/SABAH_RAPORU.md` §5'te (AC-01…AC-28 eşlemesi). Testleri kullanıcı yürütür; gerçek AI kriterleri (AC-02…AC-05, AC-26) Anthropic kredisi açılmadan karşılanmış sayılmaz.
+- Hazırlık (17.12.2026): iPhone + Android kabul listesi hazırlandı (AC-01…AC-28 eşlemesi). Testleri kullanıcı yürütür; gerçek AI kriterleri (AC-02…AC-05, AC-26) Anthropic kredisi açılmadan karşılanmış sayılmaz.
 - Alt adımlar:
 
 | Alt adım | Çıktı | Durum |
@@ -175,7 +175,7 @@ Kullanıcı isteği (21.12.2026): «Ücret gerektiren maddeler hariç kalan tüm
 | P8e | BL-02 bağlantı, hızlı eylemler, Android widget | Kod tamam (`0801339`); geliştirme derlemesinde test |
 | P8f | Ertelenenler: görev hatırlatması, soğuk açılışta bildirim, takvim seçici, not ekranında öneri, dışa aktarma | Kod tamam (`a830cc3`); Expo Go'da test edilebilir |
 | P8g | BL-12 dağıtım yapılandırması, rehberler | Kod tamam (`e0a142b`); hesaplar/derleme/başvuru kullanıcıda |
-| P8h | Cihaz listesi T44–T56 (`docs/CIHAZ_TEST_REHBERI.md`) | Bölüm A iPhone'da geçti (21.12.2026; `process-note` yeniden dağıtıldı). Bölüm B (Supabase migration + `delete-account`) ve C (geliştirme derlemesi) bekliyor |
+| P8h | Cihaz listesi T44–T56 | Bölüm A iPhone'da geçti (21.12.2026; `process-note` yeniden dağıtıldı). Bölüm B (Supabase migration + `delete-account`) ve C (geliştirme derlemesi) bekliyor |
 
 - DoD: typecheck, lint, tüm testler ve `npm run test:db` geçer; dokümanlar güncel; cihaz listesi iki platformda geçer.
 - Öğrenme: PKCE ve OAuth, RLS ve security definer, local-first eşitleme (LWW, tombstone, outbox), isteğe bağlı yerel modüller, CNG/EAS.
@@ -186,10 +186,10 @@ Kullanıcı isteği (21.12.2026): ana ekranda listeler alt alta, okumak ve seçm
 | Alt adım | Çıktı | Durum |
 |---|---|---|
 | P9a | `(tabs)` düzeni, Yaz / Yapılacaklar / Notlar ekranları, sade satır, rozet, bildirim yönü | Kod tamam; 360 test, typecheck, lint, expo-doctor temiz |
-| P9b | Cihaz kontrolü T57 (`CIHAZ_TEST_REHBERI` A16–A21) | iPhone'da geçti (21.12.2026, kullanıcı) |
+| P9b | Cihaz kontrolü T57 | iPhone'da geçti (21.12.2026, kullanıcı) |
 
 ## Sonraki ürün iterasyonları
-Backlog'da açık madde yok. Sıradaki iş: kurulum ve cihaz testleri (`docs/SABAH_RAPORU_21-12.md`), ardından yayın kararı.
+Backlog'da açık madde yok. Sıradaki iş: kurulum ve cihaz testleri, ardından yayın kararı.
 
 ## Her paket için ortak Definition of Done
 - PRD'ye uyum, ilgili testler gerçek çıktı ile raporlanmış, TypeScript ve lint kontrolleri mevcutsa başarılı.

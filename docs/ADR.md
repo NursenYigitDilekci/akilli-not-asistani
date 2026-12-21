@@ -156,7 +156,7 @@ Durum: Kabul edildi (17.12.2026; kullanıcının «AI sağlayıcısı, backend, 
 
 ## ADR-017 — ADHD dostu arayüz ilkeleri (P-UI)
 Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
-- Bağlam: PRD §11'de «ekran tasarımı ve erişilebilirlik» açıktı. Kullanıcı ADHD dostu bir arayüz istedi. Araştırmada (çoğu satıcı blogu, kontrollü çalışma yok) öne çıkanlar: önce yakala sonra düzenle, saniyeler içinde giriş, öngörülebilir davranış, düşük görsel yük, az ayar.
+- Bağlam: PRD §11'de «ekran tasarımı ve erişilebilirlik» açıktı. Ürün hedefi: dikkat dağınıklığı yaşayan kullanıcılar için de kolay (ADHD dostu) bir arayüz. Araştırmada (çoğu satıcı blogu, kontrollü çalışma yok) öne çıkanlar: önce yakala sonra düzenle, saniyeler içinde giriş, öngörülebilir davranış, düşük görsel yük, az ayar.
 - Karar:
   - Açılışta giriş alanı odaklı, klavye açık; tek büyük «Kaydet».
   - Ana ekranda yalnız gerekli olan görünür: uzun işleme uyarısı küçük durum rozetine iner (dokununca ayrıntı); «Bekleyen» ve «İşlenemedi» yalnız doluyken; kategoriler yatay renkli çipler; kategori yönetimi ayrı `/categories` ekranında. FR-01 korunur.
@@ -178,7 +178,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - **Eski not (BL-18):** gün anahtarından FNV özetiyle deterministik seçim; ayarlar `app_settings`'te (`resurface_enabled`, `resurface_hidden_on`).
   - **Koyu tema (BL-20):** `theme.ts` iki palet + `useColors`/`useThemedStyles`; `app.json` `userInterfaceStyle: automatic`; kategori renklerinin aynı sıradaki koyu karşılıkları. Ayrı tema ayarı yok.
   - **Doğruluk seti (BL-16):** `scripts/aiEval/` — 15 sentetik giriş; betik Edge Function'ı izinli hesapla çağırır (anahtar istemcide yok), `--onayla` olmadan istek atmaz; her çalıştırma ücretlidir.
-- Sonuç: Yeni bağımlılık yok. Sunucu fonksiyonu yeniden dağıtılana kadar gerçek AI tür/tarih önermez (her şey not gelir); elle düzeltme çalışır. CLAUDE.md'deki «görev/tamamlanma, tarihler kapsam dışı» kuralı kullanıcı isteğiyle güncellendi; bildirim, saat ve tekrarlayan görev hâlâ kapsam dışı.
+- Sonuç: Yeni bağımlılık yok. Sunucu fonksiyonu yeniden dağıtılana kadar gerçek AI tür/tarih önermez (her şey not gelir); elle düzeltme çalışır. Proje kurallarındaki «görev/tamamlanma, tarihler kapsam dışı» kuralı kullanıcı isteğiyle güncellendi; bildirim, saat ve tekrarlayan görev hâlâ kapsam dışı.
 - Ertelenenler: tarih hatırlatma bildirimi (BL-06 ile birlikte), tarih seçici bileşeni, tema elle seçimi. Güncelleme (21.12.2026): üçü de uygulandı — ADR-020 (tema), ADR-024 (hatırlatma, tarih seçici).
 
 ## ADR-019 — AI kategori önerisi, düzeltme örnekleri, Gelen Kutusu hatırlatması, ekran testleri (20.12.2026)
@@ -229,7 +229,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - `akillinot://yaz?metin=…` (`src/app/yaz.tsx`): metni temizler (kontrol karakterleri, 4000 karakter) ve alana **ekler**; otomatik kayıt yok (başka uygulama kullanıcıdan habersiz not oluşturamasın).
   - Hızlı eylemler (`expo-quick-actions`): Yeni not, Ara, Gelen Kutusu.
   - Android widget «QuickNote»: «Not yaz» (`akillinot://yaz`), «Gelen Kutusu»; veritabanına erişmez, not göstermez; açık/koyu. Görev işleyicisi `index.ts`'te yalnız yerel modül varsa kaydedilir (Expo Go'da paket içe aktarılmaz).
-  - iOS: widget yok; Kestirmeler uygulamasında «URL'yi Aç» ile aynı bağlantı (rehber: `docs/CIHAZ_TEST_REHBERI.md`).
+  - iOS: widget yok; Kestirmeler uygulamasında «URL'yi Aç» ile aynı bağlantı (TEST_PLAN T53).
 - Sonuç: giriş noktası `index.ts` oldu. Widget ve hızlı eylemler geliştirme derlemesinde test edilir.
 
 ## ADR-024 — Görev tarihi hatırlatması, takvim seçici, öneri ve dışa aktarma (21.12.2026)

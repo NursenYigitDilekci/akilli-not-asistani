@@ -1,7 +1,7 @@
 # P4 — Kurulum rehberi (senin yapacağın adımlar)
 Tarih: 20.12.2026 | Versiyon: 1.3 | Durum: A (17.12.2026) ve B (20.12.2026, Haiku 5.5) tamamlandı ve doğrulandı
 
-Bu adımlar hesap açma, giriş yapma ve ödeme içerdiği için senin tarafından yapılmalı (CLAUDE.md: dış etkili işlemler açık onay ister). Kod, testler ve kararlar hazır (ADR-016).
+Bu adımlar hesap açma, giriş yapma ve ödeme içerdiği için senin tarafından yapılmalı (dış etkili işlemler açık onay ister). Kod, testler ve kararlar hazır (ADR-016).
 
 İki aşama var:
 - **A (ücretsiz):** Supabase + giriş + sunucu simülasyonu. Bununla tüm zinciri deneyebilirsin: giriş, izinli hesap, ağ, sunucu doğrulaması. Gerçek AI yoktur; ekranda «sunucu şu an simülasyon modunda» yazar.
@@ -61,7 +61,7 @@ Sorun çıkarsa:
 Bu iki değer istemcide bulunmak üzere tasarlanmıştır. AI anahtarı değildir ve tek başına veri veya AI erişimi vermez.
 
 ### A6. Telefonda dene (ücretsiz)
-`docs/SABAH_RAPORU.md` §4'teki P4-A listesini izle.
+TEST_PLAN'daki P4 senaryolarını izle.
 
 ## B. Anthropic (ücretli — karar senin)
 1. https://platform.claude.com adresinde Console hesabı aç.
