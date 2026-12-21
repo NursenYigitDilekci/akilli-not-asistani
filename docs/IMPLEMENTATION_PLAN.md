@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.23 | Tarih: 21.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), sunucu kurulumu ve cihaz testi kullanıcıda.
+Versiyon: 1.24 | Tarih: 21.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -174,7 +174,7 @@ Kullanıcı isteği (21.12.2026): «Ücret gerektiren maddeler hariç kalan tüm
 | P8e | BL-02 bağlantı, hızlı eylemler, Android widget | Kod tamam (`0801339`); geliştirme derlemesinde test |
 | P8f | Ertelenenler: görev hatırlatması, soğuk açılışta bildirim, takvim seçici, not ekranında öneri, dışa aktarma | Kod tamam (`a830cc3`); Expo Go'da test edilebilir |
 | P8g | BL-12 dağıtım yapılandırması, rehberler | Kod tamam (`e0a142b`); hesaplar/derleme/başvuru kullanıcıda |
-| P8h | Cihaz listesi T44–T56 (`docs/CIHAZ_TEST_REHBERI.md`) | Bekliyor |
+| P8h | Cihaz listesi T44–T56 (`docs/CIHAZ_TEST_REHBERI.md`) | Bölüm A iPhone'da geçti (21.12.2026; `process-note` yeniden dağıtıldı). Bölüm B (Supabase migration + `delete-account`) ve C (geliştirme derlemesi) bekliyor |
 
 - DoD: typecheck, lint, tüm testler ve `npm run test:db` geçer; dokümanlar güncel; cihaz listesi iki platformda geçer.
 - Öğrenme: PKCE ve OAuth, RLS ve security definer, local-first eşitleme (LWW, tombstone, outbox), isteğe bağlı yerel modüller, CNG/EAS.
