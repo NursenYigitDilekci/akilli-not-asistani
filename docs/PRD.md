@@ -163,7 +163,7 @@ Ayrıntı: BACKLOG.md.
 | AC-26 | «Süt ve ekmek al» girilir | AI işler | Tek not oluşur (D-05). |
 | AC-27 | Gerçek AI aşaması | İzinsiz hesap veya girişsiz istek backend'e gelir | İstek reddedilir; yeni hesap kaydı yapılamaz. Girişsiz uygulamada not alma çalışır, girişler bekler. |
 | AC-28 | Notlar ve kategoriler var | Uygulama iPhone ve Android'de açılıp kabul testleri çalıştırılır | Her iki platformda kabul kriterleri karşılanır. |
-| AC-29 | Bir kategoride (Gelen Kutusu dahil) veya Son notlar'da not var | «Tümünü sil» seçilip onaylanır | Onayda not sayısı gösterilir; yalnız o an görünen Gelen Kutusu notları kalıcı silinir, diğer kategoriler ve «İşlenemedi» kartları kalır; onay sırasında yeni gelen not silinmez. Vazgeçte değişiklik olmaz. Silinenler yeniden açılışta geri gelmez. |
+| AC-29 | Bir kategoride (Gelen Kutusu dahil) veya Son notlar'da not var | «Tümünü sil» seçilip onaylanır | Onayda not sayısı gösterilir; yalnız o an o listede görünen notlar kalıcı silinir; kategorinin kendisi, diğer listeler ve «İşlenemedi» kartları kalır; onay sırasında yeni gelen not silinmez. Vazgeçte değişiklik olmaz. Silinenler yeniden açılışta geri gelmez. |
 
 | AC-30 | Market ve İş var; cihaz tarihi biliniyor | «Süt al, cuma müşteriye sunum gönder» kaydedilir (gerçek AI) | İki not; ikisi görev, sunum notunda tarih gelecek cuma; ikisi de «Yapılacaklar»da. |
 | AC-31 | Açık görev var | Onay kutusuna dokunulur; sonra tekrar dokunulur | Görev «Yapılacaklar»dan çıkar, «Son notlar»da ve kategorisinde üstü çizili görünür; ikinci dokunuşta yeniden açılır. Yeniden açılışta korunur. |
