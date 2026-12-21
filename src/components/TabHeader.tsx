@@ -1,15 +1,17 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { font, type Palette, spacing, useThemedStyles } from '../ui/theme';
+import { font, MIN_TOUCH, type Palette, spacing, useColors, useThemedStyles } from '../ui/theme';
 
 /**
- * Sekme ekranlarının ortak başlığı (ADR-026): büyük başlık, sağda «Ara» ve «Ayarlar». Böylece her
- * sekmede arama ve ayarlar aynı yerde durur.
+ * Sekme ekranlarının ortak başlığı (ADR-026): büyük başlık, sağda arama simgesi ve «Ayarlar».
+ * Böylece her sekmede arama ve ayarlar aynı yerde durur.
  */
 export function TabHeader({ title, children }: { title: string; children?: ReactNode }) {
   const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
   return (
     <View style={styles.row}>
       <Text style={styles.title} accessibilityRole="header">
@@ -17,13 +19,15 @@ export function TabHeader({ title, children }: { title: string; children?: React
       </Text>
       <View style={styles.links}>
         {children}
-        <Link
-          href="/search"
-          style={styles.link}
-          accessibilityRole="link"
-          accessibilityLabel="Notlarda ara"
-        >
-          Ara
+        <Link href="/search" asChild>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Notlarda ara"
+            hitSlop={6}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          >
+            <Ionicons name="search" size={22} color={colors.accent} />
+          </Pressable>
         </Link>
         <Link href="/settings" style={styles.link} accessibilityRole="link">
           Ayarlar
@@ -49,6 +53,15 @@ const makeStyles = (colors: Palette) =>
     links: {
       flexDirection: 'row',
       alignItems: 'center',
+    },
+    iconButton: {
+      width: MIN_TOUCH,
+      height: MIN_TOUCH,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: {
+      opacity: 0.6,
     },
     link: {
       marginLeft: spacing.md,

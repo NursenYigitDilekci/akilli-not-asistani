@@ -16,6 +16,8 @@ let mockDb: AppDatabase;
 const mockPush = jest.fn();
 
 jest.mock('../../data/DatabaseProvider', () => ({ useDatabase: () => mockDb }));
+// Simge yazı tipi yükleyicisi (expo-font → expo-asset) Node'da gereksiz; simge boş görünüm olur.
+jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
