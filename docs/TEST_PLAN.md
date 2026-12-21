@@ -104,8 +104,8 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 21.12.2026 | P9-UI otomatik (`npx jest`: 38 dosya, 360 test; typecheck, lint, expo-doctor 20/20) | PASS | `groupOpenTasks`/`countDueNow` birim testleri; Yapılacaklar grupları ve boş durum, Notlar kategori listesi ve «Son notlar» segmenti render testleri. Cihaz kontrolü (T57) bekliyor |
 | 21.12.2026 | P9-UI cihaz (iPhone, Expo Go; kullanıcı) | PASS | cihaz listesi A16–A21 (T57) geçti: sekmeler, «Bugün N görev» satırı, Yapılacaklar grupları ve rozet, Notlar segmenti, geri dönüş, koyu tema, `…/--/yaz`. Android'de denenmedi |
 | 21.12.2026 | P9-UI ek düzeltmeler (iPhone; kullanıcı) | PASS | Başlıkta arama ve ayarlar simgeleri; «Son notlar» kategoriye göre gruplu (362 otomatik test). Arama açılışındaki titreme (klavye geçiş sırasında açılıyordu) giderildi, iPhone'da doğrulandı |
-| 21.12.2026 | P9-UI rötuş (otomatik) | PASS | 364 test, typecheck, lint: yer tutucu «Düzenlemeyi bana bırak», işleme bilgisi Ayarlar → Hakkında, ses ipucu kaldırıldı; `processingInfo` birim testi (simülasyon her zaman «simülasyon» der). Cihazda bekliyor |
-| 21.12.2026 | «Tümünü sil» genişletmesi (otomatik) | PASS | 366 test: `deleteNotesByIds` (yalnız verilen kimlikler, tekrar etkisiz), Son notlar ekranında onay → silme, açık görev kalır. Cihazda bekliyor |
+| 21.12.2026 | P9-UI rötuş (otomatik) | PASS | 364 test, typecheck, lint: yer tutucu «Düzenlemeyi bana bırak», işleme bilgisi Ayarlar → Hakkında, ses ipucu kaldırıldı; `processingInfo` birim testi (simülasyon her zaman «simülasyon» der). iPhone'da geçti |
+| 21.12.2026 | «Tümünü sil» genişletmesi (otomatik) | PASS | 366 test: `deleteNotesByIds` (yalnız verilen kimlikler, tekrar etkisiz), Son notlar ekranında onay → silme, açık görev kalır. iPhone'da geçti (kullanıcı); rötuşlar (yer tutucu, işleme bilgisi Ayarlar'da, ses ipucu yok) da geçti |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.
