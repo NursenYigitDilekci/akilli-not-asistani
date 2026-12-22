@@ -8,6 +8,7 @@ import { SuggestionList } from '../components/SuggestionList';
 import { EmptyState, Section } from '../components/Section';
 import { getCategory } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
+import { emitDataChanged } from '../data/dataEvents';
 import { useDatabase } from '../data/DatabaseProvider';
 import { listFailedInputs } from '../data/noteInputRepository';
 import { deleteNotesInCategory, listNotesByCategory } from '../data/noteRepository';
@@ -108,6 +109,7 @@ export function CategoryScreen({ categoryId }: Props) {
       deletingRef.current = false;
       setDeleting(false);
       await reload();
+      emitDataChanged();
     }
   }
 

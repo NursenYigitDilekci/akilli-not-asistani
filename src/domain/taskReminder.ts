@@ -1,28 +1,32 @@
+import { parseStoredInt } from './clockTime';
+
 /**
  * Görev tarihi hatırlatması (ADR-018'de ertelenen, ADR-024). Açıksa, tarihi olan açık görevler için
- * her gün seçilen saatte tek bir özet bildirim kurulur: «Bugün 2 görevin var». Görev başına ayrı
- * bildirim yoktur (bildirim yorgunluğu, iOS'ta 64 bekleyen bildirim sınırı). Bildirim not metni
+ * her gün seçilen saatte tek bir özet bildirim kurulur: «Bugün 2 görevin var». Bu özet görev
+ * başına bildirim üretmez; tek görev için saatli hatırlatma `noteReminder.ts`'tedir (BL-21). Bildirim not metni
  * içermez; kilit ekranında görünebilir. Yalnız yerel bildirim; sunucu yok.
  */
 
 export const TASK_REMINDER_ENABLED_KEY = 'task_reminder_enabled';
 export const TASK_REMINDER_HOUR_KEY = 'task_reminder_hour';
+export const TASK_REMINDER_MINUTE_KEY = 'task_reminder_minute';
 export const DEFAULT_TASK_REMINDER_HOUR = 9;
 /** Kaç gün ilerisi için bildirim kurulur (uygulama her açılışta yeniden hesaplar). */
 export const TASK_REMINDER_DAYS = 14;
 export const TASK_REMINDER_PREFIX = 'task-reminder-';
 export const TASK_REMINDER_TITLE = 'Yapılacaklar';
 
-export type TaskReminderSettings = { enabled: boolean; hour: number };
+export type TaskReminderSettings = { enabled: boolean; hour: number; minute: number };
 
 export function parseTaskReminderSettings(
   enabled: string | null,
   hour: string | null,
+  minute: string | null = null,
 ): TaskReminderSettings {
-  const parsedHour = hour !== null && /^\d{1,2}$/.test(hour) ? Number(hour) : -1;
   return {
     enabled: enabled === '1',
-    hour: parsedHour >= 0 && parsedHour <= 23 ? parsedHour : DEFAULT_TASK_REMINDER_HOUR,
+    hour: parseStoredInt(hour, 0, 23, DEFAULT_TASK_REMINDER_HOUR),
+    minute: parseStoredInt(minute, 0, 59, 0),
   };
 }
 
@@ -70,7 +74,7 @@ export function planTaskReminders(
       now.getMonth(),
       now.getDate() + offset,
       settings.hour,
-      0,
+      settings.minute,
       0,
       0,
     );

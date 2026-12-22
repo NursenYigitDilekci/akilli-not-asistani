@@ -3,6 +3,7 @@ import { router, usePreventRemove } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,7 +14,8 @@ import {
   View,
 } from 'react-native';
 
-import { Section } from '../components/Section';
+import { BottomSheet, SheetOption } from '../components/BottomSheet';
+import { LinkRow } from '../components/LinkRow';
 import { TaskControls } from '../components/TaskControls';
 import { listCategories } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
@@ -25,6 +27,8 @@ import type { Category } from '../domain/category';
 import { noteErrorMessage, type Note } from '../domain/note';
 import { useAutosaveText } from '../hooks/useAutosaveText';
 import { useLocalQuery } from '../hooks/useLocalQuery';
+import { expoTaskReminderApi } from '../notifications/expoReminderApi';
+import { syncNoteReminders } from '../notifications/noteReminderSync';
 import { type Palette, useThemedStyles } from '../ui/theme';
 
 type Props = { noteId: string };
@@ -33,7 +37,7 @@ type NoteDetail = { note: Note | null; categories: Category[] };
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
-/** Not düzenleme (AC-07; metin kendiliğinden kaydedilir, ADR-027), tür/tamamlanma/tarih (ADR-018), kategori değiştirme (AC-09) ve silme (AC-08). */
+/** Not düzenleme (AC-07; metin kendiliğinden kaydedilir, ADR-027), tür/tamamlanma/tarih (ADR-018), hatırlatma (ADR-028), kategori değiştirme (AC-09) ve silme (AC-08). */
 export function NoteScreen({ noteId }: Props) {
   const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
@@ -47,6 +51,7 @@ export function NoteScreen({ noteId }: Props) {
   const { data, status, reload } = useLocalQuery<NoteDetail>(load, { note: null, categories: [] });
 
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [choosingCategory, setChoosingCategory] = useState(false);
   const busyRef = useRef(false);
 
   const saveText = useCallback(
@@ -106,6 +111,7 @@ export function NoteScreen({ noteId }: Props) {
   }
 
   function handleMove(category: Category) {
+    setChoosingCategory(false);
     if (note === null || category.id === note.categoryId) {
       return;
     }
@@ -172,6 +178,8 @@ export function NoteScreen({ noteId }: Props) {
           void runExclusive(async () => {
             try {
               await deleteNote(db, noteId);
+              // Silinen görevin kurulu hatırlatması kalmasın; kurulamazsa sonraki açılışta düzelir.
+              void syncNoteReminders(db, expoTaskReminderApi).catch(() => undefined);
             } catch {
               Alert.alert('Silinemedi', 'Not silinemedi. Tekrar dene.');
               return;
@@ -251,46 +259,49 @@ export function NoteScreen({ noteId }: Props) {
           }}
         />
 
-        <Section title="Kategori">
-          {suggestion !== null && (
-            <View style={styles.suggestion}>
-              <Text style={styles.suggestionText}>AI önerisi: «{suggestion}» adlı kategori</Text>
-              <View style={styles.suggestionActions}>
-                <Pressable
-                  onPress={() => handleSuggestion(true)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.suggestionAccept, pressed && styles.dimmed]}
-                >
-                  <Text style={styles.suggestionAcceptText}>Kabul et</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => handleSuggestion(false)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.suggestionDismiss, pressed && styles.dimmed]}
-                >
-                  <Text style={styles.suggestionDismissText}>Gerek yok</Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
-          {data.categories.map((category) => {
-            const selected = category.id === note.categoryId;
-            return (
+        {suggestion !== null && (
+          <View style={styles.suggestion}>
+            <Text style={styles.suggestionText}>AI önerisi: «{suggestion}» adlı kategori</Text>
+            <View style={styles.suggestionActions}>
               <Pressable
-                key={category.id}
-                onPress={() => handleMove(category)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                style={({ pressed }) => [styles.categoryRow, pressed && styles.dimmed]}
+                onPress={() => handleSuggestion(true)}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.suggestionAccept, pressed && styles.dimmed]}
               >
-                <View style={[styles.radio, selected && styles.radioSelected]} />
-                <Text style={[styles.categoryName, selected && styles.categorySelected]}>
-                  {category.name}
-                </Text>
+                <Text style={styles.suggestionAcceptText}>Kabul et</Text>
               </Pressable>
-            );
-          })}
-        </Section>
+              <Pressable
+                onPress={() => handleSuggestion(false)}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.suggestionDismiss, pressed && styles.dimmed]}
+              >
+                <Text style={styles.suggestionDismissText}>Gerek yok</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+        <LinkRow
+          title="Kategori"
+          value={note.categoryName}
+          onPress={() => {
+            Keyboard.dismiss();
+            setChoosingCategory(true);
+          }}
+        />
+        <BottomSheet
+          visible={choosingCategory}
+          title="Kategori"
+          onClose={() => setChoosingCategory(false)}
+        >
+          {data.categories.map((category) => (
+            <SheetOption
+              key={category.id}
+              label={category.name}
+              selected={category.id === note.categoryId}
+              onPress={() => handleMove(category)}
+            />
+          ))}
+        </BottomSheet>
 
         <Pressable
           onPress={confirmDelete}
@@ -310,7 +321,7 @@ const makeStyles = (colors: Palette) =>
       opacity: 0.6,
     },
     suggestion: {
-      marginBottom: 12,
+      marginTop: 12,
       padding: 12,
       borderRadius: 10,
       backgroundColor: colors.surfaceMuted,
@@ -393,30 +404,6 @@ const makeStyles = (colors: Palette) =>
     error: {
       fontSize: 14,
       color: colors.danger,
-    },
-    categoryRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 10,
-    },
-    radio: {
-      width: 18,
-      height: 18,
-      borderRadius: 9,
-      borderWidth: 2,
-      borderColor: colors.placeholder,
-      marginRight: 10,
-    },
-    radioSelected: {
-      borderColor: colors.accent,
-      backgroundColor: colors.accent,
-    },
-    categoryName: {
-      fontSize: 16,
-      color: colors.text,
-    },
-    categorySelected: {
-      fontWeight: '600',
     },
     deleteButton: {
       marginTop: 32,

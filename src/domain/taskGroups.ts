@@ -51,10 +51,15 @@ export function dueNowLabel(tasks: readonly Note[], today: string): string | nul
   return dueToday > 0 ? `Bugün ${dueToday} görev` : null;
 }
 
-/** Bugün ve geciken açık görev sayısı (sekme rozeti ve Yaz ekranındaki özet). */
-export function countDueNow(tasks: readonly Note[], today: string): number {
+/** Bugünkü ve geciken açık görevler (Yaz ekranındaki «Bugün» paneli, BL-22); gelen sıra korunur. */
+export function dueNowTasks(tasks: readonly Note[], today: string): Note[] {
   return tasks.filter((task) => {
     const key = groupOf(task, today);
     return key === 'overdue' || key === 'today';
-  }).length;
+  });
+}
+
+/** Bugün ve geciken açık görev sayısı (sekme rozeti ve Yaz ekranındaki özet). */
+export function countDueNow(tasks: readonly Note[], today: string): number {
+  return dueNowTasks(tasks, today).length;
 }

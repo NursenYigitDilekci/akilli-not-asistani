@@ -7,6 +7,7 @@
  * kayıt yeniden belirmez). Ham girişler (`note_inputs`) ve ayarlar eşitlenmez.
  */
 import { isDateKey } from '../domain/localDate';
+import { isReminderAt } from '../domain/noteReminder';
 
 export type SyncEntity = 'category' | 'note';
 
@@ -22,6 +23,11 @@ export type NoteData = {
   completedAt: string | null;
   suggestedCategory: string | null;
   categoryCorrectedAt: string | null;
+  /**
+   * Görev hatırlatması (BL-21). Alan hiç yoksa (`undefined`) kaydı bu özelliği bilmeyen eski sürüm
+   * yazmıştır; yereldeki hatırlatma korunur.
+   */
+  remindAt?: string | null;
 };
 
 export type SyncRecord =
@@ -90,6 +96,13 @@ function parseCategoryData(value: unknown): CategoryData | null {
   return { name: name.trim(), createdAt };
 }
 
+function parseRemindAt(value: unknown, kind: 'note' | 'task'): string | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  return kind === 'task' && typeof value === 'string' && isReminderAt(value) ? value : null;
+}
+
 function parseNoteData(value: unknown): NoteData | null {
   if (!isRecord(value)) {
     return null;
@@ -132,6 +145,7 @@ function parseNoteData(value: unknown): NoteData | null {
     suggestedCategory:
       suggestedCategory !== null && suggestedCategory.trim().length > 0 ? suggestedCategory : null,
     categoryCorrectedAt,
+    remindAt: parseRemindAt(value.remindAt, noteKind),
   };
 }
 

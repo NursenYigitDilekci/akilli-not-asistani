@@ -9,6 +9,7 @@ import { INBOX_CATEGORY_ID } from '../data/schema';
 import { dueLabel } from '../domain/dueDate';
 import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
+import { reminderLabel, toReminderAt } from '../domain/noteReminder';
 import { tapFeedback } from '../ui/haptics';
 import { font, MIN_TOUCH, type Palette, radius, spacing, useThemedStyles } from '../ui/theme';
 import { CategoryChip } from './CategoryChip';
@@ -130,6 +131,11 @@ function NoteRow({
   const done = isTask && (optimisticDone ?? note.completedAt !== null);
   const due =
     note.dueDate === null ? null : dueLabel(note.dueDate, today, isTask && !done);
+  // Yalnız henüz gelmemiş hatırlatma gösterilir (BL-21).
+  const reminder =
+    isTask && !done && note.remindAt !== null && note.remindAt > toReminderAt(new Date())
+      ? reminderLabel(note.remindAt, today)
+      : null;
   // AI önerisi yalnız Gelen Kutusu'ndaki notta anlamlı (BL-07).
   const suggestion =
     note.categoryId === INBOX_CATEGORY_ID ? note.suggestedCategory : null;
@@ -171,7 +177,7 @@ function NoteRow({
         <Text style={[styles.text, done && styles.textDone]} numberOfLines={compact ? 2 : 3}>
           {note.text}
         </Text>
-        {(showCategory || due !== null || suggestion !== null) && (
+        {(showCategory || due !== null || reminder !== null || suggestion !== null) && (
           <View style={[styles.meta, compact && styles.compactMeta]}>
             {showCategory && (
               <CategoryChip
@@ -186,6 +192,7 @@ function NoteRow({
                 {due.overdue && !overdueInHeading ? `Gecikti · ${due.text}` : due.text}
               </Text>
             )}
+            {reminder !== null && <Text style={styles.due}>Hatırlatma: {reminder}</Text>}
             {suggestion !== null && (
               <Text style={styles.suggestion}>Öneri: {suggestion}</Text>
             )}

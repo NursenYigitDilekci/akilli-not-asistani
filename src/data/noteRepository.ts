@@ -1,6 +1,7 @@
 import { RECENT_NOTES_LIMIT, type Note, type NoteKind, type NoteResult } from '../domain/note';
 import { isBlankNoteText } from '../domain/noteInput';
 import { addDays, isDateKey, localDateKey } from '../domain/localDate';
+import { isReminderAt, reminderDate } from '../domain/noteReminder';
 import {
   RESURFACE_ENABLED_KEY,
   RESURFACE_HIDDEN_ON_KEY,
@@ -23,12 +24,13 @@ type NoteRow = {
   due_date: string | null;
   completed_at: string | null;
   suggested_category: string | null;
+  remind_at: string | null;
 };
 
 const SELECT_NOTE = `
   SELECT n.id, n.text, n.category_id, c.name AS category_name,
          c.color_index AS category_color_index, n.created_at, n.updated_at,
-         n.kind, n.due_date, n.completed_at, n.suggested_category
+         n.kind, n.due_date, n.completed_at, n.suggested_category, n.remind_at
   FROM notes n
   JOIN categories c ON c.id = n.category_id`;
 
@@ -45,6 +47,7 @@ function toNote(row: NoteRow): Note {
     dueDate: row.due_date,
     completedAt: row.completed_at,
     suggestedCategory: row.suggested_category,
+    remindAt: row.remind_at,
   };
 }
 
@@ -77,7 +80,7 @@ export async function listOpenTasks(db: SqlExecutor): Promise<Note[]> {
 
 /**
  * Notun türünü değiştirir (BL-03). Göreve dönüşen not açık başlar; nota dönüşen görevin tamamlanma
- * bilgisi silinir. Kullanıcının elle yaptığı değişikliktir; arka plan işlemi bunu ezmez.
+ * bilgisi ve hatırlatması silinir. Kullanıcının elle yaptığı değişikliktir; arka plan işlemi bunu ezmez.
  */
 export async function setNoteKind(
   db: SqlExecutor,
@@ -86,8 +89,10 @@ export async function setNoteKind(
   updatedAt: string,
 ): Promise<NoteResult> {
   const result = await db.run(
-    'UPDATE notes SET kind = ?, completed_at = NULL, updated_at = ? WHERE id = ?',
-    [kind, updatedAt, id],
+    `UPDATE notes SET kind = ?, completed_at = NULL,
+       remind_at = CASE WHEN ? = 'task' THEN remind_at END, updated_at = ?
+     WHERE id = ?`,
+    [kind, kind, updatedAt, id],
   );
   return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
 }
@@ -108,6 +113,52 @@ export async function setNoteDueDate(
     id,
   ]);
   return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+}
+
+/**
+ * Göreve gün ve saatli hatırlatma koyar veya kaldırır (`null`) (BL-21). Zaman gelecekte olmalı.
+ * Bildirimi kurmak çağıranın işidir (`syncNoteReminders`).
+ */
+export async function setNoteReminder(
+  db: AppDatabase,
+  id: string,
+  remindAt: string | null,
+  now: Date,
+): Promise<NoteResult> {
+  if (remindAt !== null) {
+    if (!isReminderAt(remindAt)) {
+      return { ok: false, error: 'invalid_date' };
+    }
+    if (reminderDate(remindAt).getTime() <= now.getTime()) {
+      return { ok: false, error: 'past_reminder' };
+    }
+  }
+  return db.transaction(async (tx) => {
+    const row = await tx.getFirst<{ kind: string }>('SELECT kind FROM notes WHERE id = ?', [id]);
+    if (row === null) {
+      return { ok: false, error: 'not_found' } as const;
+    }
+    if (row.kind !== 'task') {
+      return { ok: false, error: 'not_task' } as const;
+    }
+    await tx.run('UPDATE notes SET remind_at = ?, updated_at = ? WHERE id = ?', [
+      remindAt,
+      now.toISOString(),
+      id,
+    ]);
+    return { ok: true } as const;
+  });
+}
+
+/** Açık görevlerin hatırlatmaları (geçmiş olanlar dahil; plan onları eler). */
+export async function listReminders(
+  db: SqlExecutor,
+): Promise<{ id: string; remindAt: string }[]> {
+  const rows = await db.getAll<{ id: string; remind_at: string }>(
+    `SELECT id, remind_at FROM notes
+     WHERE kind = 'task' AND completed_at IS NULL AND remind_at IS NOT NULL`,
+  );
+  return rows.map((row) => ({ id: row.id, remindAt: row.remind_at }));
 }
 
 /**

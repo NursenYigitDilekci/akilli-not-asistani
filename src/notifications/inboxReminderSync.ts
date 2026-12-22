@@ -6,7 +6,9 @@ import {
   INBOX_REMINDER_BODY,
   INBOX_REMINDER_FREQUENCY_KEY,
   INBOX_REMINDER_HOUR_KEY,
+  INBOX_REMINDER_MINUTE_KEY,
   INBOX_REMINDER_TITLE,
+  INBOX_REMINDER_WEEKDAY_KEY,
   parseReminderSettings,
   type ReminderTrigger,
   reminderTrigger,
@@ -40,6 +42,8 @@ export async function syncInboxReminder(
   const settings = parseReminderSettings(
     await getSetting(db, INBOX_REMINDER_FREQUENCY_KEY),
     await getSetting(db, INBOX_REMINDER_HOUR_KEY),
+    await getSetting(db, INBOX_REMINDER_MINUTE_KEY),
+    await getSetting(db, INBOX_REMINDER_WEEKDAY_KEY),
   );
   const inbox = await getCategory(db, INBOX_CATEGORY_ID);
   const trigger = reminderTrigger(settings, inbox?.noteCount ?? 0);

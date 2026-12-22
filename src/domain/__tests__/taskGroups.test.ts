@@ -16,6 +16,7 @@ function task(id: string, dueDate: string | null): Note {
     dueDate,
     completedAt: null,
     suggestedCategory: null,
+    remindAt: null,
   };
 }
 

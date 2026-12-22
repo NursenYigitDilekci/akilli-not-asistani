@@ -86,6 +86,26 @@ export async function requestReminderPermission(): Promise<boolean> {
   return granted;
 }
 
+/**
+ * Android 12+ kesin saatli alarm için ayrı bir telefon izni ister; yoksa sistem bildirimi bir saate
+ * kadar geciktirebilir. iOS'ta böyle bir izin yoktur.
+ */
+export async function remindersMayBeLate(): Promise<boolean> {
+  if (Platform.OS !== 'android') {
+    return false;
+  }
+  try {
+    return !(await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
+/** «Alarmlar ve hatırlatıcılar» telefon ayarını açar; kullanıcı dönünce sonucu verir. */
+export async function requestExactReminders(): Promise<boolean> {
+  return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
+}
+
 /** Uygulama açıkken gelen hatırlatma da görünsün. Kök düzende bir kez çağrılır. */
 export function configureForegroundNotifications(): void {
   Notifications.setNotificationHandler({

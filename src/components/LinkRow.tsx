@@ -2,14 +2,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { font, MIN_TOUCH, type Palette, radius, spacing, useThemedStyles } from '../ui/theme';
 
-/** Başka bir ekrana giden ayar satırı: başlık, durum metni ve ok. */
+/** Bir ekran veya panel açan satır: başlık, durum metni ve ok. */
 export function LinkRow({
   title,
   value,
+  danger = false,
   onPress,
 }: {
   title: string;
   value?: string;
+  /** Durum metni dikkat istiyorsa (ör. geciken tarih) kırmızı. */
+  danger?: boolean;
   onPress: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -22,7 +25,9 @@ export function LinkRow({
     >
       <View style={styles.texts}>
         <Text style={styles.title}>{title}</Text>
-        {value !== undefined && <Text style={styles.value}>{value}</Text>}
+        {value !== undefined && (
+          <Text style={[styles.value, danger && styles.danger]}>{value}</Text>
+        )}
       </View>
       <Text style={styles.chevron} importantForAccessibility="no">
         ›
@@ -60,6 +65,9 @@ const makeStyles = (colors: Palette) =>
       marginTop: 2,
       fontSize: font.caption,
       color: colors.textMuted,
+    },
+    danger: {
+      color: colors.danger,
     },
     chevron: {
       fontSize: 24,

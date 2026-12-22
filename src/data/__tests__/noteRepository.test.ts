@@ -73,6 +73,7 @@ describe('noteRepository', () => {
       dueDate: null,
       completedAt: null,
       suggestedCategory: null,
+      remindAt: null,
     });
     expect(await getNote(db, 'yok')).toBeNull();
   });

@@ -1,26 +1,42 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import DateTimePicker, {
-  DateTimePickerAndroid,
-  type DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { emitDataChanged } from '../data/dataEvents';
 import { useDatabase } from '../data/DatabaseProvider';
-import { setNoteDueDate, setNoteKind, setTaskCompleted } from '../data/noteRepository';
-import { dueLabel, formatDateInput, parseDateInput } from '../domain/dueDate';
+import {
+  setNoteDueDate,
+  setNoteKind,
+  setNoteReminder,
+  setTaskCompleted,
+} from '../data/noteRepository';
+import { dueLabel, formatDateInput } from '../domain/dueDate';
 import { addDays, localDateKey } from '../domain/localDate';
 import { noteErrorMessage, type Note, type NoteKind, type NoteResult } from '../domain/note';
+import {
+  reminderDate,
+  reminderLabel,
+  reminderPresets,
+  toReminderAt,
+} from '../domain/noteReminder';
+import {
+  expoTaskReminderApi,
+  remindersMayBeLate,
+  requestExactReminders,
+  requestReminderPermission,
+} from '../notifications/expoReminderApi';
+import { syncNoteReminders } from '../notifications/noteReminderSync';
 import {
   font,
   MIN_TOUCH,
   type Palette,
-  radius,
   spacing,
   useColors,
+  useColorSchemeName,
   useThemedStyles,
 } from '../ui/theme';
-import { Section } from './Section';
+import { BottomSheet, SheetButton, SheetOption } from './BottomSheet';
+import { LinkRow } from './LinkRow';
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
@@ -30,21 +46,40 @@ type Props = {
   onChanged: (feedback: Feedback) => void;
 };
 
+type OpenSheet = 'kind' | 'date' | 'reminder' | null;
+
 /**
- * Not ekranında tür (Not/Görev, BL-03), tamamlanma (BL-04) ve tarih (BL-05). AI'ın önerisi burada
- * elle düzeltilir; kullanıcının seçimi kalıcıdır. Hazır seçenekler, takvimden seçme (sistem tarih
- * seçicisi) ve GG.AA.YYYY yazımı.
+ * Not ekranında tamamlanma (BL-04) ile tür (BL-03), tarih (BL-05) ve hatırlatma (BL-21) satırları.
+ * Her satır alttan bir panel açar (BL-24, ADR-029). AI'ın önerisi burada elle düzeltilir;
+ * kullanıcının seçimi kalıcıdır. Hatırlatma yalnız görevlerde vardır.
  */
 export function TaskControls({ note, onChanged }: Props) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const scheme = useColorSchemeName();
   const db = useDatabase();
   const busyRef = useRef(false);
-  const [dateDraft, setDateDraft] = useState('');
-  const [showIosPicker, setShowIosPicker] = useState(false);
+  const [sheet, setSheet] = useState<OpenSheet>(null);
+  // iOS: hatırlatma çarkındaki, henüz kaydedilmemiş zaman.
+  const [reminderDraft, setReminderDraft] = useState<Date | null>(null);
+  // Android: kesin alarm izni yoksa bildirim gecikebilir; panelde söylenir.
+  const [mayBeLate, setMayBeLate] = useState(false);
   const today = localDateKey(new Date());
   const isTask = note.kind === 'task';
   const done = isTask && note.completedAt !== null;
+
+  function open(next: OpenSheet) {
+    Keyboard.dismiss();
+    setSheet(next);
+    if (next === 'reminder') {
+      void remindersMayBeLate().then(setMayBeLate);
+    }
+  }
+
+  function close() {
+    setSheet(null);
+    setReminderDraft(null);
+  }
 
   async function apply(task: () => Promise<NoteResult>, success: string) {
     if (busyRef.current) {
@@ -58,6 +93,10 @@ export function TaskControls({ note, onChanged }: Props) {
           ? { kind: 'success', message: success }
           : { kind: 'error', message: noteErrorMessage(result.error) },
       );
+      if (result.ok) {
+        // Sekme rozeti, listeler ve kurulu hatırlatmalar da güncellensin.
+        emitDataChanged();
+      }
     } catch {
       onChanged({ kind: 'error', message: 'Kaydedilemedi. Tekrar dene.' });
     } finally {
@@ -68,190 +107,242 @@ export function TaskControls({ note, onChanged }: Props) {
   const now = () => new Date().toISOString();
 
   function chooseKind(kind: NoteKind) {
-    if (kind === note.kind) {
-      return;
+    close();
+    if (kind !== note.kind) {
+      void apply(
+        () => setNoteKind(db, note.id, kind, now()),
+        kind === 'task' ? 'Göreve çevrildi.' : 'Nota çevrildi.',
+      );
     }
-    void apply(
-      () => setNoteKind(db, note.id, kind, now()),
-      kind === 'task' ? 'Göreve çevrildi.' : 'Nota çevrildi.',
-    );
   }
 
   function chooseDate(dueDate: string | null) {
-    if (dueDate === note.dueDate) {
+    close();
+    if (dueDate !== note.dueDate) {
+      void apply(
+        () => setNoteDueDate(db, note.id, dueDate, now()),
+        dueDate === null ? 'Tarih kaldırıldı.' : `Tarih: ${formatDateInput(dueDate)}`,
+      );
+    }
+  }
+
+  function chooseReminder(remindAt: string | null) {
+    close();
+    if (remindAt === null) {
+      void apply(() => setNoteReminder(db, note.id, null, new Date()), 'Hatırlatma kaldırıldı.');
       return;
     }
-    void apply(
-      () => setNoteDueDate(db, note.id, dueDate, now()),
-      dueDate === null ? 'Tarih kaldırıldı.' : `Tarih: ${formatDateInput(dueDate)}`,
+    void requestReminderPermission().then(
+      (granted) => {
+        if (!granted) {
+          onChanged({
+            kind: 'error',
+            message:
+              'Bildirim izni yok. Hatırlatma için telefon ayarlarından bu uygulamaya bildirim izni ver.',
+          });
+          return;
+        }
+        void apply(
+          () => setNoteReminder(db, note.id, remindAt, new Date()),
+          `Hatırlatma: ${reminderLabel(remindAt, today)}`,
+        );
+      },
+      () => onChanged({ kind: 'error', message: 'Hatırlatma kurulamadı. Tekrar dene.' }),
     );
   }
 
-  function submitDateDraft() {
-    const parsed = parseDateInput(dateDraft);
-    if (parsed === null) {
-      onChanged({ kind: 'error', message: noteErrorMessage('invalid_date') });
-      return;
-    }
-    setDateDraft('');
-    chooseDate(parsed);
+  function allowExactReminders() {
+    close();
+    void (async () => {
+      try {
+        if (await requestExactReminders()) {
+          await syncNoteReminders(db, expoTaskReminderApi, undefined, true);
+          onChanged({ kind: 'success', message: 'Hatırlatmalar artık tam saatinde gelir.' });
+        }
+      } catch {
+        onChanged({ kind: 'error', message: 'Telefon ayarı açılamadı.' });
+      }
+    })();
   }
 
   /** Seçicinin başlangıç günü: mevcut tarih ya da bugün (yerel gece yarısı). */
-  function pickerValue(): Date {
+  function dateValue(): Date {
     const [y, m, d] = (note.dueDate ?? today).split('-').map(Number);
     return new Date(y, m - 1, d);
   }
 
-  function handlePicked(event: DateTimePickerEvent, date?: Date) {
-    setShowIosPicker(false);
-    if (event.type === 'set' && date !== undefined) {
-      chooseDate(localDateKey(date));
-    }
+  function openAndroidCalendar() {
+    close();
+    DateTimePickerAndroid.open({
+      value: dateValue(),
+      mode: 'date',
+      onValueChange: (_event, date) => chooseDate(localDateKey(date)),
+    });
   }
 
-  function openCalendar() {
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({ value: pickerValue(), mode: 'date', onChange: handlePicked });
-    } else {
-      setShowIosPicker((shown) => !shown);
-    }
+  /** Mevcut hatırlatma, yoksa görev günü ya da yarın 09:00; geçmişte kalan önerilmez. */
+  function reminderValue(): Date {
+    const candidates = [
+      ...(note.remindAt === null ? [] : [note.remindAt]),
+      ...(note.dueDate === null ? [] : [`${note.dueDate}T09:00`]),
+    ].map(reminderDate);
+    const future = candidates.find((date) => date.getTime() > Date.now());
+    return future ?? reminderDate(`${addDays(today, 1)}T09:00`);
   }
 
-  const presets: { label: string; value: string | null }[] = [
+  function pickReminder() {
+    const value = reminderValue();
+    if (Platform.OS !== 'android') {
+      setReminderDraft(value);
+      return;
+    }
+    // Android'de gün ve saat ayrı sistem pencereleridir.
+    close();
+    DateTimePickerAndroid.open({
+      value,
+      mode: 'date',
+      minimumDate: new Date(),
+      onValueChange: (_event, day) => {
+        const start = new Date(day);
+        start.setHours(value.getHours(), value.getMinutes(), 0, 0);
+        DateTimePickerAndroid.open({
+          value: start,
+          mode: 'time',
+          is24Hour: true,
+          onValueChange: (_timeEvent, time) => {
+            start.setHours(time.getHours(), time.getMinutes(), 0, 0);
+            chooseReminder(toReminderAt(start));
+          },
+        });
+      },
+    });
+  }
+
+  const datePresets: { label: string; value: string | null }[] = [
     { label: 'Tarih yok', value: null },
     { label: 'Bugün', value: today },
     { label: 'Yarın', value: addDays(today, 1) },
     { label: 'Gelecek hafta', value: addDays(today, 7) },
   ];
-  const current = note.dueDate === null ? null : dueLabel(note.dueDate, today, isTask && !done);
+  const due = note.dueDate === null ? null : dueLabel(note.dueDate, today, isTask && !done);
+  const dueText =
+    note.dueDate === null || due === null
+      ? 'Yok'
+      : `${formatDateInput(note.dueDate)} · ${due.overdue ? `Gecikti (${due.text})` : due.text}`;
+  // Saklanan biçim sıralanabilir; metin karşılaştırması zaman karşılaştırmasıdır.
+  const reminderPassed = note.remindAt !== null && note.remindAt <= toReminderAt(new Date());
+  const reminderText =
+    note.remindAt === null
+      ? 'Yok'
+      : `${reminderLabel(note.remindAt, today)}${reminderPassed ? ' · zamanı geçti' : ''}`;
 
   return (
     <>
-      <Section title="Tür">
-        <View style={styles.segment}>
-          {(['note', 'task'] as const).map((kind) => {
-            const selected = note.kind === kind;
-            return (
-              <Pressable
-                key={kind}
-                onPress={() => chooseKind(kind)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                style={({ pressed }) => [
-                  styles.segmentItem,
-                  selected && styles.segmentSelected,
-                  pressed && styles.dimmed,
-                ]}
-              >
-                <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                  {kind === 'note' ? 'Not' : 'Görev'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {isTask && (
-          <Pressable
-            onPress={() =>
-              void apply(
-                () => setTaskCompleted(db, note.id, !done, now()),
-                done ? 'Görev yeniden açıldı.' : 'Görev tamamlandı ✓',
-              )
-            }
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: done }}
-            style={({ pressed }) => [styles.doneRow, pressed && styles.dimmed]}
-          >
-            <View style={[styles.check, done && styles.checkDone]}>
-              {done && <Text style={styles.checkMark}>✓</Text>}
-            </View>
-            <Text style={styles.doneText}>Tamamlandı</Text>
-          </Pressable>
-        )}
-      </Section>
-
-      <Section title="Tarih">
-        {current !== null && (
-          <Text style={[styles.current, current.overdue && styles.overdue]}>
-            {formatDateInput(note.dueDate ?? '')} ·{' '}
-            {current.overdue ? `Gecikti (${current.text})` : current.text}
-          </Text>
-        )}
-        <View style={styles.presets}>
-          {presets.map((preset) => {
-            const selected = preset.value === note.dueDate;
-            return (
-              <Pressable
-                key={preset.label}
-                onPress={() => chooseDate(preset.value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                style={({ pressed }) => [
-                  styles.preset,
-                  selected && styles.presetSelected,
-                  pressed && styles.dimmed,
-                ]}
-              >
-                <Text style={[styles.presetText, selected && styles.presetTextSelected]}>
-                  {preset.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+      {isTask && (
         <Pressable
-          onPress={openCalendar}
-          accessibilityRole="button"
-          accessibilityHint="Sistem tarih seçicisini açar"
-          style={({ pressed }) => [styles.preset, styles.calendarButton, pressed && styles.dimmed]}
+          onPress={() =>
+            void apply(
+              () => setTaskCompleted(db, note.id, !done, now()),
+              done ? 'Görev yeniden açıldı.' : 'Görev tamamlandı ✓',
+            )
+          }
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: done }}
+          style={({ pressed }) => [styles.doneRow, pressed && styles.dimmed]}
         >
-          <Ionicons name="calendar-outline" size={18} color={colors.accent} />
-          <Text style={styles.presetText}>Takvimden seç</Text>
+          <View style={[styles.check, done && styles.checkDone]}>
+            {done && <Text style={styles.checkMark}>✓</Text>}
+          </View>
+          <Text style={styles.doneText}>Tamamlandı</Text>
         </Pressable>
-        {showIosPicker && (
+      )}
+
+      <LinkRow title="Tür" value={isTask ? 'Görev' : 'Not'} onPress={() => open('kind')} />
+      <LinkRow
+        title="Tarih"
+        value={dueText}
+        danger={due?.overdue === true}
+        onPress={() => open('date')}
+      />
+      {isTask && (
+        <LinkRow title="Hatırlatma" value={reminderText} onPress={() => open('reminder')} />
+      )}
+
+      <BottomSheet visible={sheet === 'kind'} title="Tür" onClose={close}>
+        <SheetOption label="Not" selected={!isTask} onPress={() => chooseKind('note')} />
+        <SheetOption label="Görev" selected={isTask} onPress={() => chooseKind('task')} />
+      </BottomSheet>
+
+      <BottomSheet visible={sheet === 'date'} title="Tarih" onClose={close}>
+        {datePresets.map((preset) => (
+          <SheetOption
+            key={preset.label}
+            label={preset.label}
+            selected={preset.value === note.dueDate}
+            onPress={() => chooseDate(preset.value)}
+          />
+        ))}
+        {Platform.OS === 'android' ? (
+          <SheetOption label="Takvimden seç" onPress={openAndroidCalendar} />
+        ) : (
           <DateTimePicker
-            value={pickerValue()}
+            value={dateValue()}
             mode="date"
             display="inline"
             locale="tr-TR"
-            onChange={handlePicked}
+            themeVariant={scheme}
             accentColor={colors.accent}
+            onValueChange={(_event, date) => chooseDate(localDateKey(date))}
           />
         )}
-        <View style={styles.dateRow}>
-          <TextInput
-            style={styles.dateInput}
-            value={dateDraft}
-            onChangeText={setDateDraft}
-            placeholder="GG.AA.YYYY"
-            placeholderTextColor={colors.placeholder}
-            keyboardType="numbers-and-punctuation"
-            returnKeyType="done"
-            onSubmitEditing={submitDateDraft}
-            accessibilityLabel="Tarih yaz"
-          />
-          <Pressable
-            onPress={submitDateDraft}
-            disabled={dateDraft.trim().length === 0}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.dateButton,
-              dateDraft.trim().length === 0 && styles.dateButtonDisabled,
-              pressed && styles.dimmed,
-            ]}
-          >
-            <Text
-              style={[
-                styles.dateButtonText,
-                dateDraft.trim().length === 0 && styles.dateButtonTextDisabled,
-              ]}
-            >
-              Uygula
+      </BottomSheet>
+
+      <BottomSheet visible={sheet === 'reminder'} title="Hatırlatma" onClose={close}>
+        {reminderDraft === null ? (
+          <>
+            <Text style={styles.hint}>
+              {mayBeLate
+                ? 'Telefonun izin vermediği için bildirim bir saate kadar gecikebilir. Bildirimde görev metni yazmaz.'
+                : 'Seçtiğin saatte bildirim gelir. Bildirimde görev metni yazmaz.'}
             </Text>
-          </Pressable>
-        </View>
-      </Section>
+            {reminderPresets(new Date(), note.dueDate).map((preset) => (
+              <SheetOption
+                key={preset.label}
+                label={preset.label}
+                selected={preset.remindAt === note.remindAt}
+                onPress={() => chooseReminder(preset.remindAt)}
+              />
+            ))}
+            <SheetOption label="Gün ve saat seç" onPress={pickReminder} />
+            {mayBeLate && (
+              <SheetOption label="Tam saatinde gelmesine izin ver" onPress={allowExactReminders} />
+            )}
+            {note.remindAt !== null && (
+              <SheetOption
+                label="Hatırlatmayı kaldır"
+                danger
+                onPress={() => chooseReminder(null)}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <DateTimePicker
+              value={reminderDraft}
+              mode="datetime"
+              display="spinner"
+              locale="tr-TR"
+              themeVariant={scheme}
+              minimumDate={new Date()}
+              onValueChange={(_event, date) => setReminderDraft(date)}
+            />
+            <SheetButton
+              label="Hatırlatmayı kur"
+              onPress={() => chooseReminder(toReminderAt(reminderDraft))}
+            />
+          </>
+        )}
+      </BottomSheet>
     </>
   );
 }
@@ -260,37 +351,6 @@ const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     dimmed: {
       opacity: 0.6,
-    },
-    calendarButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      marginTop: spacing.sm,
-      alignSelf: 'flex-start',
-    },
-    segment: {
-      flexDirection: 'row',
-      borderRadius: radius.md,
-      backgroundColor: colors.surfaceMuted,
-      padding: 3,
-    },
-    segmentItem: {
-      flex: 1,
-      minHeight: MIN_TOUCH - 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: radius.sm,
-    },
-    segmentSelected: {
-      backgroundColor: colors.segmentSelected,
-    },
-    segmentText: {
-      fontSize: font.body,
-      color: colors.textMuted,
-    },
-    segmentTextSelected: {
-      color: colors.text,
-      fontWeight: '600',
     },
     doneRow: {
       marginTop: spacing.md,
@@ -321,74 +381,10 @@ const makeStyles = (colors: Palette) =>
       fontSize: font.body,
       color: colors.text,
     },
-    current: {
+    hint: {
       marginBottom: spacing.sm,
-      fontSize: font.small,
-      fontWeight: '600',
-      color: colors.text,
-    },
-    overdue: {
-      color: colors.danger,
-    },
-    presets: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
-    },
-    preset: {
-      minHeight: 36,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md,
-      borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    presetSelected: {
-      borderColor: colors.accent,
-      backgroundColor: colors.successSoft,
-    },
-    presetText: {
-      fontSize: font.small,
-      color: colors.text,
-    },
-    presetTextSelected: {
-      fontWeight: '600',
-      color: colors.accent,
-    },
-    dateRow: {
-      marginTop: spacing.md,
-      flexDirection: 'row',
-      gap: spacing.sm,
-    },
-    dateInput: {
-      flex: 1,
-      minHeight: MIN_TOUCH,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.md,
-      paddingHorizontal: spacing.md,
-      fontSize: font.body,
-      color: colors.text,
-      backgroundColor: colors.surface,
-    },
-    dateButton: {
-      minHeight: MIN_TOUCH,
-      paddingHorizontal: spacing.lg,
-      borderRadius: radius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.accent,
-    },
-    dateButtonDisabled: {
-      backgroundColor: colors.accentDisabled,
-    },
-    dateButtonTextDisabled: {
-      color: colors.onAccentDisabled,
-    },
-    dateButtonText: {
-      color: colors.onAccent,
-      fontSize: font.small,
-      fontWeight: '700',
+      fontSize: font.caption,
+      lineHeight: 18,
+      color: colors.textMuted,
     },
   });

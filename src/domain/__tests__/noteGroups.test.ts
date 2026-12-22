@@ -14,6 +14,7 @@ function note(id: string, categoryId: string, categoryName: string): Note {
     dueDate: null,
     completedAt: null,
     suggestedCategory: null,
+    remindAt: null,
   };
 }
 

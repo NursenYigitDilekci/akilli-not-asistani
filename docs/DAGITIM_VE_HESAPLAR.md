@@ -1,5 +1,5 @@
 # Dağıtım ve hesaplar — senin yapacağın adımlar (P8)
-Tarih: 22.12.2026 | Versiyon: 1.1 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple üyeliği satın alındı, Apple onayı bekleniyor. Diğer adımlar yapılmadı.
+Tarih: 23.12.2026 | Versiyon: 1.2 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple üyeliği satın alındı, Apple onayı bekleniyor. Diğer adımlar yapılmadı.
 
 Her bölüm bağımsızdır; sırayla gitmen önerilir. **Ücretsiz** ve **ücretli** adımlar işaretli. Komutlar proje klasöründe PowerShell'de çalışır. `PROJE_REF` Supabase proje kimliğindir (Project Settings → General).
 
@@ -89,7 +89,7 @@ Yayın geri alınması zor bir adımdır; önce iç test önerilir (TestFlight /
    - **Ad:** Akıllı Not Asistanı
    - **Alt başlık (30):** Yaz, gerisini o ayırsın
    - **Kısa açıklama (80):** Aklındakileri tek seferde yaz; notlar kendiliğinden doğru kategoriye yerleşsin.
-   - **Açıklama:** Aklına gelen her şeyi tek bir alana yaz: «Süt al, Zehra'ya mail at, çamaşırları kurut». Akıllı Not Asistanı yazdıklarını ayrı notlara böler ve senin oluşturduğun kategorilere yerleştirir; emin olmadıklarını Gelen Kutusu'nda bekletir. İnternet yokken de not alırsın. Görevleri işaretle, tarih ver, günlük özet hatırlatması al. Sesle yaz, ana ekrandan tek dokunuşla not ekle, notlarını telefonların arasında eşitle. Notların önce telefonunda kalır; yapay zekâya ancak onay verdiğinde gönderilir. Reklam ve izleme yok.
+   - **Açıklama:** Aklına gelen her şeyi tek bir alana yaz: «Süt al, Zehra'ya mail at, çamaşırları kurut». Akıllı Not Asistanı yazdıklarını ayrı notlara böler ve senin oluşturduğun kategorilere yerleştirir; emin olmadıklarını Gelen Kutusu'nda bekletir. İnternet yokken de not alırsın. Görevleri işaretle, tarih ver, istediğin saatte hatırlatma al. Sesle yaz, ana ekrandan tek dokunuşla not ekle, notlarını telefonların arasında eşitle. Notların önce telefonunda kalır; yapay zekâya ancak onay verdiğinde gönderilir. Reklam ve izleme yok.
    - **Anahtar kelimeler:** not, yapılacaklar, görev, kategori, yapay zeka, hızlı not, gelen kutusu, adhd, sesli not
    - **Ekran görüntüleri:** ana ekran (yazı alanı + Yapılacaklar), Gelen Kutusu öneri kartı, kategori ekranı, Ayarlar, koyu tema.
 

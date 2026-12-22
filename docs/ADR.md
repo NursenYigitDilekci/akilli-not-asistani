@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 22.12.2026 | Versiyon: 2.4 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 23.12.2026 | Versiyon: 2.5 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -169,6 +169,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Ertelenenler: widget/kısayol (BL-02), eski notu yeniden gösterme (BL-18), arama (BL-19), koyu tema (BL-20). Güncelleme (20.12.2026): BL-18, BL-19, BL-20 ADR-018 ile uygulandı.
 
 ## ADR-018 — Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema (20.12.2026)
+- Güncelleme (23.12.2026): saat düzeyinde hatırlatma ADR-028 ile kapsama alındı.
 - Bağlam: Kullanıcı, P5 ölçümleri sürerken Expo Go'da hemen yapılabilecek backlog maddelerinin (BL-03/04/05, BL-16, BL-18, BL-19, BL-20) peş peşe uygulanmasını istedi; kararlar seçenekli soruyla alındı (hepsi önerilen seçenek).
 - Karar:
   - **Tür ve tarih (BL-03/04/05):** AI her not için `kind` (`note`/`task`) ve `dueDate` (`YYYY-MM-DD` veya `null`) döndürür; istemci isteğe cihazın yerel `today` tarihini ekler, sunucu talimatta «Bugün: tarih, gün adı» satırıyla göreli ifadeleri çözdürür. Ortak sözleşme (`noteContract.ts`) bilinmeyen türü `note`, geçersiz tarihi `null` yapar; not düşürülmez. Eski sunucu yanıtı (alanlar yok) not/tarihsiz sayılır → uygulama, sunucu dağıtımından önce de çalışır. Mock: emirle biten parça görev, «bugün/yarın» tarihi (gerçek AI değildir).
@@ -233,6 +234,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Sonuç: giriş noktası `index.ts` oldu. Widget ve hızlı eylemler geliştirme derlemesinde test edilir.
 
 ## ADR-024 — Görev tarihi hatırlatması, takvim seçici, öneri ve dışa aktarma (21.12.2026)
+- Güncelleme (23.12.2026): sabit saatler ve «görev başına bildirim yok» sınırı ADR-028, takvimin yeri ADR-029 ile değişti.
 - Karar:
   - **Görev hatırlatması:** görev başına bildirim yerine günlük özet (Todoist/TickTick «günlük özet» yaklaşımı; ADHD için bildirim yorgunluğu az). Kimlik `task-reminder-YYYY-MM-DD`, 14 gün; her senkronda bu önekli bildirimler silinip yeniden kurulur. Metin yok, yalnız sayı. Ayar `task_reminder_enabled/hour`.
   - **Bildirime dokunma:** soğuk açılış dahil (`getLastNotificationResponseAsync`); gezinme kök gezgin hazır olunca.
@@ -257,7 +259,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - Görev hatırlatmasına dokununca Yapılacaklar açılır. `/` ve `akillinot://yaz` Yaz sekmesine gider (davranış aynı).
   - Gruplama saf fonksiyon (`src/domain/taskGroups.ts`); veri katmanı ve şema değişmedi.
 - Yeni bağımlılık: `@expo/vector-icons` (sekme simgeleri) ve onun gerektirdiği `expo-font` (ikisi de Expo Go'da hazır, SDK 58 sürümleri).
-- Sonuç: ADR-017'nin «ana ekranda yalnız gerekli olan» ilkesi sekmelerle sürdürüldü; ADR-017'deki «kategoriler ana ekranda yatay çipler» kararının yerini aldı. BL-22 («Bugün» paneli) büyük ölçüde karşılanıyor; kapatma kararı kullanıcıda.
+- Sonuç: ADR-017'nin «ana ekranda yalnız gerekli olan» ilkesi sekmelerle sürdürüldü; ADR-017'deki «kategoriler ana ekranda yatay çipler» kararının yerini aldı. BL-22 («Bugün» paneli) büyük ölçüde karşılanıyor; kapatma kararı kullanıcıda. Güncelleme (23.12.2026): panel ADR-029 ile yapıldı.
 
 ## ADR-027 — Tasarım incelemesi, ilk paket (22.12.2026)
 Durum: Kabul edildi (22.12.2026, kullanıcı onayıyla).
@@ -270,6 +272,29 @@ Durum: Kabul edildi (22.12.2026, kullanıcı onayıyla).
   - **Kontrast:** yer tutucu, soluk metin ve pasif düğme yazısı en az 4,5:1; testle korunur. Yeni renk anahtarları: `onAccentDisabled`, `segmentSelected`.
 - Sonuç: Yeni bağımlılık yok. Mevcut kategorilerin rengi yükseltmede bir kez değişir. ADR-017'nin renk kararının yerini aldı.
 - Güncelleme (22.12.2026, BL-23, kullanıcı onayıyla): basılan her öğe tepki verir; «Tümünü sil» için «⋯» menüsü denendi ve cihaz testinden sonra kullanıcı isteğiyle geri alındı: düğme listenin üstünde görünür kalır, onay sorar. Yaz özeti «N gecikmiş · N bugün». Sonuç mesajından «Son işlem (AI)» kalktı; simülasyon sonucu «Simülasyon:» ile başlamaya devam eder (ADR-014). Emoji yerine Ionicons. Tüm metinler «sen» dilinde.
+
+## ADR-028 — Serbest hatırlatma zamanı ve tek görev hatırlatması (23.12.2026)
+Durum: Kabul edildi (23.12.2026, kullanıcı isteği: «kalan paketlerin tamamını bitir»; BL-21).
+- Bağlam: Cihaz testinde sabit saatler (09/13/18/21) ve yalnız Pazar yetersiz bulundu; tek bir işi belirli saatte hatırlatma istendi. ADR-018'in «saat düzeyinde görev yok» ve ADR-024'ün «görev başına bildirim yok» sınırları bu yüzden daraltıldı; tekrarlayan görev ve push kapsam dışı kalır.
+- Karar:
+  - **Genel hatırlatmalar:** saat + dakika ve haftanın günü seçilir (`inbox_reminder_minute`, `inbox_reminder_weekday`, `task_reminder_minute`). Eski ayarlar korunur: dakika yoksa :00, gün yoksa Pazar.
+  - **Tek görev:** migration 8 `notes.remind_at`, yerel saatle `YYYY-MM-DDTHH:MM`. Saat dilimi saklanmaz: «09:00» her yerde yerel 09:00'dur. Görev tarihinden bağımsızdır; tarih değişince sessizce kaymaz.
+  - **Kurulum:** bildirim kimliği zaman + not kimliğinden oluşur; `syncNoteReminders` kurulu olanla olması gerekeni karşılaştırıp yalnız farkı uygular (açılış, arka plan, veri değişimi). iOS uygulama başına 64 yerel bildirim tutar; en yakın 40 görev kurulur, kalan pay günlük özetlere ve Gelen Kutusu'na.
+  - **Gizlilik:** kilit ekranında görünebileceği için bildirimde görev metni yoktur.
+  - **Eşitleme:** `remindAt` not kaydıyla gider (JSON; sunucu şeması değişmez). Alanı bilmeyen eski sürümden gelen kayıt yerel hatırlatmayı silmez. İki telefonda da bildirim gelir.
+  - **Android tam saat:** izin yoksa sistem bildirimi bir saate kadar geciktirebiliyor (emülatörde `window=+1h` görüldü). `SCHEDULE_EXACT_ALARM` bildirildi; izin otomatik istenmez, Hatırlatma panelinde gecikme yazılır ve «Tam saatinde gelmesine izin ver» telefon ayarını açar.
+  - AI saat önermez (sözleşme değişmedi).
+- Sonuç: Yeni bağımlılık yok. Emülatörde bildirim izinle tam dakikasında geldi. Bilinen sınır: Android'deki Expo Go 58.0.7, uygulama arka plandayken bildirime dokununca kendi `LauncherActivity` kodunda çöküyor («Cannot access database on the main thread»); bu kod kendi derlememizde yoktur, dokunma Android'de geliştirme derlemesinde denenmelidir.
+
+## ADR-029 — Sade not ekranı ve «Bugün» listesi (23.12.2026)
+Durum: Kabul edildi (23.12.2026, aynı istek; BL-22, BL-24).
+- Bağlam: Not ekranında tür düğmeleri, tarih düğmeleri, elle tarih alanı ve tüm kategoriler aynı anda görünüyordu. Yaz'daki «Bugün N görev ›» satırı ise bakmak için sekme değiştirmeyi gerektiriyordu.
+- Karar:
+  - Tür, Tarih, Hatırlatma ve Kategori birer `LinkRow`; seçim ortak `BottomSheet` içinde. React Native `Modal` kullanılır, yeni bağımlılık yok; hareket yalnız solmadır.
+  - Elle GG.AA.YYYY girişi ve ayrıştırıcısı kaldırıldı; yerine hazır günler ve sistem takvimi (AC-32 değişti).
+  - AI önerisi satırların üstünde görünür kalır; panelin içine gizlenmez.
+  - Özet satırı artık gezinmez, listeyi yerinde açar (`TodayPanel`). Varsayılan kapalı, seçim `today_panel_open` ile hatırlanır; böylece Yaz yakalama ekranı olarak kalır (ADR-026).
+- Sonuç: ADR-024'ün takvim düğmesi yerleşimi ve ADR-026'nın «Bugün N görev ›» gezinmesi bu kararla değişti.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

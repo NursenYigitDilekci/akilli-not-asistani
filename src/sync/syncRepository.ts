@@ -117,6 +117,7 @@ type NoteRow = {
   completed_at: string | null;
   suggested_category: string | null;
   category_corrected_at: string | null;
+  remind_at: string | null;
   modified_at: string | null;
 };
 
@@ -161,7 +162,7 @@ export async function readOutboxBatch(
     } else {
       const note = await db.getFirst<NoteRow>(
         `SELECT text, category_id, created_at, updated_at, kind, due_date, completed_at,
-                suggested_category, category_corrected_at, modified_at
+                suggested_category, category_corrected_at, remind_at, modified_at
          FROM notes WHERE id = ?`,
         [row.row_id],
       );
@@ -181,6 +182,7 @@ export async function readOutboxBatch(
             completedAt: note.completed_at,
             suggestedCategory: note.suggested_category,
             categoryCorrectedAt: note.category_corrected_at,
+            remindAt: note.remind_at,
           },
         });
         continue;
@@ -378,8 +380,8 @@ async function applyNote(
     stats.skipped += 1;
     return;
   }
-  const local = await tx.getFirst<{ modified_at: string | null }>(
-    'SELECT modified_at FROM notes WHERE id = ?',
+  const local = await tx.getFirst<{ modified_at: string | null; remind_at: string | null }>(
+    'SELECT modified_at, remind_at FROM notes WHERE id = ?',
     [record.id],
   );
   if (record.deleted) {
@@ -414,6 +416,7 @@ async function applyNote(
     changedHere = true;
   }
   const modifiedAt = changedHere ? now : record.modifiedAt;
+  const keptReminder = data.remindAt === undefined ? (local?.remind_at ?? null) : data.remindAt;
   const values = [
     data.text,
     categoryId,
@@ -424,21 +427,22 @@ async function applyNote(
     data.completedAt,
     categoryId === INBOX_CATEGORY_ID ? data.suggestedCategory : null,
     data.categoryCorrectedAt,
+    data.kind === 'task' ? keptReminder : null,
     modifiedAt,
   ];
   if (local !== null) {
     await tx.run(
       `UPDATE notes SET text = ?, category_id = ?, created_at = ?, updated_at = ?, kind = ?,
          due_date = ?, completed_at = ?, suggested_category = ?, category_corrected_at = ?,
-         modified_at = ?
+         remind_at = ?, modified_at = ?
        WHERE id = ?`,
       [...values, record.id],
     );
   } else {
     await tx.run(
       `INSERT INTO notes (text, category_id, created_at, updated_at, kind, due_date, completed_at,
-         suggested_category, category_corrected_at, modified_at, id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         suggested_category, category_corrected_at, remind_at, modified_at, id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [...values, record.id],
     );
   }

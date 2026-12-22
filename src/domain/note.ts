@@ -18,9 +18,17 @@ export type Note = {
   completedAt: string | null;
   /** Gelen Kutusu'ndaki not için AI'ın önerdiği kategori adı (BL-07); yoksa `null`. */
   suggestedCategory: string | null;
+  /** Görev hatırlatması, cihazın yerel saatiyle `YYYY-MM-DDTHH:MM` (BL-21); notlarda `null`. */
+  remindAt: string | null;
 };
 
-export type NoteError = 'empty' | 'not_found' | 'category_not_found' | 'invalid_date' | 'not_task';
+export type NoteError =
+  | 'empty'
+  | 'not_found'
+  | 'category_not_found'
+  | 'invalid_date'
+  | 'past_reminder'
+  | 'not_task';
 
 export type NoteResult = { ok: true } | { ok: false; error: NoteError };
 
@@ -36,8 +44,10 @@ export function noteErrorMessage(error: NoteError): string {
     case 'category_not_found':
       return 'Hedef kategori bulunamadı; silinmiş olabilir.';
     case 'invalid_date':
-      return 'Geçersiz tarih. GG.AA.YYYY biçiminde yaz (ör. 25.12.2026).';
+      return 'Geçersiz tarih.';
+    case 'past_reminder':
+      return 'Bu saat geçti. İleri bir zaman seç.';
     case 'not_task':
-      return 'Yalnız görevler tamamlanabilir.';
+      return 'Bu yalnız görevlerde yapılabilir.';
   }
 }

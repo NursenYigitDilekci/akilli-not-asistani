@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Link, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -19,6 +19,7 @@ import { PendingInputList } from '../components/PendingInputList';
 import { ResurfaceCard } from '../components/ResurfaceCard';
 import { Section } from '../components/Section';
 import { TabHeader } from '../components/TabHeader';
+import { TodayPanel } from '../components/TodayPanel';
 import { VoiceInputButton } from '../components/VoiceInputButton';
 import { useDatabase } from '../data/DatabaseProvider';
 import {
@@ -33,7 +34,6 @@ import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
-import { dueNowLabel } from '../domain/taskGroups';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { parseCaptureText } from '../shortcuts/capture';
 import { useQuickActions } from '../shortcuts/useQuickActions';
@@ -212,7 +212,7 @@ export function HomeScreen() {
   }
 
   const showPending = pending.status === 'error' || pending.data.length > 0;
-  const dueNow = dueNowLabel(openTasks.data, localDateKey(new Date()));
+  const today = localDateKey(new Date());
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -316,17 +316,7 @@ export function HomeScreen() {
             </Section>
           )}
 
-          {dueNow !== null && (
-            <Pressable
-              onPress={() => router.navigate('/yapilacaklar')}
-              accessibilityRole="link"
-              accessibilityHint="Yapılacaklar sekmesini açar"
-              style={({ pressed }) => [styles.dueNow, pressed && styles.dueNowPressed]}
-            >
-              <Text style={styles.dueNowText}>{dueNow}</Text>
-              <Text style={styles.dueNowChevron}>›</Text>
-            </Pressable>
-          )}
+          <TodayPanel tasks={openTasks.data} today={today} onChanged={reloadOpenTasks} />
 
           {resurfaced.data !== null && (
             <ResurfaceCard item={resurfaced.data} onHideToday={handleHideResurfaced} />
@@ -443,29 +433,5 @@ const makeStyles = (colors: Palette) =>
   loadError: {
     fontSize: font.small,
     color: colors.danger,
-  },
-  dueNow: {
-    marginTop: spacing.xl,
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: MIN_TOUCH + 4,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  dueNowPressed: {
-    backgroundColor: colors.surfaceMuted,
-  },
-  dueNowText: {
-    flex: 1,
-    fontSize: font.body,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  dueNowChevron: {
-    fontSize: font.heading + 3,
-    color: colors.textMuted,
   },
 });

@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 22.12.2026 | Versiyon: 1.30 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
+Tarih: 23.12.2026 | Versiyon: 1.31 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik ve emülatörde geçti, iPhone bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -64,6 +64,9 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T57 | Alt sekmeler: Yaz yalnız yakalama; Yapılacaklar grupları ve rozet; Notlar segmenti; nota dokunup geri dönme; görev hatırlatması → Yapılacaklar; `…/--/yaz` metni Yaz'a ekler (otomatik: `taskGroups`, sekme ekranı render testleri) | Her sekme tek işe odaklı, listeler sade satırlı; davranış değişmez | FR-01, ADR-026 | P9-UI |
 | T58 | Not metnini düzenleyip hemen geri dönme; tamamla → «Geri al»; farklı kategori renkleri; koyu temada «Geri» düğmesi; yer tutucu ve pasif düğme okunurluğu (otomatik: `noteScreen`, `tabScreens`, `categoryColor`, migration 7) | Metin kaybolmaz; görev geri gelir; renkler ayrışır; yazılar okunur | AC-07, AC-31, AC-35, D-29, ADR-027 | P10-UI |
 | T59 | «Tümünü sil» (Son notlar ve kategori) ve vazgeçme; Yaz özeti; Gecikti grubunda «Dün»; sonuç mesajı; takvim/mikrofon simgesi; basma tepkisi; metinlerin «sen» dili (otomatik: `tabScreens`, `taskGroups`, `outcomeMessage`) | Silme yine onay ister; mesajlar kısa; simülasyon etiketi korunur | AC-29, D-14, ADR-027 | P11-UI |
+| T60 | Hatırlatmalar: Ayarlar'da haftanın günü ve dakikalı saat; görevde hazır seçenek, gün+saat seçimi, geçmiş saat, kaldırma; tamamlama/silme/nota çevirme; bildirime dokunma (açık, arka planda, kapalı); Android tam saat izni (otomatik: `noteReminder`, `noteReminderSync`, `reminderKeeper`, `inboxReminder`, `taskReminder`, migration 8, `syncEngine`) | Bildirim seçilen dakikada, metinsiz; dokununca doğru ekran; gereksiz bildirim yok | AC-39, AC-49, AC-51, D-30 | P12 |
+| T61 | Yaz'da «Bugün» listesi: açma/kapama, tamamlama, «Tüm yapılacaklar», kapat/aç (otomatik: `components`, `taskGroups`) | Liste yerinde açılır; seçim hatırlanır; görev yoksa satır yok | AC-52, D-31 | P12 |
+| T62 | Not ekranı satırları ve panelleri: Tür, Tarih (takvim), Hatırlatma, Kategori; panel dışına dokunma; koyu tema (otomatik: `noteScreen`, `components`) | Seçim hemen kaydedilir; vazgeçince değişmez; okunur | AC-32, AC-53, D-32 | P12 |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -113,6 +116,9 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 22.12.2026 | P10-UI cihaz (iPhone, Expo Go; kullanıcı bildirimi) | PASS | T58 geçti: otomatik kayıt, «Geri al», ayrışan kategori renkleri, koyu temada «Geri», okunurluk; işleme bitince listelerin yenilenmesi. Android'de denenmedi |
 | 22.12.2026 | P11-UI otomatik (BL-23; 43 dosya, 396 test; typecheck, lint, iOS bundle) | PASS | «⋯» menüsünden silme, `dueNowLabel`, yinelenmeyen «Gecikti», sade sonuç mesajı ve simülasyon etiketi. Cihaz kontrolü: aşağıda |
 | 22.12.2026 | P11-UI cihaz (iPhone, Expo Go; kullanıcı bildirimi) | PASS | T59 geçti. Geri bildirim: «⋯» menüsü beğenilmedi; «Tümünü sil» listenin üstündeki yerine döndü (otomatik testler geçti; dönüş iPhone'da denendi, sorun yok — kullanıcı bildirimi, 22.12.2026). Android'de denenmedi |
+| 23.12.2026 | P12 otomatik (`npx jest`: 46 dosya, 419 test; typecheck, lint, `npm run test:db` 8/8, iOS ve Android bundle) | PASS | Yeni alan adları, planlama sınırı, fark uygulama, eski sürümle eşitleme, dokunma yönlendirmesi |
+| 23.12.2026 | P12 Android emülatörü (Expo Go 58.0.7, simülasyon) | PASS (kısmi) | T60: mevcut veride migration 8, izin penceresi, geçmiş saatin reddi, tam saat izni, bildirimin tam dakikasında ve metinsiz gelmesi, haftalık Pazar 18:00 alarmı. T61 açma. T62 paneller; T61 ve Ayarlar koyu temada. **Denenemedi:** bildirime dokunma — Expo Go kendi `LauncherActivity` kodunda çöktü (ADR-028); yönlendirme yalnız birim testiyle doğrulandı. iPhone bekliyor |
+| 23.12.2026 | `expo-doctor` | 19/20 | Kalan uyarı: Expo'nun yeni yama sürümleri (expo, expo-router, expo-sqlite, expo-linking, expo-sharing, jest-expo). Yükseltilmedi |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

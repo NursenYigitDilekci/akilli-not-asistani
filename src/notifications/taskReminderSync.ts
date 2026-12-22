@@ -5,6 +5,7 @@ import {
   planTaskReminders,
   TASK_REMINDER_ENABLED_KEY,
   TASK_REMINDER_HOUR_KEY,
+  TASK_REMINDER_MINUTE_KEY,
   TASK_REMINDER_PREFIX,
 } from '../domain/taskReminder';
 
@@ -30,6 +31,7 @@ export async function syncTaskReminders(
   const settings = parseTaskReminderSettings(
     await getSetting(db, TASK_REMINDER_ENABLED_KEY),
     await getSetting(db, TASK_REMINDER_HOUR_KEY),
+    await getSetting(db, TASK_REMINDER_MINUTE_KEY),
   );
   const rows = await db.getAll<{ due_date: string }>(
     `SELECT due_date FROM notes

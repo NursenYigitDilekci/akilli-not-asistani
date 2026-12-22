@@ -5,7 +5,14 @@
 import type { AppDatabase } from '../../data/database';
 import { createCategory, deleteCategory, renameCategory } from '../../data/categoryRepository';
 import { wipeLocalData } from '../../data/localDataRepository';
-import { deleteNote, moveNote, updateNoteText } from '../../data/noteRepository';
+import {
+  deleteNote,
+  getNote,
+  moveNote,
+  setNoteKind,
+  setNoteReminder,
+  updateNoteText,
+} from '../../data/noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
 import {
@@ -16,7 +23,8 @@ import {
   syncOnce,
   type SyncDeps,
 } from '../syncEngine';
-import { countOutbox, getSyncValue, SYNC_KEYS } from '../syncRepository';
+import { applyRemoteRecords, countOutbox, getSyncValue, SYNC_KEYS } from '../syncRepository';
+import { parseRemoteRow } from '../syncTypes';
 import { createFakeSyncServer } from '../testing/fakeSyncServer';
 
 // Sentetik veriler; gerçek kullanıcı notu değildir.
@@ -122,6 +130,49 @@ describe('bulut eşitleme (BL-11)', () => {
     await syncOnce(deps(b));
     await syncOnce(deps(a));
     expect(await notes(a)).toEqual([{ id: 'n1', text: 'Süt ve yumurta al', category_id: 'ev' }]);
+  });
+
+  it('görev hatırlatması diğer cihaza geçer; kaldırılınca orada da kalkar (BL-21)', async () => {
+    const remindAt = async (db: AppDatabase) => (await getNote(db, 'n1'))?.remindAt;
+    await addNote(a, 'n1', 'Süt al', INBOX_CATEGORY_ID);
+    await setNoteKind(a, 'n1', 'task', now());
+    await setNoteReminder(a, 'n1', '2030-01-01T09:00', new Date(clock));
+    await enableSync(a, USER);
+    await syncOnce(deps(a));
+    await enableSync(b, USER);
+    await syncOnce(deps(b));
+    expect(await remindAt(b)).toBe('2030-01-01T09:00');
+
+    await setNoteReminder(b, 'n1', null, new Date(clock));
+    await syncOnce(deps(b));
+    await syncOnce(deps(a));
+    expect(await remindAt(a)).toBeNull();
+  });
+
+  it('hatırlatmayı bilmeyen eski sürümün kaydı yereldeki hatırlatmayı silmez', async () => {
+    await addNote(a, 'n1', 'Süt al', INBOX_CATEGORY_ID);
+    await setNoteKind(a, 'n1', 'task', now());
+    await setNoteReminder(a, 'n1', '2030-01-01T09:00', new Date(clock));
+    const old = parseRemoteRow({
+      entity: 'note',
+      id: 'n1',
+      modified_at: '2031-01-01T00:00:00.000Z',
+      deleted: false,
+      server_seq: 1,
+      data: {
+        text: 'Süt ve ekmek al',
+        categoryId: INBOX_CATEGORY_ID,
+        createdAt: now(),
+        updatedAt: now(),
+        kind: 'task',
+      },
+    });
+    expect(old).not.toBeNull();
+    await applyRemoteRecords(a, old === null ? [] : [old.record], now());
+    expect(await getNote(a, 'n1')).toMatchObject({
+      text: 'Süt ve ekmek al',
+      remindAt: '2030-01-01T09:00',
+    });
   });
 
   it('silinen not diğer cihazdan da silinir ve geri gelmez (silme kazanır)', async () => {

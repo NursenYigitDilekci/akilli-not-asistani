@@ -9,6 +9,7 @@ import { createCategory } from '../../data/categoryRepository';
 import type { AppDatabase } from '../../data/database';
 import { getNote, type ResurfacedNote } from '../../data/noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
+import { getSetting } from '../../data/settingsRepository';
 import { listCategorySuggestions } from '../../data/suggestionRepository';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
 import { addDays, localDateKey } from '../../domain/localDate';
@@ -17,13 +18,37 @@ import { NoteList } from '../NoteList';
 import { ResurfaceCard } from '../ResurfaceCard';
 import { SuggestionList } from '../SuggestionList';
 import { TaskControls } from '../TaskControls';
+import { TODAY_PANEL_OPEN_KEY, TodayPanel } from '../TodayPanel';
 
 let mockDb: AppDatabase;
+let mockPermission = true;
+let mockMayBeLate = false;
 const mockPush = jest.fn();
 
 jest.mock('../../data/DatabaseProvider', () => ({ useDatabase: () => mockDb }));
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
-jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) } }));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    router: { push: (...args: unknown[]) => mockPush(...args), navigate: jest.fn() },
+    useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+  };
+});
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: () => null }));
+jest.mock('../../notifications/expoReminderApi', () => ({
+  requestReminderPermission: async () => mockPermission,
+  remindersMayBeLate: async () => mockMayBeLate,
+  requestExactReminders: async () => true,
+  expoTaskReminderApi: {
+    isPermitted: async () => true,
+    listScheduledIds: async () => [],
+    cancel: async () => undefined,
+    scheduleAt: async () => undefined,
+  },
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'yeni-kategori' }));
 
 const T0 = '2026-12-20T10:00:00.000Z';
@@ -42,6 +67,7 @@ function note(overrides: Partial<Note>): Note {
     dueDate: null,
     completedAt: null,
     suggestedCategory: null,
+    remindAt: null,
     ...overrides,
   };
 }
@@ -59,6 +85,8 @@ beforeEach(async () => {
   await migrate(mockDb, () => T0);
   await createCategory(mockDb, { id: 'm', name: 'Market', createdAt: T0 });
   mockPush.mockClear();
+  mockPermission = true;
+  mockMayBeLate = false;
 });
 
 afterEach(async () => {
@@ -163,30 +191,108 @@ describe('ResurfaceCard (BL-18)', () => {
   });
 });
 
-describe('TaskControls (BL-03/05)', () => {
-  it('Görev seçimi kaydedilir; notta Tamamlandı kutusu görünmez', async () => {
+describe('TaskControls (BL-03/05/21/24)', () => {
+  it('Tür satırı paneli açar; Görev seçimi kaydedilir; notta Tamamlandı ve Hatırlatma yok', async () => {
     await insert(note({}));
     const onChanged = jest.fn();
     await render(<TaskControls note={note({})} onChanged={onChanged} />);
     expect(screen.queryByText('Tamamlandı')).toBeNull();
+    expect(screen.queryByText('Hatırlatma')).toBeNull();
+    expect(screen.queryByText('Görev')).toBeNull(); // Panel kapalı.
+    await fireEvent.press(screen.getByLabelText('Tür: Not'));
     await fireEvent.press(screen.getByText('Görev'));
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' })));
     expect((await getNote(mockDb, 'n1'))?.kind).toBe('task');
+    expect(screen.queryByText('Görev')).toBeNull(); // Seçince kapanır.
   });
 
-  it('«Yarın» tarihi kaydeder; geçersiz tarih yazımı reddedilir', async () => {
+  it('Tarih panelinden «Yarın» kaydedilir; elle tarih alanı yok', async () => {
     await insert(note({ kind: 'task' }));
     const onChanged = jest.fn();
     await render(<TaskControls note={note({ kind: 'task' })} onChanged={onChanged} />);
     expect(screen.getByText('Tamamlandı')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Tarih: Yok'));
+    expect(screen.queryByPlaceholderText('GG.AA.YYYY')).toBeNull();
     await fireEvent.press(screen.getByText('Yarın'));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     expect((await getNote(mockDb, 'n1'))?.dueDate).toBe(addDays(today, 1));
+  });
 
-    await fireEvent.changeText(screen.getByPlaceholderText('GG.AA.YYYY'), '31.02.2027');
-    await fireEvent.press(screen.getByText('Uygula'));
+  it('hatırlatma izin verilince kaydedilir ve kaldırılabilir', async () => {
+    const task = note({ kind: 'task' });
+    await insert(task);
+    const onChanged = jest.fn();
+    const { rerender } = await render(<TaskControls note={task} onChanged={onChanged} />);
+    await fireEvent.press(screen.getByLabelText('Hatırlatma: Yok'));
+    await fireEvent.press(screen.getByText('Yarın 09:00'));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+    const saved = await getNote(mockDb, 'n1');
+    expect(saved?.remindAt).toBe(`${addDays(today, 1)}T09:00`);
+
+    if (saved !== null) {
+      await rerender(<TaskControls note={saved} onChanged={onChanged} />);
+    }
+    await fireEvent.press(screen.getByLabelText('Hatırlatma: Yarın 09:00'));
+    await fireEvent.press(screen.getByText('Hatırlatmayı kaldır'));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2));
-    expect(onChanged).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'error' }));
-    expect((await getNote(mockDb, 'n1'))?.dueDate).toBe(addDays(today, 1));
+    expect((await getNote(mockDb, 'n1'))?.remindAt).toBeNull();
+  });
+
+  it('Android kesin alarm izni yoksa gecikmeyi söyler ve izni açtırır', async () => {
+    mockMayBeLate = true;
+    const task = note({ kind: 'task' });
+    await insert(task);
+    const onChanged = jest.fn();
+    await render(<TaskControls note={task} onChanged={onChanged} />);
+    await fireEvent.press(screen.getByLabelText('Hatırlatma: Yok'));
+    expect(await screen.findByText(/bir saate kadar gecikebilir/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Tam saatinde gelmesine izin ver'));
+    await waitFor(() =>
+      expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' })),
+    );
+  });
+
+  it('bildirim izni yoksa hatırlatma kaydedilmez ve nedeni söylenir', async () => {
+    mockPermission = false;
+    const task = note({ kind: 'task' });
+    await insert(task);
+    const onChanged = jest.fn();
+    await render(<TaskControls note={task} onChanged={onChanged} />);
+    await fireEvent.press(screen.getByLabelText('Hatırlatma: Yok'));
+    await fireEvent.press(screen.getByText('Yarın 09:00'));
+    await waitFor(() =>
+      expect(onChanged).toHaveBeenCalledWith({
+        kind: 'error',
+        message: expect.stringContaining('Bildirim izni yok'),
+      }),
+    );
+    expect((await getNote(mockDb, 'n1'))?.remindAt).toBeNull();
+  });
+});
+
+describe('TodayPanel (BL-22)', () => {
+  const tasks = [
+    note({ id: 'a', text: 'Fatura', kind: 'task', dueDate: addDays(today, -1) }),
+    note({ id: 'b', text: 'Diş hekimi', kind: 'task', dueDate: today }),
+    note({ id: 'c', text: 'Kitap iade', kind: 'task', dueDate: addDays(today, 3) }),
+  ];
+
+  it('kapalı başlar; açınca yalnız bugün ve gecikenler görünür, seçim hatırlanır', async () => {
+    const { unmount } = await render(<TodayPanel tasks={tasks} today={today} onChanged={jest.fn()} />);
+    expect(screen.queryByText('Fatura')).toBeNull();
+    await fireEvent.press(screen.getByText('1 gecikmiş · 1 bugün'));
+    expect(screen.getByText('Fatura')).toBeTruthy();
+    expect(screen.getByText('Diş hekimi')).toBeTruthy();
+    expect(screen.queryByText('Kitap iade')).toBeNull();
+    await waitFor(async () => expect(await getSetting(mockDb, TODAY_PANEL_OPEN_KEY)).toBe('1'));
+
+    await unmount();
+    await render(<TodayPanel tasks={tasks} today={today} onChanged={jest.fn()} />);
+    expect(await screen.findByText('Fatura')).toBeTruthy();
+  });
+
+  it('bugün veya geciken görev yoksa görünmez', async () => {
+    await render(<TodayPanel tasks={tasks.slice(2)} today={today} onChanged={jest.fn()} />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

@@ -5,7 +5,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { createCategory } from '../../data/categoryRepository';
 import type { AppDatabase } from '../../data/database';
+import { emitDataChanged } from '../../data/dataEvents';
 import { getNote } from '../../data/noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
@@ -15,11 +17,28 @@ type Leave = (options: { repeat: () => void }) => void;
 
 let mockDb: AppDatabase;
 let mockPrevented = false;
+let mockScheduled: string[] = [];
 let mockLeave: Leave = () => undefined;
 const mockBack = jest.fn();
 const mockAllowLeave = jest.fn();
 
 jest.mock('../../data/DatabaseProvider', () => ({ useDatabase: () => mockDb }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: () => null }));
+jest.mock('../../notifications/expoReminderApi', () => ({
+  requestReminderPermission: async () => true,
+  remindersMayBeLate: async () => false,
+  expoTaskReminderApi: {
+    isPermitted: async () => true,
+    listScheduledIds: async () => mockScheduled,
+    cancel: async (id: string) => {
+      mockScheduled = mockScheduled.filter((item) => item !== id);
+    },
+    scheduleAt: async () => undefined,
+  },
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'yeni' }));
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('expo-router', () => {
@@ -114,5 +133,26 @@ describe('NoteScreen otomatik kayıt', () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
     expect(mockAllowLeave).toHaveBeenCalledTimes(1);
     expect(await stored()).toBeUndefined();
+  });
+});
+
+describe('NoteScreen satırları (BL-24)', () => {
+  it('Kategori satırı paneli açar; seçilen kategoriye taşır ve panel kapanır', async () => {
+    await createCategory(mockDb, { id: 'ev', name: 'Ev', createdAt: T0 });
+    await act(async () => emitDataChanged());
+    await fireEvent.press(await screen.findByLabelText('Kategori: Gelen Kutusu'));
+    await fireEvent.press(await screen.findByText('Ev'));
+    expect(await screen.findByLabelText('Kategori: Ev')).toBeTruthy();
+    expect(screen.queryByLabelText('Paneli kapat')).toBeNull();
+    expect((await getNote(mockDb, 'n1'))?.categoryId).toBe('ev');
+  });
+
+  it('not silinince kurulu hatırlatması da kaldırılır (BL-21)', async () => {
+    mockScheduled = ['note-reminder-1800000000000-n1', 'inbox-reminder'];
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+    });
+    await fireEvent.press(screen.getByText('Notu sil'));
+    await waitFor(() => expect(mockScheduled).toEqual(['inbox-reminder']));
   });
 });

@@ -1,4 +1,4 @@
-import { dueLabel, formatDateInput, parseDateInput } from '../dueDate';
+import { dueLabel, formatDateInput } from '../dueDate';
 
 describe('dueLabel (BL-05)', () => {
   const today = '2026-12-20'; // Pazar
@@ -20,20 +20,8 @@ describe('dueLabel (BL-05)', () => {
   });
 });
 
-describe('parseDateInput / formatDateInput', () => {
-  it('GG.AA.YYYY ve benzerlerini çözer', () => {
-    expect(parseDateInput('25.12.2026')).toBe('2026-12-25');
-    expect(parseDateInput(' 5/1/2027 ')).toBe('2027-01-05');
-    expect(parseDateInput('25-12-2026')).toBe('2026-12-25');
-  });
-
-  it('geçersiz girişte null', () => {
-    expect(parseDateInput('30.02.2026')).toBeNull();
-    expect(parseDateInput('2026-12-25')).toBeNull();
-    expect(parseDateInput('yarın')).toBeNull();
-  });
-
-  it('geri biçimler', () => {
+describe('formatDateInput', () => {
+  it('GG.AA.YYYY yazar', () => {
     expect(formatDateInput('2026-01-05')).toBe('05.01.2026');
   });
 });

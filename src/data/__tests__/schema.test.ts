@@ -309,3 +309,25 @@ describe('migration 7 — saklı kategori rengi (ADR-027)', () => {
     await db.close();
   });
 });
+
+describe('migration 8 — görev hatırlatması (BL-21)', () => {
+  it('sürüm 7 verisini ve eşitleme durumunu korur; bozuk biçimi reddeder', async () => {
+    const db = openNodeDatabase();
+    await migrate(db, () => NOW, 7);
+    await db.run(
+      "INSERT INTO notes (id, text, category_id, created_at, updated_at, kind) VALUES ('n1', 'Süt al', ?, ?, ?, 'task')",
+      [INBOX_CATEGORY_ID, NOW, NOW],
+    );
+    await db.run('DELETE FROM sync_outbox');
+    await migrate(db, () => NOW);
+    expect(await db.getFirst('SELECT text, kind, remind_at FROM notes')).toEqual({
+      text: 'Süt al',
+      kind: 'task',
+      remind_at: null,
+    });
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([]);
+    await db.run("UPDATE notes SET remind_at = '2026-12-22T09:00'");
+    await expect(db.run("UPDATE notes SET remind_at = 'yarın'")).rejects.toThrow(/CHECK/);
+    await db.close();
+  });
+});

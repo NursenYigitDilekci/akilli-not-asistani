@@ -249,6 +249,18 @@ const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    // Tek görev için gün ve saatli hatırlatma (BL-21, ADR-028): yerel saat, `YYYY-MM-DDTHH:MM`.
+    version: 8,
+    up: async (tx) => {
+      await tx.exec(`
+        ALTER TABLE notes ADD COLUMN remind_at TEXT CHECK (
+          remind_at IS NULL OR
+          remind_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]'
+        );
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

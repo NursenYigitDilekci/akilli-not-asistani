@@ -22,6 +22,7 @@ export type ExportData = {
     kind: 'note' | 'task';
     dueDate: string | null;
     completedAt: string | null;
+    remindAt: string | null;
     createdAt: string;
     updatedAt: string;
   }[];
@@ -43,11 +44,12 @@ export async function buildExport(db: SqlExecutor, exportedAt: string): Promise<
     kind: 'note' | 'task';
     due_date: string | null;
     completed_at: string | null;
+    remind_at: string | null;
     created_at: string;
     updated_at: string;
   }>(
     `SELECT n.id, n.text, n.category_id, c.name AS category_name, n.kind, n.due_date,
-            n.completed_at, n.created_at, n.updated_at
+            n.completed_at, n.remind_at, n.created_at, n.updated_at
      FROM notes n JOIN categories c ON c.id = n.category_id
      ORDER BY n.created_at, n.id`,
   );
@@ -78,6 +80,7 @@ export async function buildExport(db: SqlExecutor, exportedAt: string): Promise<
       kind: row.kind,
       dueDate: row.due_date,
       completedAt: row.completed_at,
+      remindAt: row.remind_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     })),
