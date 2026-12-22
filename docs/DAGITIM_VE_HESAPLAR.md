@@ -1,5 +1,5 @@
 # Dağıtım ve hesaplar — senin yapacağın adımlar (P8)
-Tarih: 21.12.2026 | Versiyon: 1.0 | Durum: Kod hazır; aşağıdaki adımların hiçbiri yapılmadı (dış etkili / ücretli / hesap gerektiriyor).
+Tarih: 22.12.2026 | Versiyon: 1.1 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple üyeliği satın alındı, Apple onayı bekleniyor. Diğer adımlar yapılmadı.
 
 Her bölüm bağımsızdır; sırayla gitmen önerilir. **Ücretsiz** ve **ücretli** adımlar işaretli. Komutlar proje klasöründe PowerShell'de çalışır. `PROJE_REF` Supabase proje kimliğindir (Project Settings → General).
 
@@ -66,11 +66,11 @@ App Store kuralı: Google ile giriş sunan uygulama Apple ile girişi de sunmal�
 
 ## 5. Geliştirme derlemesi — ses, widget, hızlı eylemler (EAS; Android ücretsiz)
 Expo Go bu yerel modülleri içermez. EAS bulutta derler; ücretsiz planda aylık sınırlı derleme hakkı var.
-1. Expo hesabın zaten var. Projeyi EAS'a bağla (bir kez; `app.json`'a proje kimliği ekler — bu değişikliği commit'le):
+1. **Yapıldı (22.12.2026).** Expo hesabın zaten var. Projeyi EAS'a bağla (bir kez; `app.json`'a proje kimliği ekler — bu değişikliği commit'le):
    ```powershell
    npx eas-cli@latest init
    ```
-2. Ortam değişkenleri: `.env.local` derlemeye girmez. EAS'a ekle (Project → Environment variables, «development» ve «preview» ortamları): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` ve istediğin `EXPO_PUBLIC_AUTH_*`. Bunlar herkese açık değerlerdir; **Anthropic anahtarını buraya koyma**.
+2. **Supabase için yapıldı (22.12.2026).** Ortam değişkenleri: `.env.local` derlemeye girmez. EAS'a ekle (Project → Environment variables, «development» ve «preview» ortamları): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` ve istediğin `EXPO_PUBLIC_AUTH_*`. Bunlar herkese açık değerlerdir; **Anthropic anahtarını buraya koyma**.
 3. Android (ücretsiz):
    ```powershell
    npx eas-cli@latest build --profile development --platform android

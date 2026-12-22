@@ -72,6 +72,12 @@
       "expo-apple-authentication",
       "expo-font"
     ],
-    "scheme": "akillinot"
+    "scheme": "akillinot",
+    "owner": "nursendilekci",
+    "extra": {
+      "eas": {
+        "projectId": "9cfe6af1-e87e-499a-a577-741e7f433244"
+      }
+    }
   }
 }
