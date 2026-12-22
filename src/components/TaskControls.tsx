@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
@@ -58,7 +59,7 @@ export function TaskControls({ note, onChanged }: Props) {
           : { kind: 'error', message: noteErrorMessage(result.error) },
       );
     } catch {
-      onChanged({ kind: 'error', message: 'Kaydedilemedi. Tekrar deneyin.' });
+      onChanged({ kind: 'error', message: 'Kaydedilemedi. Tekrar dene.' });
     } finally {
       busyRef.current = false;
     }
@@ -137,7 +138,11 @@ export function TaskControls({ note, onChanged }: Props) {
                 onPress={() => chooseKind(kind)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
-                style={[styles.segmentItem, selected && styles.segmentSelected]}
+                style={({ pressed }) => [
+                  styles.segmentItem,
+                  selected && styles.segmentSelected,
+                  pressed && styles.dimmed,
+                ]}
               >
                 <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
                   {kind === 'note' ? 'Not' : 'Görev'}
@@ -156,7 +161,7 @@ export function TaskControls({ note, onChanged }: Props) {
             }
             accessibilityRole="checkbox"
             accessibilityState={{ checked: done }}
-            style={styles.doneRow}
+            style={({ pressed }) => [styles.doneRow, pressed && styles.dimmed]}
           >
             <View style={[styles.check, done && styles.checkDone]}>
               {done && <Text style={styles.checkMark}>✓</Text>}
@@ -182,7 +187,11 @@ export function TaskControls({ note, onChanged }: Props) {
                 onPress={() => chooseDate(preset.value)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                style={[styles.preset, selected && styles.presetSelected]}
+                style={({ pressed }) => [
+                  styles.preset,
+                  selected && styles.presetSelected,
+                  pressed && styles.dimmed,
+                ]}
               >
                 <Text style={[styles.presetText, selected && styles.presetTextSelected]}>
                   {preset.label}
@@ -195,9 +204,10 @@ export function TaskControls({ note, onChanged }: Props) {
           onPress={openCalendar}
           accessibilityRole="button"
           accessibilityHint="Sistem tarih seçicisini açar"
-          style={[styles.preset, styles.calendarButton]}
+          style={({ pressed }) => [styles.preset, styles.calendarButton, pressed && styles.dimmed]}
         >
-          <Text style={styles.presetText}>📅 Takvimden seç</Text>
+          <Ionicons name="calendar-outline" size={18} color={colors.accent} />
+          <Text style={styles.presetText}>Takvimden seç</Text>
         </Pressable>
         {showIosPicker && (
           <DateTimePicker
@@ -225,7 +235,11 @@ export function TaskControls({ note, onChanged }: Props) {
             onPress={submitDateDraft}
             disabled={dateDraft.trim().length === 0}
             accessibilityRole="button"
-            style={[styles.dateButton, dateDraft.trim().length === 0 && styles.dateButtonDisabled]}
+            style={({ pressed }) => [
+              styles.dateButton,
+              dateDraft.trim().length === 0 && styles.dateButtonDisabled,
+              pressed && styles.dimmed,
+            ]}
           >
             <Text
               style={[
@@ -244,7 +258,13 @@ export function TaskControls({ note, onChanged }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     calendarButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
       marginTop: spacing.sm,
       alignSelf: 'flex-start',
     },

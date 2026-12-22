@@ -36,7 +36,7 @@ export function SuggestionList({ suggestions, onChanged }: Props) {
     try {
       await task();
     } catch {
-      Alert.alert('İşlem yapılamadı', 'Lütfen tekrar deneyin.');
+      Alert.alert('İşlem yapılamadı', 'Lütfen tekrar dene.');
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -103,7 +103,7 @@ export function SuggestionList({ suggestions, onChanged }: Props) {
                 accessibilityState={{ disabled: busy }}
                 accessibilityHint="Notlar Gelen Kutusu'nda kalır; öneri bir daha gösterilmez"
                 hitSlop={6}
-                style={styles.secondary}
+                style={({ pressed }) => [styles.secondary, pressed && styles.dimmed]}
               >
                 <Text style={[styles.secondaryText, busy && styles.disabled]}>Yoksay</Text>
               </Pressable>
@@ -117,6 +117,9 @@ export function SuggestionList({ suggestions, onChanged }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     list: {
       gap: spacing.sm,
       marginBottom: spacing.md,

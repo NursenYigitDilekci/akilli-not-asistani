@@ -41,6 +41,16 @@ export function groupOpenTasks(tasks: readonly Note[], today: string): TaskGroup
   }));
 }
 
+/** Yaz ekranındaki özet: «1 gecikmiş · 2 bugün», «Bugün 2 görev», «1 gecikmiş görev»; yoksa `null`. */
+export function dueNowLabel(tasks: readonly Note[], today: string): string | null {
+  const overdue = tasks.filter((task) => groupOf(task, today) === 'overdue').length;
+  const dueToday = tasks.filter((task) => groupOf(task, today) === 'today').length;
+  if (overdue > 0) {
+    return dueToday > 0 ? `${overdue} gecikmiş · ${dueToday} bugün` : `${overdue} gecikmiş görev`;
+  }
+  return dueToday > 0 ? `Bugün ${dueToday} görev` : null;
+}
+
 /** Bugün ve geciken açık görev sayısı (sekme rozeti ve Yaz ekranındaki özet). */
 export function countDueNow(tasks: readonly Note[], today: string): number {
   return tasks.filter((task) => {

@@ -1,5 +1,5 @@
 import type { Note } from '../note';
-import { countDueNow, groupOpenTasks } from '../taskGroups';
+import { countDueNow, dueNowLabel, groupOpenTasks } from '../taskGroups';
 
 const TODAY = '2026-12-21';
 
@@ -43,6 +43,15 @@ describe('groupOpenTasks', () => {
   it('boş grupları döndürmez', () => {
     expect(groupOpenTasks([task('e', null)], TODAY).map((g) => g.key)).toEqual(['undated']);
     expect(groupOpenTasks([], TODAY)).toEqual([]);
+  });
+
+  it('dueNowLabel gecikenle bugünü ayırır', () => {
+    const late = task('a', '2026-12-01');
+    const now = task('b', TODAY);
+    expect(dueNowLabel([late, now, now], TODAY)).toBe('1 gecikmiş · 2 bugün');
+    expect(dueNowLabel([now], TODAY)).toBe('Bugün 1 görev');
+    expect(dueNowLabel([late], TODAY)).toBe('1 gecikmiş görev');
+    expect(dueNowLabel([task('d', null)], TODAY)).toBeNull();
   });
 
   it('countDueNow bugün ve geciken görevleri sayar', () => {

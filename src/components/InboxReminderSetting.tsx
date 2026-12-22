@@ -68,7 +68,7 @@ export function InboxReminderSetting() {
       await syncInboxReminder(db, expoReminderApi);
     } catch {
       setSettings(previous);
-      Alert.alert('Kaydedilemedi', 'Hatırlatma ayarı kaydedilemedi. Tekrar deneyin.');
+      Alert.alert('Kaydedilemedi', 'Hatırlatma ayarı kaydedilemedi. Tekrar dene.');
     } finally {
       busyRef.current = false;
     }
@@ -128,7 +128,11 @@ function Choice({
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled }}
-      style={[styles.choice, selected && styles.choiceSelected]}
+      style={({ pressed }) => [
+        styles.choice,
+        selected && styles.choiceSelected,
+        pressed && styles.dimmed,
+      ]}
     >
       <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{label}</Text>
     </Pressable>
@@ -137,6 +141,9 @@ function Choice({
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     box: {
       marginTop: spacing.lg,
       padding: spacing.lg,

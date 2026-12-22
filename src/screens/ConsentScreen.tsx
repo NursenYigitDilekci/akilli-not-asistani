@@ -44,7 +44,7 @@ export function ConsentScreen() {
           router.back();
         }
       } catch {
-        setError('Kaydedilemedi. Lütfen tekrar deneyin.');
+        setError('Kaydedilemedi. Lütfen tekrar dene.');
       } finally {
         setBusy(false);
       }

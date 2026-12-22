@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 22.12.2026 | Versiyon: 2.2 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 22.12.2026 | Versiyon: 2.3 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -269,6 +269,7 @@ Durum: Kabul edildi (22.12.2026, kullanıcı onayıyla).
   - **Gezinme teması:** kök düzen `ThemeProvider` ile etkin paleti verir; başlıktaki sistem öğeleri görünümü buradan alır.
   - **Kontrast:** yer tutucu, soluk metin ve pasif düğme yazısı en az 4,5:1; testle korunur. Yeni renk anahtarları: `onAccentDisabled`, `segmentSelected`.
 - Sonuç: Yeni bağımlılık yok. Mevcut kategorilerin rengi yükseltmede bir kez değişir. ADR-017'nin renk kararının yerini aldı.
+- Güncelleme (22.12.2026, BL-23, kullanıcı onayıyla): basılan her öğe tepki verir; «Tümünü sil» `MoreMenu` («⋯») arkasında — iPhone'da sistem seçenek listesi, Android'de sistem penceresi; onay aynen sorulur. Yaz özeti «N gecikmiş · N bugün». Sonuç mesajından «Son işlem (AI)» kalktı; simülasyon sonucu «Simülasyon:» ile başlamaya devam eder (ADR-014). Emoji yerine Ionicons. Tüm metinler «sen» dilinde.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

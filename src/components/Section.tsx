@@ -25,7 +25,12 @@ export function Section({ title, children, action }: SectionProps) {
           {title}
         </Text>
         {action !== undefined && (
-          <Pressable onPress={action.onPress} accessibilityRole="button" hitSlop={12}>
+          <Pressable
+            onPress={action.onPress}
+            accessibilityRole="button"
+            hitSlop={12}
+            style={({ pressed }) => pressed && styles.dimmed}
+          >
             <Text style={styles.action}>{action.label}</Text>
           </Pressable>
         )}
@@ -47,6 +52,9 @@ export function EmptyState({ message }: EmptyStateProps) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+  dimmed: {
+    opacity: 0.6,
+  },
   section: {
     marginTop: spacing.xl + 4,
   },

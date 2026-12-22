@@ -41,7 +41,7 @@ export function FailedInputList({ inputs, onChanged }: Props) {
     try {
       await task();
     } catch {
-      Alert.alert('İşlem yapılamadı', 'Lütfen tekrar deneyin.');
+      Alert.alert('İşlem yapılamadı', 'Lütfen tekrar dene.');
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -122,7 +122,7 @@ function Action({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       hitSlop={6}
-      style={styles.action}
+      style={({ pressed }) => [styles.action, pressed && styles.dimmed]}
     >
       <Text style={[styles.actionText, destructive && styles.destructive, disabled && styles.disabled]}>
         {label}
@@ -133,6 +133,9 @@ function Action({
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+  dimmed: {
+    opacity: 0.6,
+  },
   card: {
     borderWidth: 1,
     borderColor: colors.dangerSoft,

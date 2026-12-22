@@ -36,7 +36,7 @@ export function noteErrorMessage(error: NoteError): string {
     case 'category_not_found':
       return 'Hedef kategori bulunamadı; silinmiş olabilir.';
     case 'invalid_date':
-      return 'Geçersiz tarih. GG.AA.YYYY biçiminde yazın (ör. 25.12.2026).';
+      return 'Geçersiz tarih. GG.AA.YYYY biçiminde yaz (ör. 25.12.2026).';
     case 'not_task':
       return 'Yalnız görevler tamamlanabilir.';
   }

@@ -28,7 +28,11 @@ export function ChoiceGroup<T extends string | number>({
             disabled={disabled}
             accessibilityRole="radio"
             accessibilityState={{ selected: isSelected, disabled }}
-            style={[styles.choice, isSelected && styles.choiceSelected]}
+            style={({ pressed }) => [
+              styles.choice,
+              isSelected && styles.choiceSelected,
+              pressed && styles.dimmed,
+            ]}
           >
             <Text style={[styles.choiceText, isSelected && styles.choiceTextSelected]}>
               {option.label}
@@ -62,6 +66,9 @@ export function SettingBox({
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     box: {
       marginTop: spacing.lg,
       padding: spacing.lg,

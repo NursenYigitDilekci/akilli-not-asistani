@@ -110,7 +110,7 @@ export function AuthCallbackScreen() {
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
     >
-      {state.kind === 'working' && <ActivityIndicator accessibilityLabel="Bekleyin" />}
+      {state.kind === 'working' && <ActivityIndicator accessibilityLabel="Bekle" />}
       {state.kind === 'done' && (
         <>
           <Text style={styles.body}>{state.text}</Text>

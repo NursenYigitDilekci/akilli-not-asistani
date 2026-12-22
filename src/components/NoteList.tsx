@@ -28,6 +28,8 @@ type Props = {
   onChanged?: () => void | Promise<void>;
   /** Tamamlanan görev bu listeden çıkıyorsa satır solarak kaybolur (Yapılacaklar). */
   removesCompleted?: boolean;
+  /** Liste başlığı zaten «Gecikti» diyorsa satırda yinelenmez; tarih kırmızı kalır. */
+  overdueInHeading?: boolean;
   /**
    * Sade satır görünümü (ADR-026): tek zemin üzerinde ince çizgiyle ayrılmış satırlar, metin en çok
    * 2 satır. Sekme ekranlarında kullanılır; tam metin not ekranında görünür.
@@ -75,6 +77,7 @@ function NoteRow({
   compact = false,
   showCategory = false,
   removesCompleted = false,
+  overdueInHeading = false,
   onChanged,
 }: RowProps) {
   const styles = useThemedStyles(makeStyles);
@@ -144,7 +147,11 @@ function NoteRow({
           accessibilityState={{ checked: done }}
           accessibilityLabel={done ? 'Tamamlandı; yeniden aç' : 'Tamamlandı olarak işaretle'}
           hitSlop={6}
-          style={[styles.checkHit, compact && styles.compactCheckHit]}
+          style={({ pressed }) => [
+            styles.checkHit,
+            compact && styles.compactCheckHit,
+            pressed && styles.dimmed,
+          ]}
         >
           <View style={[styles.check, done && styles.checkDone]}>
             {done && <Text style={styles.checkMark}>✓</Text>}
@@ -176,7 +183,7 @@ function NoteRow({
             )}
             {due !== null && (
               <Text style={[styles.due, due.overdue && styles.dueOverdue]}>
-                {due.overdue ? `Gecikti · ${due.text}` : due.text}
+                {due.overdue && !overdueInHeading ? `Gecikti · ${due.text}` : due.text}
               </Text>
             )}
             {suggestion !== null && (
@@ -195,6 +202,9 @@ function wait(ms: number): Promise<void> {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     list: {
       gap: spacing.sm,
     },

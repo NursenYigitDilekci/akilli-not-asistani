@@ -118,7 +118,7 @@ export function NoteScreen({ noteId }: Props) {
             : { kind: 'error', message: noteErrorMessage(result.error) },
         );
       } catch {
-        setFeedback({ kind: 'error', message: 'Taşınamadı. Tekrar deneyin.' });
+        setFeedback({ kind: 'error', message: 'Taşınamadı. Tekrar dene.' });
       }
       await reload();
     });
@@ -156,7 +156,7 @@ export function NoteScreen({ noteId }: Props) {
           setFeedback({ kind: 'success', message: 'Öneri kapatıldı; not Gelen Kutusu’nda.' });
         }
       } catch {
-        setFeedback({ kind: 'error', message: 'Kaydedilemedi. Tekrar deneyin.' });
+        setFeedback({ kind: 'error', message: 'Kaydedilemedi. Tekrar dene.' });
       }
       await reload();
     });
@@ -173,7 +173,7 @@ export function NoteScreen({ noteId }: Props) {
             try {
               await deleteNote(db, noteId);
             } catch {
-              Alert.alert('Silinemedi', 'Not silinemedi. Tekrar deneyin.');
+              Alert.alert('Silinemedi', 'Not silinemedi. Tekrar dene.');
               return;
             }
             // Silinen notun bekleyen metni kaydedilmeye çalışılmasın.
@@ -259,14 +259,14 @@ export function NoteScreen({ noteId }: Props) {
                 <Pressable
                   onPress={() => handleSuggestion(true)}
                   accessibilityRole="button"
-                  style={styles.suggestionAccept}
+                  style={({ pressed }) => [styles.suggestionAccept, pressed && styles.dimmed]}
                 >
                   <Text style={styles.suggestionAcceptText}>Kabul et</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => handleSuggestion(false)}
                   accessibilityRole="button"
-                  style={styles.suggestionDismiss}
+                  style={({ pressed }) => [styles.suggestionDismiss, pressed && styles.dimmed]}
                 >
                   <Text style={styles.suggestionDismissText}>Gerek yok</Text>
                 </Pressable>
@@ -281,7 +281,7 @@ export function NoteScreen({ noteId }: Props) {
                 onPress={() => handleMove(category)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
-                style={styles.categoryRow}
+                style={({ pressed }) => [styles.categoryRow, pressed && styles.dimmed]}
               >
                 <View style={[styles.radio, selected && styles.radioSelected]} />
                 <Text style={[styles.categoryName, selected && styles.categorySelected]}>
@@ -292,7 +292,11 @@ export function NoteScreen({ noteId }: Props) {
           })}
         </Section>
 
-        <Pressable onPress={confirmDelete} accessibilityRole="button" style={styles.deleteButton}>
+        <Pressable
+          onPress={confirmDelete}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.deleteButton, pressed && styles.dimmed]}
+        >
           <Text style={styles.deleteText}>Notu sil</Text>
         </Pressable>
       </ScrollView>
@@ -302,6 +306,9 @@ export function NoteScreen({ noteId }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     suggestion: {
       marginBottom: 12,
       padding: 12,

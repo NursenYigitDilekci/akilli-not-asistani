@@ -33,7 +33,7 @@ import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
 import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
-import { countDueNow } from '../domain/taskGroups';
+import { dueNowLabel } from '../domain/taskGroups';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { parseCaptureText } from '../shortcuts/capture';
 import { useQuickActions } from '../shortcuts/useQuickActions';
@@ -167,7 +167,7 @@ export function HomeScreen() {
       await createPendingInput(db, { id, rawText: text, createdAt: new Date().toISOString() });
     } catch {
       // Metin alanda kalır; kullanıcı tekrar deneyebilir (AC-16).
-      setFeedback({ kind: 'error', message: 'Kaydedilemedi. Metniniz duruyor; tekrar deneyin.' });
+      setFeedback({ kind: 'error', message: 'Kaydedilemedi. Metnin duruyor; tekrar dene.' });
       tapFeedback('error');
       savingRef.current = false;
       setSaving(false);
@@ -203,7 +203,7 @@ export function HomeScreen() {
           try {
             await deleteOpenInput(db, input.id);
           } catch {
-            Alert.alert('Silinemedi', 'Giriş silinemedi. Lütfen tekrar deneyin.');
+            Alert.alert('Silinemedi', 'Giriş silinemedi. Lütfen tekrar dene.');
           }
           await reloadPending();
         },
@@ -212,7 +212,7 @@ export function HomeScreen() {
   }
 
   const showPending = pending.status === 'error' || pending.data.length > 0;
-  const dueNow = countDueNow(openTasks.data, localDateKey(new Date()));
+  const dueNow = dueNowLabel(openTasks.data, localDateKey(new Date()));
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -316,16 +316,14 @@ export function HomeScreen() {
             </Section>
           )}
 
-          {dueNow > 0 && (
+          {dueNow !== null && (
             <Pressable
               onPress={() => router.navigate('/yapilacaklar')}
               accessibilityRole="link"
               accessibilityHint="Yapılacaklar sekmesini açar"
               style={({ pressed }) => [styles.dueNow, pressed && styles.dueNowPressed]}
             >
-              <Text style={styles.dueNowText}>
-                Bugün {dueNow} görev
-              </Text>
+              <Text style={styles.dueNowText}>{dueNow}</Text>
               <Text style={styles.dueNowChevron}>›</Text>
             </Pressable>
           )}

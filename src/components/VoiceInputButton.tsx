@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { font, MIN_TOUCH, type Palette, radius, spacing, useThemedStyles } from '../ui/theme';
+import { font, MIN_TOUCH, type Palette, radius, spacing, useColors, useThemedStyles } from '../ui/theme';
 import { useDictation } from '../voice/useDictation';
 
 /**
@@ -16,6 +17,7 @@ export function VoiceInputButton({
   disabled?: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
   const dictation = useDictation(onText);
 
   if (!dictation.supported) {
@@ -39,8 +41,12 @@ export function VoiceInputButton({
           pressed && styles.pressed,
         ]}
       >
+        <Ionicons
+          name={dictation.listening ? 'stop' : 'mic-outline'}
+          size={20}
+          color={dictation.listening ? colors.onAccent : colors.accent}
+        />
         <Text style={[styles.label, dictation.listening && styles.listeningLabel]}>
-          {dictation.listening ? '■ ' : '🎤 '}
           {label}
         </Text>
       </Pressable>
@@ -67,6 +73,8 @@ const makeStyles = (colors: Palette) =>
       borderRadius: radius.md - 2,
       borderWidth: 1,
       borderColor: colors.accent,
+      flexDirection: 'row',
+      gap: spacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
     },

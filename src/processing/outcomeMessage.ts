@@ -29,7 +29,7 @@ export function processorLabel(kind: ProcessorKind, engine: RemoteEngine | null 
 export function blockedMessage(reason: BlockReason): string {
   switch (reason) {
     case 'signed_out':
-      return 'Gerçek AI işleme için giriş yapın; notlarınız bu arada cihazda bekliyor.';
+      return 'Gerçek AI işleme için giriş yap; notların bu arada cihazda bekliyor.';
     case 'forbidden':
       return 'Bu hesabın sunucuyu kullanma izni yok; girişler cihazda bekliyor.';
     case 'consent':
@@ -55,6 +55,11 @@ export function blockedAction(
   }
 }
 
+/** Simülasyon sonucu her zaman öyle etiketlenir (ADR-014); gerçek işlemede etiket gereksizdir. */
+function simulationPrefix(label: string): string {
+  return label.includes('simülasyon') ? `${label.charAt(0).toUpperCase()}${label.slice(1)}: ` : '';
+}
+
 /** Son işlem sonucunun kullanıcıya gösterilecek kısa açıklaması. Atılan sonuç için mesaj yok. */
 export function outcomeMessage(
   outcome: ProcessOutcome | null,
@@ -64,23 +69,24 @@ export function outcomeMessage(
   if (outcome === null) {
     return null;
   }
+  const prefix = simulationPrefix(label);
   switch (outcome.kind) {
     case 'applied': {
       const inbox = outcome.inInbox > 0 ? ` (${outcome.inInbox} tanesi Gelen Kutusu'nda)` : '';
       return {
         kind: 'info',
-        text: `Son işlem (${label}): ${outcome.created} not oluşturuldu${inbox}.`,
+        text: `${prefix}${outcome.created} not oluşturuldu${inbox}.`,
       };
     }
     case 'retrying':
       return {
         kind: 'error',
-        text: `Son işlem (${label}): ${failureReasonMessage(outcome.reason)} Deneme ${outcome.attemptCount}/${maxAttempts}; kısa süre sonra tekrar denenecek.`,
+        text: `${prefix}${failureReasonMessage(outcome.reason)} Kısa süre sonra tekrar denenecek (${outcome.attemptCount}/${maxAttempts}).`,
       };
     case 'failed':
       return {
         kind: 'error',
-        text: `Son işlem (${label}): ${failureReasonMessage(outcome.reason)} Giriş «İşlenemedi» olarak bekliyor; tekrar deneyebilir veya not olarak kaydedebilirsiniz.`,
+        text: `${prefix}${failureReasonMessage(outcome.reason)} Giriş «İşlenemedi» olarak bekliyor; tekrar deneyebilir veya not olarak kaydedebilirsin.`,
       };
     case 'blocked':
       return { kind: 'error', text: blockedMessage(outcome.reason) };

@@ -22,6 +22,7 @@ let mockDb: AppDatabase;
 const mockPush = jest.fn();
 
 jest.mock('../../data/DatabaseProvider', () => ({ useDatabase: () => mockDb }));
+jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) } }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'yeni-kategori' }));
 

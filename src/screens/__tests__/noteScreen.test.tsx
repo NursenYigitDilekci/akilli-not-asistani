@@ -21,6 +21,7 @@ const mockAllowLeave = jest.fn();
 
 jest.mock('../../data/DatabaseProvider', () => ({ useDatabase: () => mockDb }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'yeni' }));
+jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {

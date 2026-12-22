@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { FailedInputList } from '../components/FailedInputList';
+import { MoreMenu } from '../components/MoreMenu';
 import { NoteList } from '../components/NoteList';
 import { SuggestionList } from '../components/SuggestionList';
 import { EmptyState, Section } from '../components/Section';
@@ -103,7 +104,7 @@ export function CategoryScreen({ categoryId }: Props) {
     try {
       await deleteNotesInCategory(db, categoryId, ids);
     } catch {
-      Alert.alert('Silinemedi', 'Notlar silinemedi. Tekrar deneyin.');
+      Alert.alert('Silinemedi', 'Notlar silinemedi. Tekrar dene.');
     } finally {
       deletingRef.current = false;
       setDeleting(false);
@@ -112,26 +113,24 @@ export function CategoryScreen({ categoryId }: Props) {
   }
 
   const showDeleteAll = data.category !== null && data.notes.length > 0;
-  const deleteAllButton = showDeleteAll ? (
-    <Pressable
-      onPress={confirmDeleteAll}
-      disabled={deleting}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: deleting }}
-      accessibilityHint="Bu kategorideki notları onaydan sonra kalıcı olarak siler"
-      hitSlop={8}
-      style={({ pressed }) => [styles.deleteAll, pressed && styles.deleteAllPressed]}
-    >
-      <Text style={styles.deleteAllText}>
-        {deleting ? 'Siliniyor…' : `Tümünü sil (${data.notes.length})`}
-      </Text>
-    </Pressable>
-  ) : null;
 
   return (
     // iOS'ta içerik başlık çubuğunun altında başlamasın.
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-      <Stack.Screen options={{ title: data.category?.name ?? 'Kategori' }} />
+      <Stack.Screen
+        options={{
+          title: data.category?.name ?? 'Kategori',
+          headerRight: showDeleteAll
+            ? () => (
+                <MoreMenu
+                  accessibilityLabel="Kategori seçenekleri"
+                  action={{ label: `Tümünü sil (${data.notes.length})`, onPress: confirmDeleteAll }}
+                  disabled={deleting}
+                />
+              )
+            : undefined,
+        }}
+      />
       {status === 'error' && <Text style={styles.error}>Notlar yüklenemedi.</Text>}
       {status === 'ready' && data.category === null && (
         <EmptyState message="Kategori bulunamadı; silinmiş olabilir." />
@@ -148,7 +147,6 @@ export function CategoryScreen({ categoryId }: Props) {
           )}
           {data.failed.length > 0 ? (
             <Section title="Notlar">
-              {deleteAllButton}
               <NoteList
                 notes={data.notes}
                 emptyMessage="Bu kategoride not yok."
@@ -156,14 +154,11 @@ export function CategoryScreen({ categoryId }: Props) {
               />
             </Section>
           ) : (
-            <>
-              {deleteAllButton}
-              <NoteList
-                notes={data.notes}
-                emptyMessage="Bu kategoride not yok."
-                onChanged={reload}
-              />
-            </>
+            <NoteList
+              notes={data.notes}
+              emptyMessage="Bu kategoride not yok."
+              onChanged={reload}
+            />
           )}
         </>
       )}
@@ -178,21 +173,6 @@ const makeStyles = (colors: Palette) =>
     },
     error: {
       fontSize: 14,
-      color: colors.danger,
-    },
-    deleteAll: {
-      alignSelf: 'flex-end',
-      marginBottom: 8,
-      paddingVertical: 6,
-      paddingHorizontal: 10,
-      borderRadius: 8,
-    },
-    deleteAllPressed: {
-      backgroundColor: colors.dangerSoft,
-    },
-    deleteAllText: {
-      fontSize: 14,
-      fontWeight: '600',
       color: colors.danger,
     },
   });

@@ -194,7 +194,7 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
         body: JSON.stringify(body),
       });
     } catch {
-      throw new AuthError('network', 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.');
+      throw new AuthError('network', 'Sunucuya ulaşılamadı. Bağlantını kontrol et.');
     }
   }
 
@@ -234,31 +234,31 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
     context: 'signup' | 'signin' | 'password',
   ): Promise<never> {
     if (response.status === 429) {
-      throw new AuthError('rate_limited', 'Çok fazla istek. Birkaç dakika sonra tekrar deneyin.');
+      throw new AuthError('rate_limited', 'Çok fazla istek. Birkaç dakika sonra tekrar dene.');
     }
     if (response.status >= 500) {
-      throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar deneyin.');
+      throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar dene.');
     }
     const code = readErrorCode(await response.json().catch(() => null));
     if (code === 'weak_password') {
-      throw new AuthError('weak_password', 'Parola çok zayıf. Daha uzun ve tahmin edilmesi zor bir parola seçin.');
+      throw new AuthError('weak_password', 'Parola çok zayıf. Daha uzun ve tahmin edilmesi zor bir parola seç.');
     }
     if (code === 'signup_disabled' || code === 'email_provider_disabled') {
       throw new AuthError('signup_disabled', 'Yeni hesap açma şu an kapalı.');
     }
     if (code === 'user_already_exists' || code === 'email_exists') {
-      throw new AuthError('user_exists', 'Bu e-postayla zaten bir hesap var. Giriş yapın veya parolanızı sıfırlayın.');
+      throw new AuthError('user_exists', 'Bu e-postayla zaten bir hesap var. Giriş yap veya parolanı sıfırla.');
     }
     if (code === 'email_address_invalid' || code === 'validation_failed') {
-      throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi girin.');
+      throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi gir.');
     }
     if (code === 'same_password') {
       throw new AuthError('weak_password', 'Yeni parola eskisinden farklı olmalı.');
     }
     if (context === 'signin') {
-      throw new AuthError('invalid_credentials', 'Giriş yapılamadı. Tekrar deneyin.');
+      throw new AuthError('invalid_credentials', 'Giriş yapılamadı. Tekrar dene.');
     }
-    throw new AuthError('server', 'İşlem tamamlanamadı. Daha sonra tekrar deneyin.');
+    throw new AuthError('server', 'İşlem tamamlanamadı. Daha sonra tekrar dene.');
   }
 
   async function exchangeOnce(code: string): Promise<Session> {
@@ -277,10 +277,10 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
       code_verifier: verifier,
     });
     if (response.status === 429) {
-      throw new AuthError('rate_limited', 'Çok fazla deneme. Biraz bekleyip tekrar deneyin.');
+      throw new AuthError('rate_limited', 'Çok fazla deneme. Biraz bekleyip tekrar dene.');
     }
     if (response.status >= 500) {
-      throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar deneyin.');
+      throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar dene.');
     }
     if (!response.ok) {
       throw new AuthError(
@@ -340,17 +340,17 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
     async signInWithPassword(rawEmail, password) {
       const email = normalizeEmail(rawEmail);
       if (!EMAIL_PATTERN.test(email)) {
-        throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi girin.');
+        throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi gir.');
       }
       if (password.length === 0) {
-        throw new AuthError('invalid_credentials', 'Parolanızı girin.');
+        throw new AuthError('invalid_credentials', 'Parolanı gir.');
       }
       const response = await post('/token?grant_type=password', { email, password });
       if (response.status === 429) {
-        throw new AuthError('rate_limited', 'Çok fazla deneme. Biraz bekleyip tekrar deneyin.');
+        throw new AuthError('rate_limited', 'Çok fazla deneme. Biraz bekleyip tekrar dene.');
       }
       if (response.status >= 500) {
-        throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar deneyin.');
+        throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar dene.');
       }
       if (!response.ok) {
         throw new AuthError('invalid_credentials', 'E-posta veya parola hatalı.');
@@ -399,7 +399,7 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
     async signUp(rawEmail, password) {
       const email = normalizeEmail(rawEmail);
       if (!EMAIL_PATTERN.test(email)) {
-        throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi girin.');
+        throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi gir.');
       }
       if (password.length < MIN_PASSWORD_LENGTH) {
         throw new AuthError(
@@ -429,15 +429,15 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
     async requestPasswordReset(rawEmail) {
       const email = normalizeEmail(rawEmail);
       if (!EMAIL_PATTERN.test(email)) {
-        throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi girin.');
+        throw new AuthError('invalid_email', 'Geçerli bir e-posta adresi gir.');
       }
       const challenge = await beginPkce();
       const response = await post(`/recover${redirectQuery('recovery')}`, { email, ...challenge });
       if (response.status === 429) {
-        throw new AuthError('rate_limited', 'Çok fazla istek. Birkaç dakika sonra tekrar deneyin.');
+        throw new AuthError('rate_limited', 'Çok fazla istek. Birkaç dakika sonra tekrar dene.');
       }
       if (response.status >= 500) {
-        throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar deneyin.');
+        throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar dene.');
       }
       // 4xx dahil diğer yanıtlar kullanıcıya aynı görünür: hesabın varlığı sızdırılmaz.
     },
@@ -477,10 +477,10 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
         nonce,
       });
       if (response.status === 429) {
-        throw new AuthError('rate_limited', 'Çok fazla deneme. Biraz bekleyip tekrar deneyin.');
+        throw new AuthError('rate_limited', 'Çok fazla deneme. Biraz bekleyip tekrar dene.');
       }
       if (response.status >= 500) {
-        throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar deneyin.');
+        throw new AuthError('server', 'Sunucu şu an yanıt vermiyor. Daha sonra tekrar dene.');
       }
       if (!response.ok) {
         await throwForResponse(response, 'signin');
@@ -502,7 +502,7 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
       }
       const token = await api.getAccessToken();
       if (token === null) {
-        throw new AuthError('not_signed_in', 'Oturum yok. Bağlantıyı yeniden isteyin.');
+        throw new AuthError('not_signed_in', 'Oturum yok. Bağlantıyı yeniden iste.');
       }
       let response: Response;
       try {
@@ -512,7 +512,7 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
           body: JSON.stringify({ password }),
         });
       } catch {
-        throw new AuthError('network', 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.');
+        throw new AuthError('network', 'Sunucuya ulaşılamadı. Bağlantını kontrol et.');
       }
       if (!response.ok) {
         await throwForResponse(response, 'password');
@@ -522,7 +522,7 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
     async deleteAccount() {
       const token = await api.getAccessToken();
       if (token === null) {
-        throw new AuthError('not_signed_in', 'Hesabı silmek için önce giriş yapın.');
+        throw new AuthError('not_signed_in', 'Hesabı silmek için önce giriş yap.');
       }
       let response: Response;
       try {
@@ -532,13 +532,13 @@ export function createAuthClient(deps: AuthClientDeps): AuthClient {
           body: '{}',
         });
       } catch {
-        throw new AuthError('network', 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.');
+        throw new AuthError('network', 'Sunucuya ulaşılamadı. Bağlantını kontrol et.');
       }
       if (response.status === 401) {
-        throw new AuthError('not_signed_in', 'Oturum süresi doldu. Yeniden giriş yapıp tekrar deneyin.');
+        throw new AuthError('not_signed_in', 'Oturum süresi doldu. Yeniden giriş yapıp tekrar dene.');
       }
       if (!response.ok) {
-        throw new AuthError('server', 'Hesap silinemedi. Daha sonra tekrar deneyin.');
+        throw new AuthError('server', 'Hesap silinemedi. Daha sonra tekrar dene.');
       }
       await setSession(null);
     },

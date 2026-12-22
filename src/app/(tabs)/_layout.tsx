@@ -6,7 +6,7 @@ import type { ColorValue } from 'react-native';
 import { listOpenTasks } from '../../data/noteRepository';
 import { localDateKey } from '../../domain/localDate';
 import type { Note } from '../../domain/note';
-import { countDueNow } from '../../domain/taskGroups';
+import { countDueNow, dueNowLabel } from '../../domain/taskGroups';
 import { useLocalQuery } from '../../hooks/useLocalQuery';
 import { useProcessing } from '../../processing/ProcessingProvider';
 import { font, useColors } from '../../ui/theme';
@@ -47,7 +47,9 @@ export default function TabsLayout() {
     }
   }, [version, reload]);
 
-  const dueNow = countDueNow(openTasks.data, localDateKey(new Date()));
+  const today = localDateKey(new Date());
+  const dueNow = countDueNow(openTasks.data, today);
+  const dueLabel = dueNowLabel(openTasks.data, today);
 
   return (
     <Tabs
@@ -72,7 +74,7 @@ export default function TabsLayout() {
           tabBarBadge: dueNow > 0 ? dueNow : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.onAccent },
           tabBarAccessibilityLabel:
-            dueNow > 0 ? `Yapılacaklar, bugün ${dueNow} görev` : 'Yapılacaklar',
+            dueLabel === null ? 'Yapılacaklar' : `Yapılacaklar, ${dueLabel}`,
         }}
       />
       <Tabs.Screen

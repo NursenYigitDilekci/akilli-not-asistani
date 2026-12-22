@@ -67,7 +67,7 @@ export function TaskReminderSetting() {
       await syncTaskReminders(db, expoTaskReminderApi);
     } catch {
       setSettings(previous);
-      Alert.alert('Kaydedilemedi', 'Hatırlatma ayarı kaydedilemedi. Tekrar deneyin.');
+      Alert.alert('Kaydedilemedi', 'Hatırlatma ayarı kaydedilemedi. Tekrar dene.');
     } finally {
       busy.current = false;
     }

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -19,26 +19,24 @@ export function TabHeader({ title, children }: { title: string; children?: React
       </Text>
       <View style={styles.links}>
         {children}
-        <Link href="/search" asChild>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Notlarda ara"
-            hitSlop={6}
-            style={styles.iconButton}
-          >
-            <Ionicons name="search" size={22} color={colors.accent} />
-          </Pressable>
-        </Link>
-        <Link href="/settings" asChild>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Ayarlar"
-            hitSlop={6}
-            style={styles.iconButton}
-          >
-            <Ionicons name="settings-outline" size={22} color={colors.accent} />
-          </Pressable>
-        </Link>
+        <Pressable
+          onPress={() => router.push('/search')}
+          accessibilityRole="link"
+          accessibilityLabel="Notlarda ara"
+          hitSlop={6}
+          style={({ pressed }) => [styles.iconButton, pressed && styles.dimmed]}
+        >
+          <Ionicons name="search" size={22} color={colors.accent} />
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/settings')}
+          accessibilityRole="link"
+          accessibilityLabel="Ayarlar"
+          hitSlop={6}
+          style={({ pressed }) => [styles.iconButton, pressed && styles.dimmed]}
+        >
+          <Ionicons name="settings-outline" size={22} color={colors.accent} />
+        </Pressable>
       </View>
     </View>
   );
@@ -46,6 +44,9 @@ export function TabHeader({ title, children }: { title: string; children?: React
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     row: {
       flexDirection: 'row',
       justifyContent: 'space-between',

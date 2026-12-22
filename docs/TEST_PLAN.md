@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 22.12.2026 | Versiyon: 1.27 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
+Tarih: 22.12.2026 | Versiyon: 1.28 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -63,6 +63,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T56 | Takvimden tarih, not ekranında öneri kabul/«Gerek yok», tema Sistem/Açık/Koyu, dışa aktarma | Değişiklikler kalıcı; JSON paylaşılır | AC-50, D-27 | P8 |
 | T57 | Alt sekmeler: Yaz yalnız yakalama; Yapılacaklar grupları ve rozet; Notlar segmenti; nota dokunup geri dönme; görev hatırlatması → Yapılacaklar; `…/--/yaz` metni Yaz'a ekler (otomatik: `taskGroups`, sekme ekranı render testleri) | Her sekme tek işe odaklı, listeler sade satırlı; davranış değişmez | FR-01, ADR-026 | P9-UI |
 | T58 | Not metnini düzenleyip hemen geri dönme; tamamla → «Geri al»; farklı kategori renkleri; koyu temada «Geri» düğmesi; yer tutucu ve pasif düğme okunurluğu (otomatik: `noteScreen`, `tabScreens`, `categoryColor`, migration 7) | Metin kaybolmaz; görev geri gelir; renkler ayrışır; yazılar okunur | AC-07, AC-31, AC-35, D-29, ADR-027 | P10-UI |
+| T59 | «⋯» → «Tümünü sil» (Son notlar ve kategori) ve vazgeçme; Yaz özeti; Gecikti grubunda «Dün»; sonuç mesajı; takvim/mikrofon simgesi; basma tepkisi; metinlerin «sen» dili (otomatik: `tabScreens`, `taskGroups`, `outcomeMessage`) | Silme yine onay ister; mesajlar kısa; simülasyon etiketi korunur | AC-29, D-14, ADR-027 | P11-UI |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -110,6 +111,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 22.12.2026 | P10-UI otomatik (42 dosya, 391 test; typecheck, lint, iOS bundle) | PASS | Otomatik kayıt (ara verme, çıkışta kayıt, hata, boş metin, silme), tamamlama ve «Geri al», migration 7 (eşitleme durumuna dokunmaz), farklı renk seçimi, kontrast ≥ 4,5:1. Cihaz kontrolü: aşağıda |
 | 22.12.2026 | «Son notlar boş» hatası (kullanıcı bildirimi, iPhone) | FAIL → düzeltildi (otomatik) | İşleme, Notlar veya Yapılacaklar açıkken bitince liste yenilenmiyordu (P9-UI kaynaklı); testle yeniden üretildi. İşleme bitince `emitDataChanged`. Yalnız açık görev varken boş mesaj nedenini söyler. 43 dosya, 394 test. iPhone'da geçti (kullanıcı) |
 | 22.12.2026 | P10-UI cihaz (iPhone, Expo Go; kullanıcı bildirimi) | PASS | T58 geçti: otomatik kayıt, «Geri al», ayrışan kategori renkleri, koyu temada «Geri», okunurluk; işleme bitince listelerin yenilenmesi. Android'de denenmedi |
+| 22.12.2026 | P11-UI otomatik (BL-23; 43 dosya, 396 test; typecheck, lint, iOS bundle) | PASS | «⋯» menüsünden silme, `dueNowLabel`, yinelenmeyen «Gecikti», sade sonuç mesajı ve simülasyon etiketi. Cihaz kontrolü (T59) bekliyor |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

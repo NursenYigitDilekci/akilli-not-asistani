@@ -1,5 +1,5 @@
 # Product Backlog — Kapsam dışı / gelecek iterasyonlar
-Tarih: 22.12.2026 | Versiyon: 2.3 | Durum: BL-01–BL-20 uygulandı (PRD 2.0); BL-21–BL-22 cihaz testinden, BL-23–BL-24 tasarım incelemesinden önerildi, onay bekliyor. Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
+Tarih: 22.12.2026 | Versiyon: 2.4 | Durum: BL-01–BL-20 uygulandı (PRD 2.0); BL-21–BL-22 cihaz testinden, BL-24 tasarım incelemesinden önerildi, onay bekliyor. Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
 
 Bu liste yalnızca konuşmada gündeme gelen veya mevcut mimarinin ileri aşamasında gerekli olacak konuları saklar. Öncelik sırası ve sürüm ataması kesin değildir. Backlog maddesi geliştirilecek diye otomatik olarak onaylanmış sayılmaz.
 
@@ -27,7 +27,7 @@ Bu liste yalnızca konuşmada gündeme gelen veya mevcut mimarinin ileri aşamas
 | BL-20 | Koyu tema | Telefonun karanlık moduna otomatik uyum; `src/ui/theme.ts` renkleri iki temaya ayrılır. (20.12.2026, P-UI) **Uygulandı (20.12.2026, ADR-018).** |
 | BL-21 | Serbest hatırlatma günü ve saati | Gelen Kutusu ve görev tarihi hatırlatmalarında sabit saat (09/13/18/21) yerine istenen saat/dakika ve gün seçimi; ayrıca tek bir görev için belirli gün+saatte hatırlatma. Görev başına saatli hatırlatma, «saat düzeyinde görev kapsam dışı» kararını (ADR-018) değiştirir → PRD/ADR güncellemesi ve onay gerekir. (21.12.2026, cihaz testi A6) **Önerildi, onay bekliyor.** |
 | BL-22 | Ana ekranda «Bugün» paneli | Bugün tarihli (ve geciken) açık görevler, ana ekranda açılır/kapanır bölüm; varsayılan kapalı, seçim hatırlanır. Ücretsiz, yerel; mevcut tarih verisi yeterli. (21.12.2026, cihaz testi) **Önerildi, onay bekliyor.** Not (21.12.2026): P9-UI (ADR-026) Yapılacaklar sekmesi «Bugün» grubu, sekme rozeti ve Yaz'daki «Bugün N görev ›» satırıyla büyük ölçüde karşılıyor; kapatma kararı kullanıcıda. |
-| BL-23 | Küçük arayüz rötuşları | Basma tepkisi olmayan öğeler; «Tümünü sil»in «⋯» menüsüne taşınması; «N gecikmiş · N bugün»; «Gecikti» tekrarının kaldırılması; sonuç mesajının sadeleşmesi; emoji yerine simge; «sen» dili birliği. (22.12.2026, tasarım incelemesi) **Önerildi, onay bekliyor.** |
+| BL-23 | Küçük arayüz rötuşları | Basma tepkisi olmayan öğeler; «Tümünü sil»in «⋯» menüsüne taşınması; «N gecikmiş · N bugün»; «Gecikti» tekrarının kaldırılması; sonuç mesajının sadeleşmesi; emoji yerine simge; «sen» dili birliği. (22.12.2026, tasarım incelemesi) **Uygulandı (22.12.2026, ADR-027 güncellemesi).** |
 | BL-24 | Not ekranının sadeleşmesi | Tür, Tarih ve Kategori birer satır; dokununca alttan panel. Elle GG.AA.YYYY girişi kalkar (AC-32 değişir). (22.12.2026, tasarım incelemesi) **Önerildi, onay bekliyor.** |
 
 Uygulanan maddeler tarihçe için listede kalır. Açık maddeler «Önerildi» olarak işaretlidir. Yeni özellikler bu listeye alınır. İlk MVP bitmeden kapsam değişikliği gerekiyorsa PRD ve ADR'de etkisi belirtilip proje sahibi onayı alınır.

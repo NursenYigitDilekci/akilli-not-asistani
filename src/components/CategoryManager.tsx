@@ -69,7 +69,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
         setNewName('');
         setCreateError(null);
       } catch {
-        setCreateError('Kategori kaydedilemedi. Tekrar deneyin.');
+        setCreateError('Kategori kaydedilemedi. Tekrar dene.');
         return;
       }
       await onChanged();
@@ -101,7 +101,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
         setEditingId(null);
         setEditError(null);
       } catch {
-        setEditError('Kaydedilemedi. Tekrar deneyin.');
+        setEditError('Kaydedilemedi. Tekrar dene.');
         return;
       }
       await onChanged();
@@ -126,7 +126,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
                 Alert.alert('Silinemedi', categoryErrorMessage(result.error));
               }
             } catch {
-              Alert.alert('Silinemedi', 'Kategori silinemedi. Tekrar deneyin.');
+              Alert.alert('Silinemedi', 'Kategori silinemedi. Tekrar dene.');
             }
             await onChanged();
           }),

@@ -27,7 +27,7 @@ export async function signInWithGoogle(client: AuthClient): Promise<Session | nu
     );
   }
   if (params.code === undefined) {
-    throw new AuthError('invalid_link', 'Google girişi tamamlanamadı. Tekrar deneyin.');
+    throw new AuthError('invalid_link', 'Google girişi tamamlanamadı. Tekrar dene.');
   }
   return client.exchangeCode(params.code);
 }

@@ -41,7 +41,7 @@ export function ResurfaceCard({ item, onHideToday }: Props) {
           onPress={onHideToday}
           accessibilityRole="button"
           accessibilityHint="Bu kartı yarına kadar gizler"
-          style={styles.hide}
+          style={({ pressed }) => [styles.hide, pressed && styles.dimmed]}
           hitSlop={8}
         >
           <Text style={styles.hideText}>Bugün gizle</Text>
@@ -53,6 +53,9 @@ export function ResurfaceCard({ item, onHideToday }: Props) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     card: {
       marginTop: spacing.xl,
       padding: spacing.lg,

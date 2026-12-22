@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.27 | Tarih: 22.12.2026
+Versiyon: 1.28 | Tarih: 22.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda.
 
 ## Amaç
@@ -19,6 +19,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P8 | Backlog'un tamamı: hesap/kayıt, onay, kota, Google/Apple, eşitleme, ses, kısayol/widget, görev hatırlatması, dışa aktarma, dağıtım yapılandırması (ADR-020–025) | Kod tamamlandı (21.12.2026, 353 test + 8 PGlite SQL testi; typecheck, lint, expo-doctor temiz). Cihazda test edilmedi. Sunucu migration/dağıtım, hesaplar ve cihaz listesi (T44–T56) kullanıcıda |
 | P9-UI | Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar, sade liste satırları (ADR-026) | Tamamlandı (21.12.2026, 360 test; T57 iPhone'da geçti) |
 | P10-UI | Tasarım incelemesi, ilk paket: otomatik kayıt, saklı kategori rengi, «Geri al», koyu tema başlığı, kontrast (ADR-027) | Tamamlandı (22.12.2026, 394 test; T58 iPhone'da geçti) |
+| P11-UI | Küçük arayüz rötuşları (BL-23) | Kod tamamlandı (22.12.2026, 396 test); cihaz kontrolü (T59) bekliyor |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -196,7 +197,7 @@ Kullanıcı isteği (21.12.2026): ana ekranda listeler alt alta, okumak ve seçm
 | P10b | Cihaz kontrolü T58 | iPhone'da geçti (22.12.2026, kullanıcı) |
 
 ## Sonraki ürün iterasyonları
-Tasarım incelemesinin kalan önerileri BL-23 ve BL-24'te; onay bekliyor. Sıradaki iş: kurulum ve cihaz testleri, ardından yayın kararı.
+Tasarım incelemesinin kalan önerisi BL-24'te; onay bekliyor. Sıradaki iş: kurulum ve cihaz testleri, ardından yayın kararı.
 
 ## Her paket için ortak Definition of Done
 - PRD'ye uyum, ilgili testler gerçek çıktı ile raporlanmış, TypeScript ve lint kontrolleri mevcutsa başarılı.

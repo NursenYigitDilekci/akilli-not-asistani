@@ -38,7 +38,7 @@ export function ExportSetting() {
         UTI: 'public.json',
       });
     } catch {
-      Alert.alert('Dışa aktarılamadı', 'Dosya hazırlanamadı. Tekrar deneyin.');
+      Alert.alert('Dışa aktarılamadı', 'Dosya hazırlanamadı. Tekrar dene.');
     } finally {
       setBusy(false);
     }

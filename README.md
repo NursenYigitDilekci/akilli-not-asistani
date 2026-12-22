@@ -59,7 +59,7 @@ Telefon (Expo / React Native)                        Supabase
 React Native · Expo SDK 58 · TypeScript · expo-router · expo-sqlite · Supabase (Auth, Edge Functions / Deno, Postgres + RLS) · Anthropic Claude API · Jest + React Native Testing Library · PGlite (sunucu SQL testleri)
 
 ## Kalite
-- **394 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
+- **396 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
 - **Sunucu SQL testleri** (`npm run test:db`): RLS izolasyonu, LWW, silme, kota — bellek içi Postgres'te.
 - TypeScript strict, ESLint, `expo-doctor` temiz. Ana akışlar fiziksel iPhone'da ve Android emülatöründe elle doğrulandı.
 
@@ -120,7 +120,7 @@ docs/               Ürün, mimari, karar ve test dokümanları
 - **Secure AI:** the Claude API key lives only on the server (Supabase Edge Function); sending data to AI requires explicit consent; AI output is validated as untrusted input; AI only *suggests* categories.
 - **Forgiving:** note edits save automatically; completing a task can be undone.
 - **Optional cloud sync:** last-write-wins, deletes win, per-user isolation with Postgres row-level security.
-- **Quality:** 394 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
+- **Quality:** 396 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
 - **Process:** written PRD, architecture doc and 27 ADRs before and during implementation (Turkish).
 - **Stack:** React Native, Expo SDK 58, TypeScript, expo-router, expo-sqlite, Supabase (Auth, Edge Functions, Postgres + RLS), Anthropic Claude.
 

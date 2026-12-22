@@ -41,6 +41,7 @@ export function TasksScreen() {
                 compact
                 emptyMessage=""
                 removesCompleted
+                overdueInHeading={group.key === 'overdue'}
                 onChanged={openTasks.reload}
               />
             </Section>

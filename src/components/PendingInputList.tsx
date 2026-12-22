@@ -96,6 +96,7 @@ export function PendingInputList({
               accessibilityRole="button"
               accessibilityLabel="Bekleyen girişi sil"
               hitSlop={8}
+              style={({ pressed }) => pressed && styles.dimmed}
             >
               <Text style={styles.delete}>Sil</Text>
             </Pressable>
@@ -108,6 +109,9 @@ export function PendingInputList({
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+  dimmed: {
+    opacity: 0.6,
+  },
   card: {
     borderWidth: 1,
     borderColor: colors.border,

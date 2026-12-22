@@ -191,7 +191,7 @@ export function AccountScreen() {
           İşleme için giriş metni ve kategori adları güvenli sunucuya gönderilir. Eşitleme açıksa
           notların bu hesaba yedeklenir.
         </Text>
-        <Button label={busy ? 'Bekleyin…' : 'Çıkış yap'} onPress={signOut} disabled={busy} />
+        <Button label={busy ? 'Bekle…' : 'Çıkış yap'} onPress={signOut} disabled={busy} />
         {changingPassword ? (
           <>
             <PasswordInput
@@ -374,7 +374,12 @@ function PasswordInput({
 function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   const styles = useThemedStyles(makeStyles);
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" hitSlop={8} style={styles.linkTouch}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      hitSlop={8}
+      style={({ pressed }) => [styles.linkTouch, pressed && styles.dimmed]}
+    >
       <Text style={styles.link}>{label}</Text>
     </Pressable>
   );
@@ -382,6 +387,9 @@ function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
+    dimmed: {
+      opacity: 0.6,
+    },
     container: {
       padding: spacing.xl - 4,
       paddingBottom: spacing.xxl,
