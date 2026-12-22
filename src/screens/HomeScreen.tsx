@@ -1,5 +1,4 @@
 import { randomUUID } from 'expo-crypto';
-import * as Haptics from 'expo-haptics';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -47,6 +46,7 @@ import {
 } from '../processing/outcomeMessage';
 import { useProcessing } from '../processing/ProcessingProvider';
 import { isSimulation } from '../processing/processingInfo';
+import { tapFeedback } from '../ui/haptics';
 import {
   font,
   MIN_TOUCH,
@@ -61,15 +61,6 @@ type Feedback = { kind: 'success' | 'error'; message: string };
 
 const loadResurfaced = (db: Parameters<typeof getResurfacedNote>[0]) =>
   getResurfacedNote(db, new Date());
-
-/** Titreşim desteklenmezse sessizce yok sayılır; kayıt akışını asla bozmaz. */
-function tapFeedback(kind: 'success' | 'error') {
-  const type =
-    kind === 'success'
-      ? Haptics.NotificationFeedbackType.Success
-      : Haptics.NotificationFeedbackType.Error;
-  Haptics.notificationAsync(type).catch(() => undefined);
-}
 
 /**
  * Ana ekran — yazmaya odaklı, ADHD dostu düzen (ADR-017). Kaydet, girişi cihazda kalıcı
@@ -280,7 +271,9 @@ export function HomeScreen() {
               pressed && !saveDisabled && styles.buttonPressed,
             ]}
           >
-            <Text style={styles.buttonText}>{saving ? 'Kaydediliyor…' : 'Kaydet'}</Text>
+            <Text style={[styles.buttonText, saveDisabled && styles.buttonTextDisabled]}>
+              {saving ? 'Kaydediliyor…' : 'Kaydet'}
+            </Text>
           </Pressable>
 
           {feedback !== null && (
@@ -428,6 +421,9 @@ const makeStyles = (colors: Palette) =>
     color: colors.onAccent,
     fontSize: font.body + 1,
     fontWeight: '700',
+  },
+  buttonTextDisabled: {
+    color: colors.onAccentDisabled,
   },
   feedback: {
     marginTop: spacing.sm + 2,

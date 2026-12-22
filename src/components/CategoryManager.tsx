@@ -165,7 +165,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
 
       <View style={styles.list}>
         {categories.map((category) => {
-          const color = categoryColor(category.id, category.isInbox, scheme);
+          const color = categoryColor(category.colorIndex, category.isInbox, scheme);
           const countText = `${category.noteCount} not`;
 
           if (editingId === category.id) {

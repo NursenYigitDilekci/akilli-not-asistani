@@ -283,3 +283,29 @@ describe('migration 5 — kategori önerisi ve düzeltmeler (BL-07, BL-08)', () 
     ).rejects.toThrow(/CHECK/);
   });
 });
+
+describe('migration 7 — saklı kategori rengi (ADR-027)', () => {
+  it('mevcut kategorilere farklı renk verir; eşitleme durumuna dokunmaz', async () => {
+    const db = openNodeDatabase();
+    await migrate(db, () => NOW, 6);
+    for (const id of ['a', 'b', 'c']) {
+      await insertCategory(db, id, id, id);
+    }
+    await db.run('DELETE FROM sync_outbox');
+    const before = await db.getAll('SELECT id, modified_at FROM categories ORDER BY id');
+
+    await migrate(db, () => NOW);
+
+    expect(
+      await db.getAll('SELECT id, color_index FROM categories WHERE is_inbox = 0 ORDER BY id'),
+    ).toEqual([
+      { id: 'a', color_index: 0 },
+      { id: 'b', color_index: 1 },
+      { id: 'c', color_index: 2 },
+    ]);
+    expect(await db.getAll('SELECT id, modified_at FROM categories ORDER BY id')).toEqual(before);
+    expect(await db.getAll('SELECT * FROM sync_outbox')).toEqual([]);
+    expect(await db.getAll("SELECT * FROM sync_state WHERE key = 'applying'")).toEqual([]);
+    await db.close();
+  });
+});

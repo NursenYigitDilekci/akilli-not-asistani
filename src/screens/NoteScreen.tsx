@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { router } from 'expo-router';
+import { router, usePreventRemove } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   Alert,
@@ -23,7 +23,7 @@ import { INBOX_CATEGORY_ID } from '../data/schema';
 import { acceptCategorySuggestion, dismissCategorySuggestion } from '../data/suggestionRepository';
 import type { Category } from '../domain/category';
 import { noteErrorMessage, type Note } from '../domain/note';
-import { isBlankNoteText } from '../domain/noteInput';
+import { useAutosaveText } from '../hooks/useAutosaveText';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { type Palette, useThemedStyles } from '../ui/theme';
 
@@ -33,7 +33,7 @@ type NoteDetail = { note: Note | null; categories: Category[] };
 
 type Feedback = { kind: 'success' | 'error'; message: string };
 
-/** Not düzenleme (AC-07), tür/tamamlanma/tarih (ADR-018), kategori değiştirme (AC-09) ve silme (AC-08). */
+/** Not düzenleme (AC-07; metin kendiliğinden kaydedilir, ADR-027), tür/tamamlanma/tarih (ADR-018), kategori değiştirme (AC-09) ve silme (AC-08). */
 export function NoteScreen({ noteId }: Props) {
   const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
@@ -46,10 +46,33 @@ export function NoteScreen({ noteId }: Props) {
   );
   const { data, status, reload } = useLocalQuery<NoteDetail>(load, { note: null, categories: [] });
 
-  // null: kullanıcı henüz metne dokunmadı, kayıtlı metin gösterilir.
-  const [draft, setDraft] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const busyRef = useRef(false);
+
+  const saveText = useCallback(
+    async (value: string) => {
+      const result = await updateNoteText(db, noteId, value, new Date().toISOString());
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
+    },
+    [db, noteId],
+  );
+  const editor = useAutosaveText(data.note?.text ?? '', saveText);
+
+  // Kaydedilmemiş metinle çıkılırsa önce kaydedilir; kaydedilemezse karar kullanıcınındır.
+  const allowLeave = usePreventRemove(editor.pending, ({ repeat }) => {
+    void editor.flush().then((ok) => {
+      if (ok) {
+        repeat();
+        return;
+      }
+      Alert.alert('Kaydedilemedi', 'Son değişiklik kaydedilemedi. Çıkarsan kaybolur.', [
+        { text: 'Notta kal', style: 'cancel' },
+        { text: 'Kaydetmeden çık', style: 'destructive', onPress: repeat },
+      ]);
+    });
+  });
 
   async function runExclusive(task: () => Promise<void>) {
     if (busyRef.current) {
@@ -80,29 +103,6 @@ export function NoteScreen({ noteId }: Props) {
         <Text style={styles.muted}>Not bulunamadı; silinmiş olabilir.</Text>
       </ScrollView>
     );
-  }
-
-  const text = draft ?? note.text;
-  const dirty = draft !== null && draft.trim() !== note.text;
-  const saveDisabled = !dirty || isBlankNoteText(text);
-
-  function handleSave() {
-    void runExclusive(async () => {
-      try {
-        const result = await updateNoteText(db, noteId, text, new Date().toISOString());
-        if (!result.ok) {
-          setFeedback({ kind: 'error', message: noteErrorMessage(result.error) });
-          return;
-        }
-        setDraft(null);
-        setFeedback({ kind: 'success', message: 'Kaydedildi.' });
-      } catch {
-        // Düzenlenen metin alanda kalır.
-        setFeedback({ kind: 'error', message: 'Kaydedilemedi. Tekrar deneyin.' });
-        return;
-      }
-      await reload();
-    });
   }
 
   function handleMove(category: Category) {
@@ -176,6 +176,9 @@ export function NoteScreen({ noteId }: Props) {
               Alert.alert('Silinemedi', 'Not silinemedi. Tekrar deneyin.');
               return;
             }
+            // Silinen notun bekleyen metni kaydedilmeye çalışılmasın.
+            editor.discard();
+            allowLeave();
             router.back();
           }),
       },
@@ -192,27 +195,45 @@ export function NoteScreen({ noteId }: Props) {
         contentContainerStyle={styles.padded}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <TextInput
           style={styles.input}
-          value={text}
+          value={editor.text}
           onChangeText={(value) => {
-            setDraft(value);
+            editor.change(value);
             setFeedback(null);
           }}
+          onBlur={() => void editor.finish(reload)}
           multiline
           textAlignVertical="top"
           accessibilityLabel="Not metni"
+          accessibilityHint="Değişiklikler kendiliğinden kaydedilir"
         />
-        <Pressable
-          onPress={handleSave}
-          disabled={saveDisabled}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: saveDisabled }}
-          style={[styles.button, saveDisabled && styles.buttonDisabled]}
-        >
-          <Text style={styles.buttonText}>Kaydet</Text>
-        </Pressable>
+        {editor.status === 'failed' ? (
+          <View accessibilityLiveRegion="polite">
+            <Text style={[styles.saveState, styles.error]}>
+              Kaydedilemedi. Metnin burada duruyor.
+            </Text>
+            <Pressable
+              onPress={() => void editor.flush()}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+            >
+              <Text style={styles.retryText}>Tekrar dene</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Text style={styles.saveState}>
+            {editor.blank
+              ? 'Boş not kaydedilmez; önceki metin korunur.'
+              : editor.pending
+                ? 'Kaydediliyor…'
+                : editor.status === 'saved'
+                  ? 'Kaydedildi ✓'
+                  : 'Değişiklikler kendiliğinden kaydedilir.'}
+          </Text>
+        )}
         {feedback !== null && (
           <Text
             style={[styles.feedback, feedback.kind === 'error' && styles.error]}
@@ -339,20 +360,23 @@ const makeStyles = (colors: Palette) =>
       fontSize: 16,
       color: colors.text,
     },
-    button: {
-      marginTop: 12,
-      paddingVertical: 12,
-      borderRadius: 10,
-      alignItems: 'center',
-      backgroundColor: colors.accent,
+    saveState: {
+      marginTop: 8,
+      fontSize: 13,
+      color: colors.textMuted,
     },
-    buttonDisabled: {
-      backgroundColor: colors.accentDisabled,
+    retry: {
+      minHeight: 44,
+      alignSelf: 'flex-start',
+      justifyContent: 'center',
     },
-    buttonText: {
-      color: colors.onAccent,
-      fontSize: 16,
+    retryText: {
+      fontSize: 15,
       fontWeight: '600',
+      color: colors.accent,
+    },
+    pressed: {
+      opacity: 0.6,
     },
     feedback: {
       marginTop: 8,

@@ -1,4 +1,5 @@
 import type { Category, CategoryResult } from '../domain/category';
+import { pickColorIndex } from '../domain/categoryColorIndex';
 import { validateCategoryName } from '../domain/categoryName';
 import type { AppDatabase, SqlExecutor } from './database';
 import { INBOX_CATEGORY_ID } from './schema';
@@ -8,6 +9,7 @@ type CategoryRow = {
   name: string;
   is_inbox: number;
   note_count: number;
+  color_index: number;
 };
 
 function toCategory(row: CategoryRow): Category {
@@ -16,13 +18,14 @@ function toCategory(row: CategoryRow): Category {
     name: row.name,
     isInbox: row.is_inbox === 1,
     noteCount: row.note_count,
+    colorIndex: row.color_index,
   };
 }
 
 /** Kategoriler: Gelen Kutusu önce, diğerleri oluşturulma sırasına göre; not sayılarıyla. */
 export async function listCategories(db: SqlExecutor): Promise<Category[]> {
   const rows = await db.getAll<CategoryRow>(
-    `SELECT c.id, c.name, c.is_inbox, COUNT(n.id) AS note_count
+    `SELECT c.id, c.name, c.is_inbox, c.color_index, COUNT(n.id) AS note_count
      FROM categories c
      LEFT JOIN notes n ON n.category_id = c.id
      GROUP BY c.id
@@ -34,7 +37,7 @@ export async function listCategories(db: SqlExecutor): Promise<Category[]> {
 /** Tek kategori (not sayısıyla); yoksa null. */
 export async function getCategory(db: SqlExecutor, id: string): Promise<Category | null> {
   const row = await db.getFirst<CategoryRow>(
-    `SELECT c.id, c.name, c.is_inbox, COUNT(n.id) AS note_count
+    `SELECT c.id, c.name, c.is_inbox, c.color_index, COUNT(n.id) AS note_count
      FROM categories c
      LEFT JOIN notes n ON n.category_id = c.id
      WHERE c.id = ?
@@ -42,6 +45,14 @@ export async function getCategory(db: SqlExecutor, id: string): Promise<Category
     [id],
   );
   return row === null ? null : toCategory(row);
+}
+
+/** Yeni kategoriye verilecek renk; ekleme ile aynı transaction'da çağrılır. */
+export async function nextColorIndex(tx: SqlExecutor): Promise<number> {
+  const rows = await tx.getAll<{ color_index: number }>(
+    'SELECT color_index FROM categories WHERE is_inbox = 0',
+  );
+  return pickColorIndex(rows.map((row) => row.color_index));
 }
 
 async function findIsInbox(tx: SqlExecutor, id: string): Promise<boolean | null> {
@@ -77,8 +88,8 @@ export async function createCategory(
       return { ok: false, error: 'duplicate' } as const;
     }
     await tx.run(
-      'INSERT INTO categories (id, name, name_key, is_inbox, created_at) VALUES (?, ?, ?, 0, ?)',
-      [id, validated.name, validated.key, createdAt],
+      'INSERT INTO categories (id, name, name_key, is_inbox, created_at, color_index) VALUES (?, ?, ?, 0, ?, ?)',
+      [id, validated.name, validated.key, createdAt, await nextColorIndex(tx)],
     );
     return { ok: true, value: { id, name: validated.name } } as const;
   });

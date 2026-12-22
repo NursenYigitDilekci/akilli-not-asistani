@@ -29,22 +29,12 @@ export const CATEGORY_PALETTE_DARK: readonly CategoryColor[] = [
 export const INBOX_COLOR: CategoryColor = { background: '#e9e7e2', text: '#4a4d47' };
 export const INBOX_COLOR_DARK: CategoryColor = { background: '#2e302d', text: '#c9cbc5' };
 
-/** FNV-1a 32 bit: kısa, deterministik, bağımlılıksız. */
-function hash(value: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < value.length; i++) {
-    h ^= value.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
 /**
- * Kategori kimliğinden sabit renk üretir; şema değişmez (ADR-017).
- * Kimlik değişmediği sürece yeniden adlandırmada renk aynı kalır.
+ * Kategorinin saklı renk sırasını etkin temanın rengine çevirir (ADR-027). Sıra kategori
+ * oluşturulurken seçilir (`pickColorIndex`), yeniden adlandırmada değişmez.
  */
 export function categoryColor(
-  categoryId: string,
+  colorIndex: number,
   isInbox = false,
   scheme: 'light' | 'dark' = 'light',
 ): CategoryColor {
@@ -53,5 +43,5 @@ export function categoryColor(
     return dark ? INBOX_COLOR_DARK : INBOX_COLOR;
   }
   const palette = dark ? CATEGORY_PALETTE_DARK : CATEGORY_PALETTE;
-  return palette[hash(categoryId) % palette.length];
+  return palette[colorIndex % palette.length];
 }

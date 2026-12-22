@@ -66,6 +66,7 @@ describe('noteRepository', () => {
       text: 'Süt al',
       categoryId: 'm',
       categoryName: 'Market',
+      categoryColorIndex: 0,
       createdAt: T0,
       updatedAt: T0,
       kind: 'note',

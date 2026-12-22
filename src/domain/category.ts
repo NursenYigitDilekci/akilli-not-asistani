@@ -4,6 +4,8 @@ export type Category = {
   name: string;
   isInbox: boolean;
   noteCount: number;
+  /** Paletteki renk sırası (ADR-027); Gelen Kutusu'nda kullanılmaz. */
+  colorIndex: number;
 };
 
 export type CategoryError = 'empty' | 'duplicate' | 'inbox' | 'not_found';

@@ -11,7 +11,8 @@ import {
 } from '../ui/theme';
 
 type Props = {
-  categoryId: string;
+  /** Kategorinin paletteki renk sırası (ADR-027). */
+  colorIndex: number;
   name: string;
   isInbox?: boolean;
   /** Verilirse adın yanında not sayısı gösterilir. */
@@ -22,10 +23,10 @@ type Props = {
 };
 
 /** Kategorinin sabit renkli etiketi (ADR-017). Ana ekranda, not kartlarında ve kategori başlığında. */
-export function CategoryChip({ categoryId, name, isInbox = false, count, onPress, size = 'md' }: Props) {
+export function CategoryChip({ colorIndex, name, isInbox = false, count, onPress, size = 'md' }: Props) {
   const styles = useThemedStyles(makeStyles);
   const scheme = useColorSchemeName();
-  const color = categoryColor(categoryId, isInbox, scheme);
+  const color = categoryColor(colorIndex, isInbox, scheme);
   const label = count === undefined ? name : `${name} · ${count}`;
   const small = size === 'sm';
 

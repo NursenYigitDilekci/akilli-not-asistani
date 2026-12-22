@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 2.1 | Tarih: 21.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 2.2 | Tarih: 22.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -114,6 +114,11 @@ P4'te yerel şema değişmedi; sunucu tarafında veritabanı tablosu yoktur (not
 | `sync_outbox` | (tür, kimlik) birincil anahtar, `seq` | Gönderilecek kayıtlar; gönderim sırasında yeniden değişen kayıt `seq` uyuşmadığı için silinmez. |
 | `sync_tombstones` | (tür, kimlik), `deleted_at` | Silinen kayıt bir daha uygulanmaz (silme kazanır). |
 | Tetikleyiciler | `trg_notes_sync_*`, `trg_categories_sync_*` | Ekleme/güncelleme/silme giden kutusuna yazılır; Gelen Kutusu takip edilmez. |
+
+### Genişleme — migration 7 (22.12.2026, ADR-027)
+| Tablo | Değişiklik | Kurallar |
+|---|---|---|
+| `categories` | yeni `color_index` (0 ve üzeri; mevcut kategorilere oluşturulma sırasıyla) | Paletteki renk sırası; yeni kategori en az kullanılanı alır. Eşitlenmez; migration sırasında tetikleyiciler susturulur. |
 
 Sunucu (Postgres): `ai_quota(user_id, bucket, window_start, used)`, `sync_records(user_id, entity, id, data jsonb, modified_at, deleted, server_seq)`; ikisi de `auth.users` silinince cascade.
 

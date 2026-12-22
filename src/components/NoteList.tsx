@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { emitDataChanged } from '../data/dataEvents';
 import { useDatabase } from '../data/DatabaseProvider';
@@ -9,9 +9,15 @@ import { INBOX_CATEGORY_ID } from '../data/schema';
 import { dueLabel } from '../domain/dueDate';
 import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
+import { tapFeedback } from '../ui/haptics';
 import { font, MIN_TOUCH, type Palette, radius, spacing, useThemedStyles } from '../ui/theme';
 import { CategoryChip } from './CategoryChip';
 import { EmptyState } from './Section';
+import { useUndo } from './UndoBar';
+
+/** Kutu işaretlendikten sonra satırın listede kaldığı süre; dokunuşun sonucu görülsün. */
+const DONE_VISIBLE_MS = 250;
+const FADE_MS = 200;
 
 type Props = {
   notes: readonly Note[];
@@ -19,7 +25,9 @@ type Props = {
   /** Ana ekranlardaki karışık listede notun kategorisini renkli etiketle göster. */
   showCategory?: boolean;
   /** Bir görev tamamlandıktan/yeniden açıldıktan sonra listeyi yenilemek için. */
-  onChanged?: () => void;
+  onChanged?: () => void | Promise<void>;
+  /** Tamamlanan görev bu listeden çıkıyorsa satır solarak kaybolur (Yapılacaklar). */
+  removesCompleted?: boolean;
   /**
    * Sade satır görünümü (ADR-026): tek zemin üzerinde ince çizgiyle ayrılmış satırlar, metin en çok
    * 2 satır. Sekme ekranlarında kullanılır; tam metin not ekranında görünür.
@@ -29,111 +37,160 @@ type Props = {
 
 /**
  * Not kartları; bir nota dokununca düzenleme ekranı açılır. Görevlerde onay kutusu (BL-04),
- * tarihli notlarda tarih etiketi (BL-05) görünür.
+ * tarihli notlarda tarih etiketi (BL-05) görünür. Tamamlama «Geri al» ile geri alınır (ADR-027).
  */
-export function NoteList({
-  notes,
-  emptyMessage,
-  showCategory = false,
-  onChanged,
-  compact = false,
-}: Props) {
+export function NoteList({ notes, emptyMessage, compact = false, ...rowProps }: Props) {
   const styles = useThemedStyles(makeStyles);
-  const db = useDatabase();
-  const busyRef = useRef(false);
   const today = localDateKey(new Date());
 
   if (notes.length === 0) {
     return <EmptyState message={emptyMessage} />;
   }
+  return (
+    <View style={compact ? styles.compactList : styles.list}>
+      {notes.map((note, index) => (
+        <NoteRow
+          key={note.id}
+          note={note}
+          index={index}
+          today={today}
+          compact={compact}
+          {...rowProps}
+        />
+      ))}
+    </View>
+  );
+}
 
-  async function toggle(note: Note) {
+type RowProps = Omit<Props, 'notes' | 'emptyMessage'> & {
+  note: Note;
+  index: number;
+  today: string;
+};
+
+function NoteRow({
+  note,
+  index,
+  today,
+  compact = false,
+  showCategory = false,
+  removesCompleted = false,
+  onChanged,
+}: RowProps) {
+  const styles = useThemedStyles(makeStyles);
+  const db = useDatabase();
+  const { showUndo } = useUndo();
+  const busyRef = useRef(false);
+  // Dokunuş anında görünen durum; liste yenilenince kayıtlı durum geçerli olur.
+  const [optimisticDone, setOptimisticDone] = useState<boolean | null>(null);
+  const [opacity] = useState(() => new Animated.Value(1));
+
+  async function undo() {
+    try {
+      await setTaskCompleted(db, note.id, false, new Date().toISOString());
+    } catch {
+      // Geri alınamazsa görev tamamlanmış kalır; Notlar'dan yeniden açılabilir.
+    }
+    emitDataChanged();
+  }
+
+  async function toggle() {
     if (busyRef.current) {
       return;
     }
     busyRef.current = true;
+    const complete = note.completedAt === null;
+    setOptimisticDone(complete);
+    tapFeedback('light');
     try {
-      await setTaskCompleted(db, note.id, note.completedAt === null, new Date().toISOString());
+      const result = await setTaskCompleted(db, note.id, complete, new Date().toISOString());
+      if (complete && result.ok) {
+        showUndo({ message: 'Görev tamamlandı', onUndo: () => void undo() });
+        if (removesCompleted) {
+          await wait(DONE_VISIBLE_MS);
+          Animated.timing(opacity, { toValue: 0, duration: FADE_MS, useNativeDriver: true }).start();
+          await wait(FADE_MS);
+        }
+      }
     } catch {
       // Değişmezse kutu eski haliyle kalır; veri kaybı yok.
-    } finally {
-      busyRef.current = false;
     }
-    onChanged?.();
+    await onChanged?.();
     // Sekme rozeti gibi başka ekranlardaki sayılar da güncellensin.
     emitDataChanged();
+    setOptimisticDone(null);
+    opacity.setValue(1);
+    busyRef.current = false;
   }
 
+  const isTask = note.kind === 'task';
+  const done = isTask && (optimisticDone ?? note.completedAt !== null);
+  const due =
+    note.dueDate === null ? null : dueLabel(note.dueDate, today, isTask && !done);
+  // AI önerisi yalnız Gelen Kutusu'ndaki notta anlamlı (BL-07).
+  const suggestion =
+    note.categoryId === INBOX_CATEGORY_ID ? note.suggestedCategory : null;
   return (
-    <View style={compact ? styles.compactList : styles.list}>
-      {notes.map((note, index) => {
-        const isTask = note.kind === 'task';
-        const done = isTask && note.completedAt !== null;
-        const due =
-          note.dueDate === null ? null : dueLabel(note.dueDate, today, isTask && !done);
-        // AI önerisi yalnız Gelen Kutusu'ndaki notta anlamlı (BL-07).
-        const suggestion =
-          note.categoryId === INBOX_CATEGORY_ID ? note.suggestedCategory : null;
-        return (
-          <View
-            key={note.id}
-            style={
-              compact ? [styles.compactRow, index > 0 && styles.compactDivider] : styles.card
-            }
-          >
-            {isTask && (
-              <Pressable
-                onPress={() => void toggle(note)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: done }}
-                accessibilityLabel={done ? 'Tamamlandı; yeniden aç' : 'Tamamlandı olarak işaretle'}
-                hitSlop={6}
-                style={[styles.checkHit, compact && styles.compactCheckHit]}
-              >
-                <View style={[styles.check, done && styles.checkDone]}>
-                  {done && <Text style={styles.checkMark}>✓</Text>}
-                </View>
-              </Pressable>
-            )}
-            <Pressable
-              onPress={() => router.push({ pathname: '/note/[id]', params: { id: note.id } })}
-              accessibilityRole="button"
-              accessibilityHint="Notu açar"
-              style={({ pressed }) => [
-                styles.body,
-                compact && styles.compactBody,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[styles.text, done && styles.textDone]} numberOfLines={compact ? 2 : 3}>
-                {note.text}
-              </Text>
-              {(showCategory || due !== null || suggestion !== null) && (
-                <View style={[styles.meta, compact && styles.compactMeta]}>
-                  {showCategory && (
-                    <CategoryChip
-                      categoryId={note.categoryId}
-                      name={note.categoryName}
-                      isInbox={note.categoryId === INBOX_CATEGORY_ID}
-                      size="sm"
-                    />
-                  )}
-                  {due !== null && (
-                    <Text style={[styles.due, due.overdue && styles.dueOverdue]}>
-                      {due.overdue ? `Gecikti · ${due.text}` : due.text}
-                    </Text>
-                  )}
-                  {suggestion !== null && (
-                    <Text style={styles.suggestion}>Öneri: {suggestion}</Text>
-                  )}
-                </View>
-              )}
-            </Pressable>
+    <Animated.View
+      style={[
+        compact ? [styles.compactRow, index > 0 && styles.compactDivider] : styles.card,
+        { opacity },
+      ]}
+    >
+      {isTask && (
+        <Pressable
+          onPress={() => void toggle()}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: done }}
+          accessibilityLabel={done ? 'Tamamlandı; yeniden aç' : 'Tamamlandı olarak işaretle'}
+          hitSlop={6}
+          style={[styles.checkHit, compact && styles.compactCheckHit]}
+        >
+          <View style={[styles.check, done && styles.checkDone]}>
+            {done && <Text style={styles.checkMark}>✓</Text>}
           </View>
-        );
-      })}
-    </View>
+        </Pressable>
+      )}
+      <Pressable
+        onPress={() => router.push({ pathname: '/note/[id]', params: { id: note.id } })}
+        accessibilityRole="button"
+        accessibilityHint="Notu açar"
+        style={({ pressed }) => [
+          styles.body,
+          compact && styles.compactBody,
+          pressed && styles.pressed,
+        ]}
+      >
+        <Text style={[styles.text, done && styles.textDone]} numberOfLines={compact ? 2 : 3}>
+          {note.text}
+        </Text>
+        {(showCategory || due !== null || suggestion !== null) && (
+          <View style={[styles.meta, compact && styles.compactMeta]}>
+            {showCategory && (
+              <CategoryChip
+                colorIndex={note.categoryColorIndex}
+                name={note.categoryName}
+                isInbox={note.categoryId === INBOX_CATEGORY_ID}
+                size="sm"
+              />
+            )}
+            {due !== null && (
+              <Text style={[styles.due, due.overdue && styles.dueOverdue]}>
+                {due.overdue ? `Gecikti · ${due.text}` : due.text}
+              </Text>
+            )}
+            {suggestion !== null && (
+              <Text style={styles.suggestion}>Öneri: {suggestion}</Text>
+            )}
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
   );
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 const makeStyles = (colors: Palette) =>

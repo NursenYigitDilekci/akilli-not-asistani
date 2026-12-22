@@ -1,5 +1,6 @@
 import type { AppDatabase, SqlExecutor } from '../data/database';
 import { INBOX_CATEGORY_ID } from '../data/schema';
+import { nextColorIndex } from '../data/categoryRepository';
 import { categoryNameKey } from '../domain/categoryName';
 import type { CategoryData, NoteData, SyncEntity, SyncRecord } from './syncTypes';
 
@@ -349,14 +350,15 @@ async function applyCategory(
     stats.merged += 1;
     return;
   }
+  const colorIndex = await nextColorIndex(tx);
   await tx.run(
-    `INSERT INTO categories (id, name, name_key, is_inbox, created_at, modified_at)
-     VALUES (?, ?, ?, 0, ?, ?)`,
+    `INSERT INTO categories (id, name, name_key, is_inbox, created_at, modified_at, color_index)
+     VALUES (?, ?, ?, 0, ?, ?, ?)`,
     // Birleştirmede kazanan uzaktaki kayıtsa önce eklenir, sonra yerel ad ona taşınır; ad anahtarı
     // geçici olarak çakışmasın diye yerel kayıt önce emekliye ayrılır.
     clash !== null
-      ? [record.id, data.name, `${key}\u0000${record.id}`, data.createdAt, record.modifiedAt]
-      : [record.id, data.name, key, data.createdAt, record.modifiedAt],
+      ? [record.id, data.name, `${key}\u0000${record.id}`, data.createdAt, record.modifiedAt, colorIndex]
+      : [record.id, data.name, key, data.createdAt, record.modifiedAt, colorIndex],
   );
   if (clash !== null) {
     await retireCategory(tx, clash.id, record.id, now);

@@ -47,9 +47,21 @@ describe('categoryRepository', () => {
       const result = await createCategory(db, { id: 'm', name: '  Market ', createdAt: NOW });
       expect(result).toEqual({ ok: true, value: { id: 'm', name: 'Market' } });
       expect(await listCategories(db)).toEqual([
-        { id: INBOX_CATEGORY_ID, name: 'Gelen Kutusu', isInbox: true, noteCount: 0 },
-        { id: 'm', name: 'Market', isInbox: false, noteCount: 0 },
+        { id: INBOX_CATEGORY_ID, name: 'Gelen Kutusu', isInbox: true, noteCount: 0, colorIndex: 0 },
+        { id: 'm', name: 'Market', isInbox: false, noteCount: 0, colorIndex: 0 },
       ]);
+    });
+
+    it('her yeni kategoriye farklı renk verir; silinenin rengi yeniden kullanılır (ADR-027)', async () => {
+      for (const id of ['a', 'b', 'c']) {
+        await createCategory(db, { id, name: id, createdAt: NOW });
+      }
+      const colors = async () =>
+        (await listCategories(db)).filter((c) => !c.isInbox).map((c) => [c.id, c.colorIndex]);
+      expect(await colors()).toEqual([['a', 0], ['b', 1], ['c', 2]]);
+      await deleteCategory(db, 'b');
+      await createCategory(db, { id: 'd', name: 'd', createdAt: NOW });
+      expect(await colors()).toEqual([['a', 0], ['c', 2], ['d', 1]]);
     });
 
     it('boş ve yalnız boşluk içeren adı reddeder', async () => {

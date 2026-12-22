@@ -227,7 +227,14 @@ export function TaskControls({ note, onChanged }: Props) {
             accessibilityRole="button"
             style={[styles.dateButton, dateDraft.trim().length === 0 && styles.dateButtonDisabled]}
           >
-            <Text style={styles.dateButtonText}>Uygula</Text>
+            <Text
+              style={[
+                styles.dateButtonText,
+                dateDraft.trim().length === 0 && styles.dateButtonTextDisabled,
+              ]}
+            >
+              Uygula
+            </Text>
           </Pressable>
         </View>
       </Section>
@@ -255,7 +262,7 @@ const makeStyles = (colors: Palette) =>
       borderRadius: radius.sm,
     },
     segmentSelected: {
-      backgroundColor: colors.surface,
+      backgroundColor: colors.segmentSelected,
     },
     segmentText: {
       fontSize: font.body,
@@ -355,6 +362,9 @@ const makeStyles = (colors: Palette) =>
     },
     dateButtonDisabled: {
       backgroundColor: colors.accentDisabled,
+    },
+    dateButtonTextDisabled: {
+      color: colors.onAccentDisabled,
     },
     dateButtonText: {
       color: colors.onAccent,

@@ -1,4 +1,5 @@
 import { validateCategoryName } from '../domain/categoryName';
+import { nextColorIndex } from './categoryRepository';
 import type { AppDatabase, SqlExecutor } from './database';
 import { INBOX_CATEGORY_ID } from './schema';
 
@@ -96,8 +97,8 @@ export async function acceptCategorySuggestion(
     let created = false;
     if (existing === null) {
       await tx.run(
-        'INSERT INTO categories (id, name, name_key, is_inbox, created_at) VALUES (?, ?, ?, 0, ?)',
-        [newCategoryId, validated.name, validated.key, now],
+        'INSERT INTO categories (id, name, name_key, is_inbox, created_at, color_index) VALUES (?, ?, ?, 0, ?, ?)',
+        [newCategoryId, validated.name, validated.key, now, await nextColorIndex(tx)],
       );
       categoryId = newCategoryId;
       categoryName = validated.name;

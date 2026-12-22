@@ -10,6 +10,7 @@ import type { AppDatabase } from '../../data/database';
 import { migrate } from '../../data/schema';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
 import { addDays, localDateKey } from '../../domain/localDate';
+import { UndoProvider } from '../../components/UndoBar';
 import { NotesScreen } from '../NotesScreen';
 import { TasksScreen } from '../TasksScreen';
 
@@ -19,6 +20,10 @@ const mockPush = jest.fn();
 jest.mock('../../data/DatabaseProvider', () => ({ useDatabase: () => mockDb }));
 // Simge yazı tipi yükleyicisi (expo-font → expo-asset) Node'da gereksiz; simge boş görünüm olur.
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual<object>('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -66,6 +71,23 @@ describe('TasksScreen', () => {
     expect(screen.queryByText(/Yakında/)).toBeNull();
     expect(screen.getByText('Süt al')).toBeTruthy();
     expect(screen.queryByText('Toplantı güzeldi')).toBeNull();
+  });
+
+  it('tamamlanan görev listeden çıkar; «Geri al» geri getirir (ADR-027)', async () => {
+    await insertNote('t1', 'Süt al', { kind: 'task', dueDate: today });
+    await render(
+      <UndoProvider>
+        <TasksScreen />
+      </UndoProvider>,
+    );
+
+    await fireEvent.press(await screen.findByRole('checkbox'));
+    expect(await screen.findByText(/Açık görevin yok/, {}, { timeout: 3000 })).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('Geri al'));
+    expect(await screen.findByText('Süt al')).toBeTruthy();
+    expect(screen.queryByText('Görev tamamlandı')).toBeNull();
+    expect(await mockDb.getFirst('SELECT completed_at FROM notes')).toEqual({ completed_at: null });
   });
 
   it('görev yoksa sakin boş durum gösterir', async () => {

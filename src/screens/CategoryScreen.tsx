@@ -152,7 +152,7 @@ export function CategoryScreen({ categoryId }: Props) {
               <NoteList
                 notes={data.notes}
                 emptyMessage="Bu kategoride not yok."
-                onChanged={() => void reload()}
+                onChanged={reload}
               />
             </Section>
           ) : (
@@ -161,7 +161,7 @@ export function CategoryScreen({ categoryId }: Props) {
               <NoteList
                 notes={data.notes}
                 emptyMessage="Bu kategoride not yok."
-                onChanged={() => void reload()}
+                onChanged={reload}
               />
             </>
           )}

@@ -229,6 +229,26 @@ const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    // Kategori rengi saklanır (ADR-027): kimlik özetinden üretilen renkler sık çakışıyordu. Renk
+    // yalnız bu cihazın görünümüdür, eşitlenmez; mevcut kategorilere oluşturulma sırasıyla verilir.
+    // Tetikleyiciler susturulur ki migration kategorileri «yeni değişmiş» gibi göstermesin.
+    version: 7,
+    up: async (tx) => {
+      await tx.exec(`
+        ALTER TABLE categories ADD COLUMN color_index INTEGER NOT NULL DEFAULT 0 CHECK (color_index >= 0);
+        INSERT OR REPLACE INTO sync_state (key, value) VALUES ('applying', '1');
+        UPDATE categories SET color_index = (
+          SELECT COUNT(*) FROM categories AS older
+          WHERE older.is_inbox = 0
+            AND (older.created_at < categories.created_at
+              OR (older.created_at = categories.created_at AND older.id < categories.id))
+        ) % 8
+        WHERE is_inbox = 0;
+        DELETE FROM sync_state WHERE key = 'applying';
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

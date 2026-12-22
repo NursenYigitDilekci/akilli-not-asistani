@@ -7,6 +7,8 @@ export type Note = {
   text: string;
   categoryId: string;
   categoryName: string;
+  /** Kategorisinin paletteki renk sırası (ADR-027). */
+  categoryColorIndex: number;
   createdAt: string;
   updatedAt: string;
   kind: NoteKind;

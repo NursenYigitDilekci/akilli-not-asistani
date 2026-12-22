@@ -7,6 +7,7 @@ function note(id: string, categoryId: string, categoryName: string): Note {
     text: `Not ${id}`,
     categoryId,
     categoryName,
+    categoryColorIndex: 0,
     createdAt: '2026-12-20T10:00:00.000Z',
     updatedAt: '2026-12-20T10:00:00.000Z',
     kind: 'note',

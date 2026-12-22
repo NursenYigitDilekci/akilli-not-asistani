@@ -32,7 +32,7 @@ export function ResurfaceCard({ item, onHideToday }: Props) {
       </Pressable>
       <View style={styles.footer}>
         <CategoryChip
-          categoryId={note.categoryId}
+          colorIndex={note.categoryColorIndex}
           name={note.categoryName}
           isInbox={note.categoryId === INBOX_CATEGORY_ID}
           size="sm"

@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 21.12.2026 | Versiyon: 1.25 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
+Tarih: 22.12.2026 | Versiyon: 1.26 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -62,6 +62,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T55 | Görev tarihi hatırlatması; uygulama kapalıyken bildirime dokunma (Gelen Kutusu ve görev) | Özet bildirim; soğuk açılışta doğru ekran | AC-49, D-26 | P8 |
 | T56 | Takvimden tarih, not ekranında öneri kabul/«Gerek yok», tema Sistem/Açık/Koyu, dışa aktarma | Değişiklikler kalıcı; JSON paylaşılır | AC-50, D-27 | P8 |
 | T57 | Alt sekmeler: Yaz yalnız yakalama; Yapılacaklar grupları ve rozet; Notlar segmenti; nota dokunup geri dönme; görev hatırlatması → Yapılacaklar; `…/--/yaz` metni Yaz'a ekler (otomatik: `taskGroups`, sekme ekranı render testleri) | Her sekme tek işe odaklı, listeler sade satırlı; davranış değişmez | FR-01, ADR-026 | P9-UI |
+| T58 | Not metnini düzenleyip hemen geri dönme; tamamla → «Geri al»; farklı kategori renkleri; koyu temada «Geri» düğmesi; yer tutucu ve pasif düğme okunurluğu (otomatik: `noteScreen`, `tabScreens`, `categoryColor`, migration 7) | Metin kaybolmaz; görev geri gelir; renkler ayrışır; yazılar okunur | AC-07, AC-31, AC-35, D-29, ADR-027 | P10-UI |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -106,6 +107,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 21.12.2026 | P9-UI ek düzeltmeler (iPhone; kullanıcı) | PASS | Başlıkta arama ve ayarlar simgeleri; «Son notlar» kategoriye göre gruplu (362 otomatik test). Arama açılışındaki titreme (klavye geçiş sırasında açılıyordu) giderildi, iPhone'da doğrulandı |
 | 21.12.2026 | P9-UI rötuş (otomatik) | PASS | 364 test, typecheck, lint: yer tutucu «Düzenlemeyi bana bırak», işleme bilgisi Ayarlar → Hakkında, ses ipucu kaldırıldı; `processingInfo` birim testi (simülasyon her zaman «simülasyon» der). iPhone'da geçti |
 | 21.12.2026 | «Tümünü sil» genişletmesi (otomatik) | PASS | 366 test: `deleteNotesByIds` (yalnız verilen kimlikler, tekrar etkisiz), Son notlar ekranında onay → silme, açık görev kalır. iPhone'da geçti (kullanıcı); rötuşlar (yer tutucu, işleme bilgisi Ayarlar'da, ses ipucu yok) da geçti |
+| 22.12.2026 | P10-UI otomatik (42 dosya, 391 test; typecheck, lint, iOS bundle) | PASS | Otomatik kayıt (ara verme, çıkışta kayıt, hata, boş metin, silme), tamamlama ve «Geri al», migration 7 (eşitleme durumuna dokunmaz), farklı renk seçimi, kontrast ≥ 4,5:1. Cihaz kontrolü (T58) bekliyor |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

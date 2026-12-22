@@ -117,7 +117,7 @@ export function NotesScreen() {
             <>
               <View style={styles.list}>
                 {categories.data.map((category, index) => {
-                  const color = categoryColor(category.id, category.isInbox, scheme);
+                  const color = categoryColor(category.colorIndex, category.isInbox, scheme);
                   return (
                     <Pressable
                       key={category.id}
@@ -174,7 +174,7 @@ export function NotesScreen() {
             </Pressable>
             {groupNotesByCategory(recent.data, INBOX_CATEGORY_ID).map((group) => {
               const color = categoryColor(
-                group.categoryId,
+                group.colorIndex,
                 group.categoryId === INBOX_CATEGORY_ID,
                 scheme,
               );
@@ -191,7 +191,7 @@ export function NotesScreen() {
                     notes={group.notes}
                     compact
                     emptyMessage=""
-                    onChanged={() => void recent.reload()}
+                    onChanged={recent.reload}
                   />
                 </View>
               );
@@ -229,7 +229,7 @@ const makeStyles = (colors: Palette) =>
       borderRadius: radius.md - 3,
     },
     segmentSelected: {
-      backgroundColor: colors.surface,
+      backgroundColor: colors.segmentSelected,
     },
     segmentText: {
       fontSize: font.small,

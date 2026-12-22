@@ -9,6 +9,7 @@ function task(id: string, dueDate: string | null): Note {
     text: `Görev ${id}`,
     categoryId: 'c',
     categoryName: 'Kategori',
+    categoryColorIndex: 0,
     createdAt: '2026-12-20T10:00:00.000Z',
     updatedAt: '2026-12-20T10:00:00.000Z',
     kind: 'task',

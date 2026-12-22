@@ -40,7 +40,8 @@ export function TasksScreen() {
                 showCategory
                 compact
                 emptyMessage=""
-                onChanged={() => void openTasks.reload()}
+                removesCompleted
+                onChanged={openTasks.reload}
               />
             </Section>
           ))

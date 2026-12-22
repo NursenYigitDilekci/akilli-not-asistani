@@ -107,7 +107,7 @@ export function SearchScreen() {
               notes={state.notes}
               showCategory
               emptyMessage=""
-              onChanged={() => void runSearch(query)}
+              onChanged={() => runSearch(query)}
             />
           )}
         </>

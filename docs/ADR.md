@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 21.12.2026 | Versiyon: 2.1 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 22.12.2026 | Versiyon: 2.2 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -160,7 +160,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Karar:
   - Açılışta giriş alanı odaklı, klavye açık; tek büyük «Kaydet».
   - Ana ekranda yalnız gerekli olan görünür: uzun işleme uyarısı küçük durum rozetine iner (dokununca ayrıntı); «Bekleyen» ve «İşlenemedi» yalnız doluyken; kategoriler yatay renkli çipler; kategori yönetimi ayrı `/categories` ekranında. FR-01 korunur.
-  - Kategori rengi kimlikten deterministik üretilir (`src/ui/categoryColor.ts`); şema değişmez; Gelen Kutusu nötr gri.
+  - Kategori rengi kimlikten deterministik üretilir (`src/ui/categoryColor.ts`); şema değişmez; Gelen Kutusu nötr gri. **Yerini aldı: ADR-027** (renk saklanır).
   - Kayıtta sakin geri bildirim: kısa mesaj ve hafif titreşim (`expo-haptics`).
   - Tüm renk, boşluk ve yazı ölçüleri tek dosyada (`src/ui/theme.ts`); UI kütüphanesi veya design system kurulmaz.
 - Dürüstlük: simülasyon modunda rozet «Simülasyon» der; mock gerçek AI gibi sunulmaz (ADR-014). Güncelleme (21.12.2026, ADR-026): işleme rozeti ve açıklaması Ayarlar → Hakkında'ya taşındı; ana ekranda yalnız gerçek AI kullanılmıyorsa küçük «Simülasyon · gerçek AI değil» uyarısı kalır.
@@ -258,6 +258,17 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
   - Gruplama saf fonksiyon (`src/domain/taskGroups.ts`); veri katmanı ve şema değişmedi.
 - Yeni bağımlılık: `@expo/vector-icons` (sekme simgeleri) ve onun gerektirdiği `expo-font` (ikisi de Expo Go'da hazır, SDK 58 sürümleri).
 - Sonuç: ADR-017'nin «ana ekranda yalnız gerekli olan» ilkesi sekmelerle sürdürüldü; ADR-017'deki «kategoriler ana ekranda yatay çipler» kararının yerini aldı. BL-22 («Bugün» paneli) büyük ölçüde karşılanıyor; kapatma kararı kullanıcıda.
+
+## ADR-027 — Tasarım incelemesi, ilk paket (22.12.2026)
+Durum: Kabul edildi (22.12.2026, kullanıcı onayıyla).
+- Bağlam: Ekran incelemesinde beş sorun bulundu: not ekranında kaydedilmeden çıkınca metin kayboluyordu; kimlik özetinden üretilen renkler çakışıyordu (5 kategoride olasılık ≈ %79; İş, Ev ve Sağlık aynı renkti); koyu temada iOS «Geri» düğmesi okunmuyordu; tamamlanan görev geri alma şansı olmadan kayboluyordu; bazı yazıların kontrastı düşüktü.
+- Karar:
+  - **Otomatik kayıt:** `useAutosaveText` 700 ms aradan sonra, alandan çıkınca, arka plana geçince ve ekrandan çıkarken (`usePreventRemove`) kaydeder. Kayıtlar sıraya girer; hata metni silmez.
+  - **Saklı kategori rengi:** migration 7 `categories.color_index`; yeni kategori en az kullanılan rengi alır (ilk 8 kategori farklı). Renk **eşitlenmez**: yalnız bu cihazın görünümüdür, iki cihazda farklı olabilir. Sunucu şeması değişmez.
+  - **Geri al:** `UndoProvider` kökte tek çubuk gösterir (6 sn). Tamamlama hemen kaydedilir; «Geri al» görevi yeniden açar. Yapılacaklar'da satır solar; hareket olmadığı için «Hareketi Azalt» ayrıca ele alınmaz.
+  - **Gezinme teması:** kök düzen `ThemeProvider` ile etkin paleti verir; başlıktaki sistem öğeleri görünümü buradan alır.
+  - **Kontrast:** yer tutucu, soluk metin ve pasif düğme yazısı en az 4,5:1; testle korunur. Yeni renk anahtarları: `onAccentDisabled`, `segmentSelected`.
+- Sonuç: Yeni bağımlılık yok. Mevcut kategorilerin rengi yükseltmede bir kez değişir. ADR-017'nin renk kararının yerini aldı.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

@@ -16,6 +16,7 @@ type NoteRow = {
   text: string;
   category_id: string;
   category_name: string;
+  category_color_index: number;
   created_at: string;
   updated_at: string;
   kind: string;
@@ -25,7 +26,8 @@ type NoteRow = {
 };
 
 const SELECT_NOTE = `
-  SELECT n.id, n.text, n.category_id, c.name AS category_name, n.created_at, n.updated_at,
+  SELECT n.id, n.text, n.category_id, c.name AS category_name,
+         c.color_index AS category_color_index, n.created_at, n.updated_at,
          n.kind, n.due_date, n.completed_at, n.suggested_category
   FROM notes n
   JOIN categories c ON c.id = n.category_id`;
@@ -36,6 +38,7 @@ function toNote(row: NoteRow): Note {
     text: row.text,
     categoryId: row.category_id,
     categoryName: row.category_name,
+    categoryColorIndex: row.category_color_index,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     kind: row.kind === 'task' ? 'task' : 'note',
