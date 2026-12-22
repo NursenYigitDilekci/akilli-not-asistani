@@ -3,7 +3,7 @@
  * Sekme ekranları render testleri (ADR-026). Gerçek (Node) SQLite; gezinme sahte. Sentetik veriler.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ActionSheetIOS, Alert } from 'react-native';
+import { Alert } from 'react-native';
 
 import { createCategory } from '../../data/categoryRepository';
 import type { AppDatabase } from '../../data/database';
@@ -144,12 +144,7 @@ describe('NotesScreen', () => {
     await render(<NotesScreen />);
     await screen.findByLabelText('Market, 2 not');
     await fireEvent.press(screen.getByRole('tab', { name: 'Son notlar' }));
-    const sheet = jest
-      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-      .mockImplementation((_options, callback) => callback(0));
-    await fireEvent.press(await screen.findByLabelText('Son notlar seçenekleri'));
-    expect(sheet.mock.calls[0][0].options[0]).toBe('Tümünü sil (1)');
-    sheet.mockRestore();
+    await fireEvent.press(await screen.findByText('Tümünü sil (1)'));
 
     expect(alert).toHaveBeenCalledWith('Tümünü sil', expect.stringContaining('1 not'), expect.any(Array));
     expect(await screen.findByText(/1 açık görev Yapılacaklar'da/)).toBeTruthy();

@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MoreMenu } from '../components/MoreMenu';
 import { NoteList } from '../components/NoteList';
 import { EmptyState } from '../components/Section';
 import { TabHeader } from '../components/TabHeader';
@@ -92,15 +91,7 @@ export function NotesScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <TabHeader title="Notlar">
-          {view === 'recent' && recent.data.length > 0 && (
-            <MoreMenu
-              accessibilityLabel="Son notlar seçenekleri"
-              action={{ label: `Tümünü sil (${recent.data.length})`, onPress: confirmDeleteRecent }}
-              disabled={deleting}
-            />
-          )}
-        </TabHeader>
+        <TabHeader title="Notlar" />
 
         <View style={styles.segments} accessibilityRole="tablist">
           {SEGMENTS.map((segment) => {
@@ -190,6 +181,19 @@ export function NotesScreen() {
           )
         ) : (
           <>
+            <Pressable
+              onPress={confirmDeleteRecent}
+              disabled={deleting}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: deleting }}
+              accessibilityHint="Son notlardaki notları onaydan sonra kalıcı olarak siler"
+              hitSlop={8}
+              style={({ pressed }) => [styles.deleteAll, pressed && styles.deleteAllPressed]}
+            >
+              <Text style={styles.deleteAllText}>
+                {deleting ? 'Siliniyor…' : `Tümünü sil (${recent.data.length})`}
+              </Text>
+            </Pressable>
             {groupNotesByCategory(recent.data, INBOX_CATEGORY_ID).map((group) => {
               const color = categoryColor(
                 group.colorIndex,
@@ -323,6 +327,21 @@ const makeStyles = (colors: Palette) =>
       fontSize: font.small,
       fontWeight: '600',
       color: colors.accent,
+    },
+    deleteAll: {
+      alignSelf: 'flex-end',
+      marginBottom: spacing.sm,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: radius.sm,
+    },
+    deleteAllPressed: {
+      backgroundColor: colors.dangerSoft,
+    },
+    deleteAllText: {
+      fontSize: font.small,
+      fontWeight: '600',
+      color: colors.danger,
     },
     loadError: {
       fontSize: font.small,
