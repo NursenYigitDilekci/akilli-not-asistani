@@ -49,6 +49,8 @@ export function NotesScreen() {
   const [view, setView] = useState<NotesView>('categories');
   const categories = useLocalQuery<Category[]>(listCategories, []);
   const recent = useLocalQuery<Note[]>(loadRecent, []);
+  // Son notlar boşken var olan notların hepsi açık görevdir (açık görevler burada gösterilmez, D-14).
+  const openTaskCount = categories.data.reduce((sum, category) => sum + category.noteCount, 0);
   const db = useDatabase();
   const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
@@ -156,7 +158,23 @@ export function NotesScreen() {
         ) : recent.status === 'error' ? (
           <Text style={styles.loadError}>Notlar yüklenemedi.</Text>
         ) : recent.status === 'ready' && recent.data.length === 0 ? (
-          <EmptyState message="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür." />
+          openTaskCount > 0 ? (
+            <>
+              <EmptyState
+                message={`Yazdıkların görev olarak ayrıldı: ${openTaskCount} açık görev Yapılacaklar'da. Notlar ve tamamlanan görevler burada görünür.`}
+              />
+              <Pressable
+                onPress={() => router.navigate('/yapilacaklar')}
+                accessibilityRole="link"
+                style={styles.manage}
+                hitSlop={8}
+              >
+                <Text style={styles.manageText}>Yapılacaklar&apos;ı aç</Text>
+              </Pressable>
+            </>
+          ) : (
+            <EmptyState message="Henüz not yok. Yazdıkların kategorilere ayrılınca burada görünür." />
+          )
         ) : (
           <>
             <Pressable

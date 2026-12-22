@@ -14,6 +14,7 @@ import { AppState } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
 import { hasAiConsent } from '../data/consentRepository';
+import { emitDataChanged } from '../data/dataEvents';
 import { useDatabase } from '../data/DatabaseProvider';
 import { purgeProcessedInputs } from '../data/noteInputRepository';
 import { PROCESSED_RAW_TEXT_RETENTION_DAYS } from '../domain/noteInput';
@@ -132,6 +133,14 @@ export function ProcessingProvider({ children }: { children: ReactNode }) {
       queueRef.current = null;
     };
   }, [db, processor, authClient, authReady]);
+
+  // Bir giriş işlenince açık olan her ekran listesini yeniler (sekmeler arka planda da açık kalır).
+  const { version } = state;
+  useEffect(() => {
+    if (version > 0) {
+      emitDataChanged();
+    }
+  }, [version]);
 
   // Giriş/çıkışta bekleyen girişler yeniden değerlendirilir.
   useEffect(() => {

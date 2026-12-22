@@ -123,6 +123,15 @@ describe('NotesScreen', () => {
     expect(headers).toEqual(['Notlar', 'Gelen Kutusu', 'Market']);
   });
 
+  it('yalnız açık görev varken «Son notlar» nedenini söyler', async () => {
+    await insertNote('t1', 'Süt al', { kind: 'task' });
+    await render(<NotesScreen />);
+    await screen.findByLabelText('Market, 1 not');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Son notlar' }));
+    expect(await screen.findByText(/1 açık görev Yapılacaklar'da/)).toBeTruthy();
+    expect(screen.queryByText(/Henüz not yok/)).toBeNull();
+  });
+
   it('«Tümünü sil» onaydan sonra yalnız görünen notları siler', async () => {
     await insertNote('n1', 'Ekmek al');
     await insertNote('t1', 'Açık görev', { kind: 'task' });
@@ -136,7 +145,7 @@ describe('NotesScreen', () => {
     await fireEvent.press(await screen.findByText('Tümünü sil (1)'));
 
     expect(alert).toHaveBeenCalledWith('Tümünü sil', expect.stringContaining('1 not'), expect.any(Array));
-    expect(await screen.findByText(/Henüz not yok/)).toBeTruthy();
+    expect(await screen.findByText(/1 açık görev Yapılacaklar'da/)).toBeTruthy();
     const remaining = await mockDb.getAll<{ id: string }>('SELECT id FROM notes');
     expect(remaining.map((r) => r.id)).toEqual(['t1']);
     alert.mockRestore();

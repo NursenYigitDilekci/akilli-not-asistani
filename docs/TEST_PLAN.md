@@ -108,6 +108,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 21.12.2026 | P9-UI rötuş (otomatik) | PASS | 364 test, typecheck, lint: yer tutucu «Düzenlemeyi bana bırak», işleme bilgisi Ayarlar → Hakkında, ses ipucu kaldırıldı; `processingInfo` birim testi (simülasyon her zaman «simülasyon» der). iPhone'da geçti |
 | 21.12.2026 | «Tümünü sil» genişletmesi (otomatik) | PASS | 366 test: `deleteNotesByIds` (yalnız verilen kimlikler, tekrar etkisiz), Son notlar ekranında onay → silme, açık görev kalır. iPhone'da geçti (kullanıcı); rötuşlar (yer tutucu, işleme bilgisi Ayarlar'da, ses ipucu yok) da geçti |
 | 22.12.2026 | P10-UI otomatik (42 dosya, 391 test; typecheck, lint, iOS bundle) | PASS | Otomatik kayıt (ara verme, çıkışta kayıt, hata, boş metin, silme), tamamlama ve «Geri al», migration 7 (eşitleme durumuna dokunmaz), farklı renk seçimi, kontrast ≥ 4,5:1. Cihaz kontrolü (T58) bekliyor |
+| 22.12.2026 | «Son notlar boş» hatası (kullanıcı bildirimi, iPhone) | FAIL → düzeltildi (otomatik) | İşleme, Notlar veya Yapılacaklar açıkken bitince liste yenilenmiyordu (P9-UI kaynaklı); testle yeniden üretildi. İşleme bitince `emitDataChanged`. Yalnız açık görev varken boş mesaj nedenini söyler. 43 dosya, 394 test. Cihazda doğrulama bekliyor |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.
