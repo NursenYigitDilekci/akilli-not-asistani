@@ -2,7 +2,7 @@
 
 Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategorilere dağıtır, yapılacakları tarihleriyle görev listesine taşır. Yerel öncelikli (local-first) bir React Native / Expo mobil uygulaması.
 
-*[English summary below](#english-summary)*
+*[English summary below](#english-summary)* · *[Ekran görüntüleri / Screenshots](#ekran-görüntüleri)*
 
 ---
 
@@ -12,6 +12,32 @@ Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategoriler
 - **Kullanıcı kontrolde:** AI kategori oluşturmaz, yalnız önerir. Kullanıcının elle yaptığı değişikliği arka plan işlemi ezmez; silinen kayıt geri gelmez.
 - **Sakin arayüz:** Üç sekme (Yaz / Yapılacaklar / Notlar), ekran başına tek iş, sade satırlar, koyu tema. Dikkat dağınıklığı yaşayan kullanıcılar düşünülerek tasarlandı.
 - **Diğer:** Arama, eski bir notu yeniden gösterme, Gelen Kutusu ve görev hatırlatmaları, JSON dışa aktarma, sesle yazma, `akillinot://yaz` bağlantısı, hızlı eylemler ve Android widget'ı, isteğe bağlı bulut eşitleme.
+
+## Ekran görüntüleri
+<table>
+  <tr>
+    <th>Yaz: tek kutu</th>
+    <th>Yapılacaklar</th>
+    <th>AI kategori önerisi</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/yaz.png" alt="Yaz sekmesi: üç düşünce tek kutuya yazılmış" width="240"></td>
+    <td><img src="docs/images/yapilacaklar.png" alt="Yapılacaklar sekmesi: görevler Gecikti, Yakında ve Tarihsiz olarak gruplu" width="240"></td>
+    <td><img src="docs/images/ai-onerisi.png" alt="Gelen Kutusu: AI yeni bir Seyahat kategorisi öneriyor, karar kullanıcıda" width="240"></td>
+  </tr>
+  <tr>
+    <th>Kategoriler</th>
+    <th>Son notlar</th>
+    <th>Koyu tema</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/kategoriler.png" alt="Notlar sekmesi: kategoriler ve not sayıları" width="240"></td>
+    <td><img src="docs/images/son-notlar.png" alt="Notlar sekmesi: son notlar kategoriye göre gruplu" width="240"></td>
+    <td><img src="docs/images/koyu-tema.png" alt="Sağlık kategorisi, koyu tema" width="240"></td>
+  </tr>
+</table>
+
+*iPhone'da alındı; notlar örnektir. Expo Go'nun yüzen geliştirici düğmesi görüntülerden çıkarıldı.*
 
 ## Mimari özeti
 ```
@@ -33,7 +59,7 @@ Telefon (Expo / React Native)                        Supabase
 React Native · Expo SDK 58 · TypeScript · expo-router · expo-sqlite · Supabase (Auth, Edge Functions / Deno, Postgres + RLS) · Anthropic Claude API · Jest + React Native Testing Library · PGlite (sunucu SQL testleri)
 
 ## Kalite
-- **362 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
+- **366 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
 - **Sunucu SQL testleri** (`npm run test:db`): RLS izolasyonu, LWW, silme, kota — bellek içi Postgres'te.
 - TypeScript strict, ESLint, `expo-doctor` temiz. Ana akışlar fiziksel iPhone'da ve Android emülatöründe elle doğrulandı.
 
@@ -93,7 +119,7 @@ docs/               Ürün, mimari, karar ve test dokümanları
 - **Local-first:** notes are stored in on-device SQLite; failed processing is retried without duplicates.
 - **Secure AI:** the Claude API key lives only on the server (Supabase Edge Function); sending data to AI requires explicit consent; AI output is validated as untrusted input; AI only *suggests* categories.
 - **Optional cloud sync:** last-write-wins, deletes win, per-user isolation with Postgres row-level security.
-- **Quality:** 362 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
+- **Quality:** 366 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
 - **Process:** written PRD, architecture doc and 26 ADRs before and during implementation (Turkish).
 - **Stack:** React Native, Expo SDK 58, TypeScript, expo-router, expo-sqlite, Supabase (Auth, Edge Functions, Postgres + RLS), Anthropic Claude.
 
