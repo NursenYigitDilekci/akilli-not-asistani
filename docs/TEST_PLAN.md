@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 22.12.2026 | Versiyon: 1.29 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
+Tarih: 22.12.2026 | Versiyon: 1.30 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -112,7 +112,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 22.12.2026 | «Son notlar boş» hatası (kullanıcı bildirimi, iPhone) | FAIL → düzeltildi (otomatik) | İşleme, Notlar veya Yapılacaklar açıkken bitince liste yenilenmiyordu (P9-UI kaynaklı); testle yeniden üretildi. İşleme bitince `emitDataChanged`. Yalnız açık görev varken boş mesaj nedenini söyler. 43 dosya, 394 test. iPhone'da geçti (kullanıcı) |
 | 22.12.2026 | P10-UI cihaz (iPhone, Expo Go; kullanıcı bildirimi) | PASS | T58 geçti: otomatik kayıt, «Geri al», ayrışan kategori renkleri, koyu temada «Geri», okunurluk; işleme bitince listelerin yenilenmesi. Android'de denenmedi |
 | 22.12.2026 | P11-UI otomatik (BL-23; 43 dosya, 396 test; typecheck, lint, iOS bundle) | PASS | «⋯» menüsünden silme, `dueNowLabel`, yinelenmeyen «Gecikti», sade sonuç mesajı ve simülasyon etiketi. Cihaz kontrolü: aşağıda |
-| 22.12.2026 | P11-UI cihaz (iPhone, Expo Go; kullanıcı bildirimi) | PASS | T59 geçti. Geri bildirim: «⋯» menüsü beğenilmedi; «Tümünü sil» listenin üstündeki yerine döndü (otomatik testler geçti; dönüş cihazda yeniden denenmedi). Android'de denenmedi |
+| 22.12.2026 | P11-UI cihaz (iPhone, Expo Go; kullanıcı bildirimi) | PASS | T59 geçti. Geri bildirim: «⋯» menüsü beğenilmedi; «Tümünü sil» listenin üstündeki yerine döndü (otomatik testler geçti; dönüş iPhone'da denendi, sorun yok — kullanıcı bildirimi, 22.12.2026). Android'de denenmedi |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.
