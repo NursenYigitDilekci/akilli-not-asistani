@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 22.12.2026 | Versiyon: 1.26 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
+Tarih: 22.12.2026 | Versiyon: 1.27 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -107,8 +107,9 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 21.12.2026 | P9-UI ek düzeltmeler (iPhone; kullanıcı) | PASS | Başlıkta arama ve ayarlar simgeleri; «Son notlar» kategoriye göre gruplu (362 otomatik test). Arama açılışındaki titreme (klavye geçiş sırasında açılıyordu) giderildi, iPhone'da doğrulandı |
 | 21.12.2026 | P9-UI rötuş (otomatik) | PASS | 364 test, typecheck, lint: yer tutucu «Düzenlemeyi bana bırak», işleme bilgisi Ayarlar → Hakkında, ses ipucu kaldırıldı; `processingInfo` birim testi (simülasyon her zaman «simülasyon» der). iPhone'da geçti |
 | 21.12.2026 | «Tümünü sil» genişletmesi (otomatik) | PASS | 366 test: `deleteNotesByIds` (yalnız verilen kimlikler, tekrar etkisiz), Son notlar ekranında onay → silme, açık görev kalır. iPhone'da geçti (kullanıcı); rötuşlar (yer tutucu, işleme bilgisi Ayarlar'da, ses ipucu yok) da geçti |
-| 22.12.2026 | P10-UI otomatik (42 dosya, 391 test; typecheck, lint, iOS bundle) | PASS | Otomatik kayıt (ara verme, çıkışta kayıt, hata, boş metin, silme), tamamlama ve «Geri al», migration 7 (eşitleme durumuna dokunmaz), farklı renk seçimi, kontrast ≥ 4,5:1. Cihaz kontrolü (T58) bekliyor |
-| 22.12.2026 | «Son notlar boş» hatası (kullanıcı bildirimi, iPhone) | FAIL → düzeltildi (otomatik) | İşleme, Notlar veya Yapılacaklar açıkken bitince liste yenilenmiyordu (P9-UI kaynaklı); testle yeniden üretildi. İşleme bitince `emitDataChanged`. Yalnız açık görev varken boş mesaj nedenini söyler. 43 dosya, 394 test. Cihazda doğrulama bekliyor |
+| 22.12.2026 | P10-UI otomatik (42 dosya, 391 test; typecheck, lint, iOS bundle) | PASS | Otomatik kayıt (ara verme, çıkışta kayıt, hata, boş metin, silme), tamamlama ve «Geri al», migration 7 (eşitleme durumuna dokunmaz), farklı renk seçimi, kontrast ≥ 4,5:1. Cihaz kontrolü: aşağıda |
+| 22.12.2026 | «Son notlar boş» hatası (kullanıcı bildirimi, iPhone) | FAIL → düzeltildi (otomatik) | İşleme, Notlar veya Yapılacaklar açıkken bitince liste yenilenmiyordu (P9-UI kaynaklı); testle yeniden üretildi. İşleme bitince `emitDataChanged`. Yalnız açık görev varken boş mesaj nedenini söyler. 43 dosya, 394 test. iPhone'da geçti (kullanıcı) |
+| 22.12.2026 | P10-UI cihaz (iPhone, Expo Go; kullanıcı bildirimi) | PASS | T58 geçti: otomatik kayıt, «Geri al», ayrışan kategori renkleri, koyu temada «Geri», okunurluk; işleme bitince listelerin yenilenmesi. Android'de denenmedi |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.
