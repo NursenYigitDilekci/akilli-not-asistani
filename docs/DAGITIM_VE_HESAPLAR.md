@@ -1,5 +1,5 @@
 # Dağıtım ve hesaplar — senin yapacağın adımlar (P8)
-Tarih: 23.12.2026 | Versiyon: 1.3 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple Developer üyeliği açıldı (23.12.2026); Bölüm 1.1–1.4 (sunucu, kota) ve `production` derleme değerleri. Sıradaki adım: Bölüm 5A (TestFlight ile kapalı test). Diğer adımlar yapılmadı.
+Tarih: 23.12.2026 | Versiyon: 1.4 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple Developer üyeliği açıldı (23.12.2026); Bölüm 1.1–1.4 (sunucu, kota) ve `production` derleme değerleri. Sıradaki adım: Bölüm 5A (TestFlight ile kapalı test). Diğer adımlar yapılmadı.
 
 Her bölüm bağımsızdır; sırayla gitmen önerilir. **Ücretsiz** ve **ücretli** adımlar işaretli. Komutlar proje klasöründe PowerShell'de çalışır. `PROJE_REF` Supabase proje kimliğindir (Project Settings → General).
 
@@ -110,6 +110,8 @@ Birkaç kişi uygulamayı bilgisayarsız kullanır. Kayıt kapalı kalır; yaln�
 4. App Store Connect → uygulama → TestFlight: kendini iç test kullanıcısı, arkadaşlarını dış test grubuna ekle. Dış test için ilk sürüm Apple'ın beta incelemesinden geçer; deneme hesabının bilgilerini oraya sen gir.
 5. Davet etmeden önce iki hesapla ayrım kontrolü (T47) ve hesap silme (T46, deneme hesabıyla).
 6. Test sürümü 90 gün geçerlidir; sonra yeni derleme gerekir. Anthropic konsolunda aylık harcama limiti koy.
+
+**Derleme «Install dependencies» adımında `npm ci … Missing … from lock file` derse:** EAS npm 10, bilgisayar npm 11 kullanır. Kilit dosyasını `npx npm@10.9.9 install --package-lock-only --ignore-scripts` ile güncelle (23.12.2026'da böyle düzeltildi).
 
 ## 6. Mağaza (ücretli: Apple yıllık, Google Play tek seferlik)
 Yayın geri alınması zor bir adımdır; önce iç test önerilir (TestFlight / Play iç test kanalı).
