@@ -1,5 +1,5 @@
 # Dağıtım ve hesaplar — senin yapacağın adımlar (P8)
-Tarih: 23.12.2026 | Versiyon: 1.7 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple Developer üyeliği açıldı (23.12.2026); Bölüm 1.1–1.4 (sunucu, kota) ve `production` derleme değerleri. Sıradaki adım: Bölüm 5A (TestFlight ile kapalı test). Diğer adımlar yapılmadı.
+Tarih: 23.12.2026 | Versiyon: 1.8 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple Developer üyeliği açıldı (23.12.2026); Bölüm 1.1–1.4 (sunucu, kota) ve `production` derleme değerleri. Bölüm 5A: TestFlight kapalı testi başladı, ilk test kullanıcısı kurdu (23.12.2026). Diğer adımlar yapılmadı.
 
 Her bölüm bağımsızdır; sırayla gitmen önerilir. **Ücretsiz** ve **ücretli** adımlar işaretli. Komutlar proje klasöründe PowerShell'de çalışır. `PROJE_REF` Supabase proje kimliğindir (Project Settings → General).
 
@@ -108,7 +108,7 @@ Birkaç kişi uygulamayı bilgisayarsız kullanır. Kayıt kapalı kalır; yaln�
    npx eas-cli@latest submit --platform ios
    ```
    Sonraki derlemelerde tek komut yeter (App Store uygulama numarası `eas.json`'da): `npx eas-cli@latest build --profile production --platform ios --auto-submit`
-4. App Store Connect → uygulama → TestFlight: kendini iç test kullanıcısı, arkadaşlarını dış test grubuna ekle. Dış test için ilk sürüm Apple'ın beta incelemesinden geçer; deneme hesabının bilgilerini oraya sen gir.
+4. Birkaç yakın kişi için iç test (kullanılan yol; Apple incelemesi yok): App Store Connect → Users and Access → kişiyi Apple hesabının e-postasıyla «Marketing» rolüyle davet et; kabul edince uygulama → TestFlight → «Team (Expo)» grubuna ekle. Bu rol kişiye App Store Connect erişimi de verir; yalnız güvendiğin kişilere ver. Daha geniş grup için dış test: dış test grubuna ekle; dış test için ilk sürüm Apple'ın beta incelemesinden geçer; deneme hesabının bilgilerini oraya sen gir.
 5. Davet etmeden önce iki hesapla ayrım kontrolü (T47): `npm run test:hesap` (e-posta ve parolaları terminalde sen yazarsın; deneme hesabına tek bir sentetik kayıt yazıp siler) ve hesap silme (T46, deneme hesabıyla).
 6. Test sürümü 90 gün geçerlidir; sonra yeni derleme gerekir. Anthropic konsolunda aylık harcama limiti koy.
 
