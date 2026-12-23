@@ -20,25 +20,29 @@ Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategoriler
     <th>Yaz: tek kutu</th>
     <th>Yapılacaklar</th>
     <th>AI kategori önerisi</th>
+    <th>Gelen Kutusu</th>
   </tr>
   <tr>
-    <td><img src="docs/images/yaz.png" alt="Yaz sekmesi: üç düşünce tek kutuya yazılmış" width="240"></td>
-    <td><img src="docs/images/yapilacaklar.png" alt="Yapılacaklar sekmesi: görevler Gecikti, Yakında ve Tarihsiz olarak gruplu" width="240"></td>
-    <td><img src="docs/images/ai-onerisi.png" alt="Gelen Kutusu: AI yeni bir Seyahat kategorisi öneriyor, karar kullanıcıda" width="240"></td>
+    <td><img src="docs/images/yaz.png" alt="Yaz sekmesi: üç düşünce tek kutuya yazılmış" width="200"></td>
+    <td><img src="docs/images/yapilacaklar.png" alt="Yapılacaklar sekmesi: görevler Gecikti, Bugün ve Yakında olarak gruplu" width="200"></td>
+    <td><img src="docs/images/ai-onerisi.png" alt="Gelen Kutusu: AI yeni kategoriler öneriyor, karar kullanıcıda" width="200"></td>
+    <td><img src="docs/images/gelen-kutusu.png" alt="Gelen Kutusu: kategorisi olmayan notlar, tarihler ve önerilen kategoriler" width="200"></td>
   </tr>
   <tr>
     <th>Kategoriler</th>
     <th>Son notlar</th>
-    <th>Koyu tema</th>
+    <th>Not ekranı</th>
+    <th>Görev hatırlatması</th>
   </tr>
   <tr>
-    <td><img src="docs/images/kategoriler.png" alt="Notlar sekmesi: kategoriler ve not sayıları" width="240"></td>
-    <td><img src="docs/images/son-notlar.png" alt="Notlar sekmesi: son notlar kategoriye göre gruplu" width="240"></td>
-    <td><img src="docs/images/koyu-tema.png" alt="Sağlık kategorisi, koyu tema" width="240"></td>
+    <td><img src="docs/images/kategoriler.png" alt="Notlar sekmesi: kategoriler ve not sayıları" width="200"></td>
+    <td><img src="docs/images/son-notlar.png" alt="Notlar sekmesi: son notlar kategoriye göre gruplu" width="200"></td>
+    <td><img src="docs/images/not-ekrani.png" alt="Not ekranı: Tür, Tarih, Hatırlatma ve Kategori satırları, açık tema" width="200"></td>
+    <td><img src="docs/images/hatirlatma.png" alt="Hatırlatma paneli: hazır saatler ve gün/saat seçimi" width="200"></td>
   </tr>
 </table>
 
-*iPhone'da alındı; notlar örnektir. Expo Go'nun yüzen geliştirici düğmesi görüntülerden çıkarıldı.*
+*iPhone'da, koyu ve açık temada alındı; notlar örnektir. Expo Go'nun yüzen geliştirici düğmesi görüntülerden çıkarıldı.*
 
 ## Mimari özeti
 ```
