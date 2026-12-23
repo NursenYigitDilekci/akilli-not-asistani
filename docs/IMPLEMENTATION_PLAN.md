@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.36 | Tarih: 23.12.2026
+Versiyon: 1.37 | Tarih: 23.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P13 (ilk kullanım göstergeleri, ADR-030): kod tamam (434 test), iPhone'da geçti (23.12.2026, boş test modu). P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
@@ -175,8 +175,8 @@ Kullanıcı isteği (21.12.2026): «Ücret gerektiren maddeler hariç kalan tüm
 | P8a | BL-13 veri gönderim onayı, Ayarlar ekranı, elle tema | Kod tamam (commit `ccf2138`) |
 | P8b | BL-09/14/15 kayıt, doğrulama, sıfırlama, şifre değiştirme, hesap silme, Google/Apple, kalıcı kota, erişim modu | Kod tamam (`a5ebd7f`); sunucu migration + `delete-account` canlıda (23.12.2026); cihaz testi bekliyor |
 | P8c | BL-10/11 eşitleme: migration 6, `src/sync/`, `sync_records` + RLS, PGlite SQL testleri | Kod tamam (`e4fe77c`); migration kullanıcıda |
-| P8d | BL-01 sesle yazma | Kod tamam (`44da920`); geliştirme derlemesinde test |
-| P8e | BL-02 bağlantı, hızlı eylemler, Android widget | Kod tamam (`0801339`); geliştirme derlemesinde test |
+| P8d | BL-01 sesle yazma | Kod tamam (`44da920`); TestFlight'ta iPhone'da çalıştı (23.12.2026, C1–C2); C3 bekliyor |
+| P8e | BL-02 bağlantı, hızlı eylemler, Android widget | Kod tamam (`0801339`); iPhone'da «Yeni not» eylemi çalıştı (TestFlight, 23.12.2026); diğer eylemler, bağlantı ve Android widget bekliyor |
 | P8f | Ertelenenler: görev hatırlatması, soğuk açılışta bildirim, takvim seçici, not ekranında öneri, dışa aktarma | Kod tamam (`a830cc3`); Expo Go'da test edilebilir |
 | P8g | BL-12 dağıtım yapılandırması, rehberler | Kod tamam (`e0a142b`); hesaplar/derleme/başvuru kullanıcıda |
 | P8h | Cihaz listesi T44–T56 | Bölüm A iPhone'da geçti (21.12.2026; `process-note` yeniden dağıtıldı). Bölüm B'nin sunucu kurulumu yapıldı (23.12.2026), cihaz testi bekliyor; TestFlight derlemesi hazır (1.0.0 (5)), C testleri bekliyor |
