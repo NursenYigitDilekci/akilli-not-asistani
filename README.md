@@ -18,15 +18,15 @@ Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategoriler
 <table>
   <tr>
     <th>Yaz: tek kutu</th>
+    <th>Bugün listesi</th>
     <th>Yapılacaklar</th>
     <th>AI kategori önerisi</th>
-    <th>Gelen Kutusu</th>
   </tr>
   <tr>
     <td><img src="docs/images/yaz.png" alt="Yaz sekmesi: üç düşünce tek kutuya yazılmış" width="200"></td>
+    <td><img src="docs/images/bugun-listesi.png" alt="Yaz sekmesi: geciken ve bugünkü görevler yerinde açılmış" width="200"></td>
     <td><img src="docs/images/yapilacaklar.png" alt="Yapılacaklar sekmesi: görevler Gecikti, Bugün ve Yakında olarak gruplu" width="200"></td>
     <td><img src="docs/images/ai-onerisi.png" alt="Gelen Kutusu: AI yeni kategoriler öneriyor, karar kullanıcıda" width="200"></td>
-    <td><img src="docs/images/gelen-kutusu.png" alt="Gelen Kutusu: kategorisi olmayan notlar, tarihler ve önerilen kategoriler" width="200"></td>
   </tr>
   <tr>
     <th>Kategoriler</th>
