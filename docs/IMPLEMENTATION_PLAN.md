@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.32 | Tarih: 23.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
+Versiyon: 1.33 | Tarih: 23.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P13 (ilk kullanım göstergeleri, ADR-030): kod tamam (432 test), cihaz testi bekliyor. P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -21,6 +21,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P10-UI | Tasarım incelemesi, ilk paket: otomatik kayıt, saklı kategori rengi, «Geri al», koyu tema başlığı, kontrast (ADR-027) | Tamamlandı (22.12.2026, 394 test; T58 iPhone'da geçti) |
 | P11-UI | Küçük arayüz rötuşları (BL-23) | Tamamlandı (22.12.2026, 396 test; T59 iPhone'da geçti). «⋯» menüsü kullanıcı isteğiyle geri alındı |
 | P12 | Serbest hatırlatma zamanı ve tek görev hatırlatması, «Bugün» listesi, sade not ekranı (BL-21, BL-22, BL-24; ADR-028, ADR-029) | Kod tamamlandı (23.12.2026, 419 test); Android emülatöründe denendi, iPhone'da geçti (T60–T62); Android'de bildirime dokunma (C10) bekliyor |
+| P13 | İlk kullanım göstergeleri: «Başlarken» kartı, ipuçları, «Nasıl kullanılır?» (BL-25; ADR-030) | Kod tamamlandı (23.12.2026, 432 test); görünüm hiçbir cihazda denenmedi, T63 bekliyor |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -208,6 +209,16 @@ Kullanıcı isteği (23.12.2026): «Kalan paketlerin tamamını bitir, hepsini b
 | P12d | Cihaz kontrolü T60–T62 | iPhone'da geçti (23.12.2026, kullanıcı); emülatörde denendi, bildirime dokunma geliştirme derlemesinde (C10) bekliyor |
 
 - Öğrenme: yerel bildirim planlama ve sistem sınırları, geriye uyumlu migration ve eşitleme alanı, modal panel.
+
+## P13 — İlk kullanım göstergeleri (ADR-030)
+Kullanıcı isteği (23.12.2026): uygulama arkadaşlara gönderilmeden önce neyin nasıl yapılacağını gösteren kısa göstergeler.
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P13a | Kart, ipuçları, yardım sayfası, migration 9 | Kod tamam |
+| P13b | Cihaz kontrolü T63 (TestFlight'ta ilk kurulum) | Bekliyor |
+
+- Öğrenme: durumu saklamak yerine veriden türetmek, veri taşıyan migration, yerinde yönlendirme.
 
 ## Sonraki ürün iterasyonları
 Backlog'da açık madde yok. Sıradaki iş: toplu cihaz testi ve kurulum adımları, ardından yayın kararı.

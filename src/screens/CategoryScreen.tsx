@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { FailedInputList } from '../components/FailedInputList';
+import { Hint } from '../components/Hint';
 import { NoteList } from '../components/NoteList';
 import { SuggestionList } from '../components/SuggestionList';
 import { EmptyState, Section } from '../components/Section';
@@ -140,6 +141,7 @@ export function CategoryScreen({ categoryId }: Props) {
       )}
       {status === 'ready' && data.category !== null && (
         <>
+          {data.category.isInbox && data.notes.length > 0 && <Hint id="inbox" />}
           {data.suggestions.length > 0 && (
             <SuggestionList suggestions={data.suggestions} onChanged={() => reload()} />
           )}

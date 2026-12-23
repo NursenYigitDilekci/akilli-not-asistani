@@ -261,6 +261,25 @@ const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    // İlk kullanım göstergeleri (ADR-030): uygulamayı zaten kullanan kişiye «Başlarken» kartı ve
+    // ipuçları gösterilmez. Şema değişmez; yeni kurulumda kayıt oluşmaz.
+    version: 9,
+    up: async (tx) => {
+      await tx.exec(`
+        INSERT OR IGNORE INTO app_settings (key, value)
+        SELECT marks.key, '1' FROM (
+          SELECT 'onboarding_done' AS key
+          UNION ALL SELECT 'hint_seen_sorted'
+          UNION ALL SELECT 'hint_seen_inbox'
+          UNION ALL SELECT 'hint_seen_task'
+        ) AS marks
+        WHERE EXISTS (SELECT 1 FROM notes)
+          OR EXISTS (SELECT 1 FROM note_inputs)
+          OR EXISTS (SELECT 1 FROM categories WHERE is_inbox = 0);
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

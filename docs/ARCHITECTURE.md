@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 2.3 | Tarih: 23.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 2.4 | Tarih: 23.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -126,6 +126,9 @@ P4'te yerel şema değişmedi; sunucu tarafında veritabanı tablosu yoktur (not
 | `notes` | yeni `remind_at` | Yerel saatle `YYYY-MM-DDTHH:MM` (CHECK) veya NULL; yalnız görevde dolu, nota çevrilince silinir. Eşitlemede `remindAt`; alan yoksa yerel değer korunur. |
 
 Yeni ayar anahtarları: `inbox_reminder_minute`, `inbox_reminder_weekday`, `task_reminder_minute`, `today_panel_open`.
+
+### Genişleme — migration 9 (23.12.2026, ADR-030)
+Şema değişmez. Not, giriş veya kullanıcı kategorisi varsa `app_settings`'e `onboarding_done`, `hint_seen_sorted`, `hint_seen_inbox`, `hint_seen_task` yazılır; yeni kurulumda kayıt oluşmaz ve göstergeler görünür.
 
 Sunucu (Postgres): `ai_quota(user_id, bucket, window_start, used)`, `sync_records(user_id, entity, id, data jsonb, modified_at, deleted, server_seq)`; ikisi de `auth.users` silinince cascade.
 

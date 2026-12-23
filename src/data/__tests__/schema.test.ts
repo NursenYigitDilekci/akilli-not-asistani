@@ -2,6 +2,7 @@
 /**
  * @jest-environment node
  */
+import { type HintId, HINTS, hintSeenKey, ONBOARDING_DONE_KEY } from '../../domain/onboarding';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -329,5 +330,38 @@ describe('migration 8 — görev hatırlatması (BL-21)', () => {
     await db.run("UPDATE notes SET remind_at = '2026-12-22T09:00'");
     await expect(db.run("UPDATE notes SET remind_at = 'yarın'")).rejects.toThrow(/CHECK/);
     await db.close();
+  });
+});
+
+describe('migration 9 — ilk kullanım göstergeleri (ADR-030)', () => {
+  let db: AppDatabase;
+  const marks = () =>
+    db.getAll<{ key: string }>(
+      "SELECT key FROM app_settings WHERE key = 'onboarding_done' OR key LIKE 'hint_seen_%' ORDER BY key",
+    );
+
+  beforeEach(() => {
+    db = openNodeDatabase();
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  it('verisi olan mevcut kullanıcıda hepsi görülmüş sayılır', async () => {
+    await migrate(db, () => NOW, 8);
+    await db.run(
+      'INSERT INTO notes (id, text, category_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      ['n1', 'Süt al', INBOX_CATEGORY_ID, NOW, NOW],
+    );
+    await migrate(db, () => NOW);
+    expect((await marks()).map((row) => row.key)).toEqual(
+      [ONBOARDING_DONE_KEY, ...Object.keys(HINTS).map((id) => hintSeenKey(id as HintId))].sort(),
+    );
+  });
+
+  it('yeni kurulumda kayıt oluşmaz', async () => {
+    await migrate(db, () => NOW);
+    expect(await marks()).toEqual([]);
   });
 });

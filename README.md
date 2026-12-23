@@ -12,6 +12,7 @@ Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategoriler
 - **Hatırlatma:** Tek bir göreve istenen gün ve saatte hatırlatma kurulur; Gelen Kutusu ve günlük görev özeti için gün/saat seçilir. Bildirimler yereldir ve not metni içermez.
 - **Kullanıcı kontrolde:** AI kategori oluşturmaz, yalnız önerir. Kullanıcının elle yaptığı değişikliği arka plan işlemi ezmez; silinen kayıt geri gelmez. Not düzenlemeleri kendiliğinden kaydedilir, tamamlanan görev «Geri al» ile geri alınır.
 - **Sakin arayüz:** Üç sekme (Yaz / Yapılacaklar / Notlar), ekran başına tek iş, sade satırlar, koyu tema. Dikkat dağınıklığı yaşayan kullanıcılar düşünülerek tasarlandı.
+- **İlk kullanım:** Yeni kullanıcıyı kısa bir «Başlarken» kartı ve tek seferlik ipuçları yönlendirir; uzun tanıtım ekranı yoktur.
 - **Diğer:** Arama, eski bir notu yeniden gösterme, JSON dışa aktarma, sesle yazma, `akillinot://yaz` bağlantısı, hızlı eylemler ve Android widget'ı, isteğe bağlı bulut eşitleme.
 
 ## Ekran görüntüleri
@@ -64,7 +65,7 @@ Telefon (Expo / React Native)                        Supabase
 React Native · Expo SDK 58 · TypeScript · expo-router · expo-sqlite · Supabase (Auth, Edge Functions / Deno, Postgres + RLS) · Anthropic Claude API · Jest + React Native Testing Library · PGlite (sunucu SQL testleri)
 
 ## Kalite
-- **419 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
+- **432 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
 - **Sunucu SQL testleri** (`npm run test:db`): RLS izolasyonu, LWW, silme, kota — bellek içi Postgres'te.
 - TypeScript strict, ESLint temiz. Ana akışlar fiziksel iPhone'da ve Android emülatöründe elle doğrulandı.
 
@@ -72,7 +73,7 @@ React Native · Expo SDK 58 · TypeScript · expo-router · expo-sqlite · Supab
 Proje, kod yazılmadan önce ürün ve mimari kararlarıyla başladı; her karar yazılı ve izlenebilir:
 - [`docs/PRD.md`](docs/PRD.md) — ürün gereksinimleri, davranış kuralları, kabul kriterleri
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — sistem sınırları, veri akışı, güvenlik
-- [`docs/ADR.md`](docs/ADR.md) — 29 mimari karar kaydı (neden, alternatifler, sonuç)
+- [`docs/ADR.md`](docs/ADR.md) — 30 mimari karar kaydı (neden, alternatifler, sonuç)
 - [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) — iş paketleri ve durumları
 - [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) — test senaryoları ve sonuç kaydı
 - [`docs/BACKLOG.md`](docs/BACKLOG.md) — ertelenen ve önerilen özellikler
@@ -127,9 +128,10 @@ docs/               Ürün, mimari, karar ve test dokümanları
 - **Secure AI:** the Claude API key lives only on the server (Supabase Edge Function); sending data to AI requires explicit consent; AI output is validated as untrusted input; AI only *suggests* categories.
 - **Reminders:** a local notification for a single task at any day and time, plus configurable Inbox and daily task reminders; notifications never contain note text.
 - **Forgiving:** note edits save automatically; completing a task can be undone.
+- **Getting started:** a short checklist card and one-time hints guide new users; no intro carousel.
 - **Optional cloud sync:** last-write-wins, deletes win, per-user isolation with Postgres row-level security.
-- **Quality:** 419 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
-- **Process:** written PRD, architecture doc and 29 ADRs before and during implementation (Turkish).
+- **Quality:** 432 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
+- **Process:** written PRD, architecture doc and 30 ADRs before and during implementation (Turkish).
 - **Stack:** React Native, Expo SDK 58, TypeScript, expo-router, expo-sqlite, Supabase (Auth, Edge Functions, Postgres + RLS), Anthropic Claude.
 
 Built with an AI coding assistant (Claude Code); product scope, architecture decisions and device testing by the project owner.

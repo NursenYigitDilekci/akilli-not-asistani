@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { Link, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -14,13 +14,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAuth } from '../auth/AuthProvider';
 import { FailedInputList } from '../components/FailedInputList';
+import { GettingStartedCard } from '../components/GettingStartedCard';
+import { Hint } from '../components/Hint';
 import { PendingInputList } from '../components/PendingInputList';
 import { ResurfaceCard } from '../components/ResurfaceCard';
 import { Section } from '../components/Section';
 import { TabHeader } from '../components/TabHeader';
 import { TodayPanel } from '../components/TodayPanel';
 import { VoiceInputButton } from '../components/VoiceInputButton';
+import { getAiConsentAt } from '../data/consentRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import {
   createPendingInput,
@@ -29,10 +33,16 @@ import {
   listPendingInputs,
 } from '../data/noteInputRepository';
 import { getResurfacedNote, listOpenTasks, type ResurfacedNote } from '../data/noteRepository';
+import {
+  finishOnboarding,
+  getOnboardingData,
+  type OnboardingData,
+} from '../data/onboardingRepository';
 import { setSetting } from '../data/settingsRepository';
 import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
 import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
+import { EXAMPLE_TEXT, onboardingSteps } from '../domain/onboarding';
 import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { parseCaptureText } from '../shortcuts/capture';
@@ -79,6 +89,10 @@ export function HomeScreen() {
   const failed = useLocalQuery<NoteInput[]>(listFailedInputs, []);
   const resurfaced = useLocalQuery<ResurfacedNote | null>(loadResurfaced, null);
   const openTasks = useLocalQuery<Note[]>(listOpenTasks, []);
+  const auth = useAuth();
+  const consent = useLocalQuery<string | null>(getAiConsentAt, null);
+  const onboarding = useLocalQuery<OnboardingData | null>(getOnboardingData, null);
+  const reloadOnboarding = onboarding.reload;
   const reloadOpenTasks = openTasks.reload;
   const reloadResurfaced = resurfaced.reload;
   const reloadPending = pending.reload;
@@ -111,6 +125,54 @@ export function HomeScreen() {
   async function handleFailedChanged() {
     await Promise.all([reloadPending(), reloadFailed()]);
     runProcessing();
+  }
+
+  // «Başlarken» kartı (ADR-030): yalnız yeni kullanıcıda; adımlar bitince kalıcı olarak kapanır.
+  const signedIn = auth.session !== null;
+  const steps =
+    onboarding.data === null || onboarding.data.finished
+      ? null
+      : onboardingSteps({
+          backend: auth.config !== null,
+          signedIn,
+          consented: consent.data !== null,
+          hasCategory: onboarding.data.hasCategory,
+          hasInput: onboarding.data.hasInput,
+        });
+  const allStepsDone = steps !== null && steps.every((step) => step.done);
+  // Saklanan oturum ve onay okunmadan gösterilmez; yapılmış adım bir an «eksik» görünmesin.
+  const showGettingStarted =
+    steps !== null && !allStepsDone && auth.ready && consent.status !== 'loading';
+
+  useEffect(() => {
+    if (allStepsDone) {
+      // Yazılamazsa sonraki açılışta yeniden denenir.
+      finishOnboarding(db).then(reloadOnboarding, () => undefined);
+    }
+  }, [allStepsDone, db, reloadOnboarding]);
+
+  // Yazma alanı açılışta odaklanır; yeni kullanıcıda klavye kartı örtmesin diye odaklanmaz.
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const focusDecidedRef = useRef(false);
+  const onboardingKnown = onboarding.status !== 'loading';
+  const newUser = steps !== null;
+  useEffect(() => {
+    if (!onboardingKnown || focusDecidedRef.current) {
+      return;
+    }
+    focusDecidedRef.current = true;
+    if (!newUser) {
+      inputRef.current?.focus();
+    }
+  }, [onboardingKnown, newUser]);
+
+  async function handleHideGettingStarted() {
+    try {
+      await finishOnboarding(db);
+    } catch {
+      // Gizlenemezse kart yerinde kalır; veri kaybı yok.
+    }
+    await reloadOnboarding();
   }
 
   const [text, setText] = useState('');
@@ -153,6 +215,11 @@ export function HomeScreen() {
     inputIdRef.current = null;
   }, []);
 
+  function handleExample() {
+    // Örnek yalnız alana eklenir; kaydetmek kullanıcının elindedir.
+    handleChangeText(appendDictation(text, EXAMPLE_TEXT));
+  }
+
   async function handleSave() {
     if (savingRef.current || isBlankNoteText(text)) {
       return;
@@ -180,7 +247,7 @@ export function HomeScreen() {
     tapFeedback('success');
     savingRef.current = false;
     setSaving(false);
-    await reloadPending();
+    await Promise.all([reloadPending(), reloadOnboarding()]);
     runProcessing();
   }
 
@@ -211,6 +278,9 @@ export function HomeScreen() {
     ]);
   }
 
+  // Giriş ve onay eksikse kart zaten söyler; aynı uyarı iki kez görünmesin.
+  const blockedShownInCard =
+    showGettingStarted && (blocked === 'signed_out' || blocked === 'consent');
   const showPending = pending.status === 'error' || pending.data.length > 0;
   const today = localDateKey(new Date());
 
@@ -230,7 +300,16 @@ export function HomeScreen() {
             </View>
           )}
 
-          {blocked !== null && pending.data.length > 0 && (
+          {showGettingStarted && (
+            <GettingStartedCard
+              steps={steps}
+              signedIn={signedIn}
+              onExample={handleExample}
+              onHide={() => void handleHideGettingStarted()}
+            />
+          )}
+
+          {blocked !== null && pending.data.length > 0 && !blockedShownInCard && (
             <View style={styles.blocked}>
               <Text style={styles.blockedText}>{blockedMessage(blocked)}</Text>
               {blockedAction(blocked) !== null && (
@@ -246,11 +325,11 @@ export function HomeScreen() {
           )}
 
           <TextInput
+            ref={inputRef}
             style={styles.input}
             value={text}
             onChangeText={handleChangeText}
             editable={!saving}
-            autoFocus
             placeholder="Düşündüğün her şeyi yaz. Düzenlemeyi bana bırak."
             placeholderTextColor={colors.placeholder}
             multiline
@@ -292,6 +371,8 @@ export function HomeScreen() {
               {lastMessage.text}
             </Text>
           )}
+
+          {!showGettingStarted && onboarding.data?.hasNote === true && <Hint id="sorted" />}
 
           {failed.data.length > 0 && (
             <Section title="İşlenemedi">

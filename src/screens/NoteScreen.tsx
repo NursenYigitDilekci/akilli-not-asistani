@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 
 import { BottomSheet, SheetOption } from '../components/BottomSheet';
+import { Hint } from '../components/Hint';
 import { LinkRow } from '../components/LinkRow';
 import { TaskControls } from '../components/TaskControls';
 import { listCategories } from '../data/categoryRepository';
@@ -251,6 +252,7 @@ export function NoteScreen({ noteId }: Props) {
           </Text>
         )}
 
+        {note.kind === 'task' && note.completedAt === null && <Hint id="task" />}
         <TaskControls
           note={note}
           onChanged={(result) => {

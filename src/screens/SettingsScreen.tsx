@@ -60,6 +60,7 @@ export function SettingsScreen() {
       <Text style={styles.heading} accessibilityRole="header">
         Hakkında
       </Text>
+      <LinkRow title="Nasıl kullanılır?" onPress={() => router.push('/help')} />
       <ProcessingInfo />
       <LinkRow title="Gizlilik politikası" onPress={() => router.push('/privacy')} />
     </ScrollView>

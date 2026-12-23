@@ -1,5 +1,5 @@
 # Product Backlog — Kapsam dışı / gelecek iterasyonlar
-Tarih: 23.12.2026 | Versiyon: 2.7 | Durum: BL-01–BL-24 uygulandı (PRD 2.6); açık madde yok; BL-21, BL-22 ve BL-24 iPhone'da geçti (23.12.2026). Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
+Tarih: 23.12.2026 | Versiyon: 2.8 | Durum: BL-01–BL-25 uygulandı (PRD 2.8); açık madde yok; BL-21, BL-22 ve BL-24 iPhone'da geçti (23.12.2026). Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
 
 Bu liste yalnızca konuşmada gündeme gelen veya mevcut mimarinin ileri aşamasında gerekli olacak konuları saklar. Öncelik sırası ve sürüm ataması kesin değildir. Backlog maddesi geliştirilecek diye otomatik olarak onaylanmış sayılmaz.
 
@@ -29,5 +29,6 @@ Bu liste yalnızca konuşmada gündeme gelen veya mevcut mimarinin ileri aşamas
 | BL-22 | Ana ekranda «Bugün» paneli | Bugün tarihli (ve geciken) açık görevler, ana ekranda açılır/kapanır bölüm; varsayılan kapalı, seçim hatırlanır. Ücretsiz, yerel; mevcut tarih verisi yeterli. (21.12.2026, cihaz testi) **Uygulandı (23.12.2026, ADR-029).** Not (21.12.2026): P9-UI (ADR-026) Yapılacaklar sekmesi «Bugün» grubu, sekme rozeti ve Yaz'daki «Bugün N görev ›» satırıyla büyük ölçüde karşılıyor; kapatma kararı kullanıcıda. |
 | BL-23 | Küçük arayüz rötuşları | Basma tepkisi olmayan öğeler; «Tümünü sil»in «⋯» menüsüne taşınması; «N gecikmiş · N bugün»; «Gecikti» tekrarının kaldırılması; sonuç mesajının sadeleşmesi; emoji yerine simge; «sen» dili birliği. (22.12.2026, tasarım incelemesi) **Uygulandı (22.12.2026, ADR-027 güncellemesi); «⋯» menüsü kullanıcı isteğiyle geri alındı.** |
 | BL-24 | Not ekranının sadeleşmesi | Tür, Tarih ve Kategori birer satır; dokununca alttan panel. Elle GG.AA.YYYY girişi kalkar (AC-32 değişir). (22.12.2026, tasarım incelemesi) **Uygulandı (23.12.2026, ADR-029).** |
+| BL-25 | İlk kullanım göstergeleri | Yeni kullanıcıya kısa yönlendirme: başlangıç kartı, tek seferlik ipuçları, yardım sayfası. (23.12.2026, kapalı test hazırlığı) **Uygulandı (23.12.2026, ADR-030).** |
 
 Uygulanan maddeler tarihçe için listede kalır. Açık maddeler «Önerildi» olarak işaretlidir. Yeni özellikler bu listeye alınır. İlk MVP bitmeden kapsam değişikliği gerekiyorsa PRD ve ADR'de etkisi belirtilip proje sahibi onayı alınır.

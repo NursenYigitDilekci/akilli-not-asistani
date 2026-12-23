@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 23.12.2026 | Versiyon: 2.7 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 23.12.2026 | Versiyon: 2.8 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -297,6 +297,18 @@ Durum: Kabul edildi (23.12.2026, aynı istek; BL-22, BL-24).
   - AI önerisi satırların üstünde görünür kalır; panelin içine gizlenmez.
   - Özet satırı artık gezinmez, listeyi yerinde açar (`TodayPanel`). Varsayılan kapalı, seçim `today_panel_open` ile hatırlanır; böylece Yaz yakalama ekranı olarak kalır (ADR-026).
 - Sonuç: ADR-024'ün takvim düğmesi yerleşimi ve ADR-026'nın «Bugün N görev ›» gezinmesi bu kararla değişti.
+
+## ADR-030 — İlk kullanım göstergeleri (23.12.2026)
+Durum: Kabul edildi (23.12.2026, kullanıcı onayıyla).
+- Bağlam: Uygulama kapalı testte arkadaşlara verilecek. Yeni kullanıcının hiç kategorisi olmadığı için bütün notları Gelen Kutusu'na düşüyor; giriş veya AI onayı eksikse notlar bekliyor ve bu ancak ilk nottan sonra anlaşılıyordu.
+- Alternatifler: açılışta kaydırmalı tanıtım (okunmadan geçilir, «aç ve yaz» akışını keser) ve ekranı karartan ok turu (rahatsız edici, ekran değiştikçe bakım ister) reddedildi. Hazır kategorileri kendiliğinden oluşturmak ADR-019'a aykırı olduğu için reddedildi.
+- Karar:
+  - **Kart:** `GettingStartedCard` Yaz'ın üstünde; adımların durumu veriden türetilir (`onboardingSteps`), yalnız sıradaki veya dokunulan adım açıktır. Bitince `onboarding_done` yazılır; böylece kategori silmek veya çıkış yapmak kartı geri getirmez.
+  - **İpuçları:** `Hint`, ipucu başına bir ayar (`hint_seen_*`). En fazla üç ipucu; aynı ekranda birden çok gösterilmez.
+  - **Mevcut kullanıcı:** migration 9 veri varsa hepsini «görüldü» yazar; şema değişmez. Yeni kullanıcı ayrımı bir kez, yükseltme anında yapılır.
+  - **Odak:** Kart açıkken yazma alanı kendiliğinden odaklanmaz; klavye kartı örterdi. Diğer herkeste açılışta odak sürer.
+  - **Anlatım:** `/help`, metni `src/domain/helpGuide.ts`.
+- Sonuç: Yeni bağımlılık ve sunucu değişikliği yok. Davranış değişirse ipucu ve anlatım metinleri de güncellenmelidir.
 
 ## Açık kararlar
 | Konu | Karar zamanı |
