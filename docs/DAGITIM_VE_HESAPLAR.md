@@ -1,5 +1,5 @@
 # Dağıtım ve hesaplar — senin yapacağın adımlar (P8)
-Tarih: 23.12.2026 | Versiyon: 1.8 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple Developer üyeliği açıldı (23.12.2026); Bölüm 1.1–1.4 (sunucu, kota) ve `production` derleme değerleri. Bölüm 5A: TestFlight kapalı testi başladı, ilk test kullanıcısı kurdu (23.12.2026). Diğer adımlar yapılmadı.
+Tarih: 23.12.2026 | Versiyon: 1.9 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple Developer üyeliği açıldı (23.12.2026); Bölüm 1.1–1.4 (sunucu, kota) ve `production` derleme değerleri. Bölüm 5A: TestFlight kapalı testi başladı, ilk test kullanıcısı kurdu (23.12.2026). Diğer adımlar yapılmadı.
 
 Her bölüm bağımsızdır; sırayla gitmen önerilir. **Ücretsiz** ve **ücretli** adımlar işaretli. Komutlar proje klasöründe PowerShell'de çalışır. `PROJE_REF` Supabase proje kimliğindir (Project Settings → General).
 
@@ -110,7 +110,8 @@ Birkaç kişi uygulamayı bilgisayarsız kullanır. Kayıt kapalı kalır; yaln�
    Sonraki derlemelerde tek komut yeter (App Store uygulama numarası `eas.json`'da): `npx eas-cli@latest build --profile production --platform ios --auto-submit`
 4. Birkaç yakın kişi için iç test (kullanılan yol; Apple incelemesi yok): App Store Connect → Users and Access → kişiyi Apple hesabının e-postasıyla «Marketing» rolüyle davet et; kabul edince uygulama → TestFlight → «Team (Expo)» grubuna ekle. Bu rol kişiye App Store Connect erişimi de verir; yalnız güvendiğin kişilere ver. Daha geniş grup için dış test: dış test grubuna ekle; dış test için ilk sürüm Apple'ın beta incelemesinden geçer; deneme hesabının bilgilerini oraya sen gir.
 5. Davet etmeden önce iki hesapla ayrım kontrolü (T47): `npm run test:hesap` (e-posta ve parolaları terminalde sen yazarsın; deneme hesabına tek bir sentetik kayıt yazıp siler) ve hesap silme (T46, deneme hesabıyla).
-6. Test sürümü 90 gün geçerlidir; sonra yeni derleme gerekir. Anthropic konsolunda aylık harcama limiti koy.
+6. Android kullanan kişi (ücretsiz, Play Store gerekmez): `npx eas-cli@latest build --profile preview --platform android`; bitince çıkan bağlantı APK'yı indirir. İmza anahtarı Expo hesabında (23.12.2026). Hesap ve izin listesi adımları (1–2) aynıdır.
+7. TestFlight sürümü 90 gün geçerlidir; sonra yeni derleme gerekir. Anthropic konsolunda aylık harcama limiti koy.
 
 **Derleme «Install dependencies» adımında `npm ci … Missing … from lock file` derse:** EAS npm 10, bilgisayar npm 11 kullanır. Kilit dosyasını `npx npm@10.9.9 install --package-lock-only --ignore-scripts` ile güncelle (23.12.2026'da böyle düzeltildi).
 
