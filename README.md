@@ -42,7 +42,7 @@ Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategoriler
   </tr>
 </table>
 
-*iPhone'da, koyu ve açık temada alındı; notlar örnektir. Expo Go'nun yüzen geliştirici düğmesi görüntülerden çıkarıldı.*
+*iPhone'da, koyu ve açık temada alındı; notlar örnektir.*
 
 ## Mimari özeti
 ```
