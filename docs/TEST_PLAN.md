@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 23.12.2026 | Versiyon: 1.36 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
+Tarih: 23.12.2026 | Versiyon: 1.37 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -126,6 +126,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 23.12.2026 | T63 cihaz (Android emülatörü, Claude) | BLOCKED | Emülatör açılmadı (adb «offline», iki deneme). Görünüm hiçbir cihazda denenmedi |
 | 23.12.2026 | Boş test modu otomatik (`npx jest`: 49 dosya, 434 test; typecheck, lint) ve iOS geliştirme paketi | PASS | Ayrı veritabanı adı, yayın paketinde kapalı, yeni çalıştırmada boşalma, aynı çalıştırmada koruma; test kimliği yalnız `npm run start:bos` paketinde, normal başlatmada yok. Telefonda denenmedi |
 | 23.12.2026 | T63 cihaz (iPhone, Expo Go, `npm run start:bos`; kullanıcı bildirimi) | PASS | Kullanıcı «testler geçti» bildirdi; adım adım ayrıntı verilmedi. Girişsiz ilk kurulum (TestFlight) bu kaydın dışında, bekliyor |
+| 23.12.2026 | T47 canlı ön kontrol (salt okunur SQL; Claude) | PASS (kısmi) | Canlıda RLS açık; üç kural da `user_id = auth.uid()`; oturumlu kullanıcı doğrudan ekleyemez, değiştiremez, silemez; anon okuyamaz. `test:db` 8/8. İki gerçek hesapla uçtan uca kontrol için `npm run test:hesap` hazır (sahte sunucuyla 4 test; toplam Jest 50 dosya, 438 test), canlıda **çalıştırılmadı** |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

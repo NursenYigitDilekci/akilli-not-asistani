@@ -56,6 +56,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "eval:ai": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/aiEval/run.mts",
+    "test:hesap": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/isolation/run.mts",
     "test:db": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test supabase/dbtests/migrations.dbtest.mts",
     "start:dev": "expo start --dev-client"
   },
