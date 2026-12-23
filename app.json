@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.akillinot.app",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Akıllı Not Asistanı fotoğraflarına erişmez. Bu açıklama, not dışa aktarmada kullanılan dosya bileşeni için gereklidir."
       }
     },
     "android": {
