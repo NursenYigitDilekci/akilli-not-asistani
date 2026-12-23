@@ -4,8 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import type { AppDatabase } from './database';
 import { openExpoDatabase } from './expoDatabase';
 import { migrate } from './schema';
-
-const DATABASE_NAME = 'akilli-not.db';
+import { databaseName, prepareTestDatabase, readTestRunId } from './testMode';
 
 const DatabaseContext = createContext<AppDatabase | null>(null);
 
@@ -37,8 +36,12 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
 
     (async () => {
       try {
-        opened = await openExpoDatabase(DATABASE_NAME);
+        const testRunId = readTestRunId();
+        opened = await openExpoDatabase(databaseName(testRunId));
         await migrate(opened);
+        if (testRunId !== null) {
+          await prepareTestDatabase(opened, testRunId);
+        }
         if (!cancelled) {
           setState({ kind: 'ready', db: opened });
         }

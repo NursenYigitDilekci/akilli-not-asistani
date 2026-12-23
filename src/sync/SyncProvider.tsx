@@ -14,6 +14,7 @@ import { useAuth } from '../auth/AuthProvider';
 import type { AuthClient } from '../auth/authClient';
 import { emitDataChanged } from '../data/dataEvents';
 import { useDatabase } from '../data/DatabaseProvider';
+import { readTestRunId } from '../data/testMode';
 import { useProcessing } from '../processing/ProcessingProvider';
 import { syncOnce, type SyncOutcome } from './syncEngine';
 import { createSyncRemote } from './syncRemote';
@@ -69,7 +70,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const remote = useMemo(
     () =>
-      config === null || client === null
+      // Boş test modunda deneme notları hesaba karışmasın diye eşitleme hiç çalışmaz.
+      config === null || client === null || readTestRunId() !== null
         ? null
         : createSyncRemote({
             supabaseUrl: config.supabaseUrl,

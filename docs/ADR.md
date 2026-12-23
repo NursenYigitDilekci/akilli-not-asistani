@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 23.12.2026 | Versiyon: 2.8 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 23.12.2026 | Versiyon: 2.9 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -309,6 +309,7 @@ Durum: Kabul edildi (23.12.2026, kullanıcı onayıyla).
   - **Odak:** Kart açıkken yazma alanı kendiliğinden odaklanmaz; klavye kartı örterdi. Diğer herkeste açılışta odak sürer.
   - **Anlatım:** `/help`, metni `src/domain/helpGuide.ts`.
 - Sonuç: Yeni bağımlılık ve sunucu değişikliği yok. Davranış değişirse ipucu ve anlatım metinleri de güncellenmelidir.
+- Güncelleme (23.12.2026, boş test modu; kullanıcı onayıyla): verisi olan telefonda göstergeleri denemek için `npm run start:bos` eklendi (`scripts/startEmpty.mjs`, `src/data/testMode.ts`). Uygulama ayrı bir veritabanı dosyası (`akilli-not-test.db`) açar; komut her çalıştığında boşalır, uygulama kapatılıp açılınca korunur. Yalnız geliştirme paketinde çalışır (`__DEV__`). Bu modda bulut eşitlemesi hiç çalışmaz. Sınırlar: giriş oturumu iki modda ortaktır; gerçek notların yerel hatırlatmaları test sırasında iptal olur, normal açılışta yeniden kurulur; giriş yapılıysa AI isteği gerçek kotadan düşer.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

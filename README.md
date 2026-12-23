@@ -65,7 +65,7 @@ Telefon (Expo / React Native)                        Supabase
 React Native · Expo SDK 58 · TypeScript · expo-router · expo-sqlite · Supabase (Auth, Edge Functions / Deno, Postgres + RLS) · Anthropic Claude API · Jest + React Native Testing Library · PGlite (sunucu SQL testleri)
 
 ## Kalite
-- **432 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
+- **434 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
 - **Sunucu SQL testleri** (`npm run test:db`): RLS izolasyonu, LWW, silme, kota — bellek içi Postgres'te.
 - TypeScript strict, ESLint temiz. Ana akışlar fiziksel iPhone'da ve Android emülatöründe elle doğrulandı.
 
@@ -86,6 +86,7 @@ Gereksinimler: Node.js LTS, npm, telefonda **Expo Go** (SDK 58) ve ücretsiz bir
 ```powershell
 npm install
 npm start          # Expo Go modu; QR kodu telefonla okutun
+npm run start:bos  # aynısı, boş bir test veritabanıyla (ilk kullanımı denemek için)
 ```
 Sunucu olmadan uygulama yerel simülasyonla çalışır. Gerçek AI ve eşitleme için `.env.example` → `.env.local` (Supabase adresi ve anon anahtarı) ve [`docs/P4_KURULUM.md`](docs/P4_KURULUM.md). Ses, widget ve hızlı eylemler geliştirme derlemesi ister (`npm run start:dev`, ayrıntı `docs/DAGITIM_VE_HESAPLAR.md`).
 
@@ -130,7 +131,7 @@ docs/               Ürün, mimari, karar ve test dokümanları
 - **Forgiving:** note edits save automatically; completing a task can be undone.
 - **Getting started:** a short checklist card and one-time hints guide new users; no intro carousel.
 - **Optional cloud sync:** last-write-wins, deletes win, per-user isolation with Postgres row-level security.
-- **Quality:** 432 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
+- **Quality:** 434 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
 - **Process:** written PRD, architecture doc and 30 ADRs before and during implementation (Turkish).
 - **Stack:** React Native, Expo SDK 58, TypeScript, expo-router, expo-sqlite, Supabase (Auth, Edge Functions, Postgres + RLS), Anthropic Claude.
 
