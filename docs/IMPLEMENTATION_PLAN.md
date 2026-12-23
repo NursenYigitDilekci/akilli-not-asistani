@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.37 | Tarih: 23.12.2026
+Versiyon: 1.38 | Tarih: 24.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P13 (ilk kullanım göstergeleri, ADR-030): kod tamam (434 test), iPhone'da geçti (23.12.2026, boş test modu). P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
@@ -22,6 +22,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P11-UI | Küçük arayüz rötuşları (BL-23) | Tamamlandı (22.12.2026, 396 test; T59 iPhone'da geçti). «⋯» menüsü kullanıcı isteğiyle geri alındı |
 | P12 | Serbest hatırlatma zamanı ve tek görev hatırlatması, «Bugün» listesi, sade not ekranı (BL-21, BL-22, BL-24; ADR-028, ADR-029) | Kod tamamlandı (23.12.2026, 419 test); Android emülatöründe denendi, iPhone'da geçti (T60–T62); Android'de bildirime dokunma (C10) bekliyor |
 | P13 | İlk kullanım göstergeleri: «Başlarken» kartı, ipuçları, «Nasıl kullanılır?» (BL-25; ADR-030) | Kod tamamlandı (23.12.2026, 434 test); iPhone'da geçti (T63, boş test modu); TestFlight'ta ilk test kullanıcısı sorunsuz kullanıyor, ilk kurulumun ayrıntısı geri bildirimle gelecek |
+| P14 | Fotoğraftan not (BL-26) | Taslak plan (24.12.2026); proje sahibinin onayını bekliyor, kod yok |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -221,8 +222,34 @@ Kullanıcı isteği (23.12.2026): uygulama arkadaşlara gönderilmeden önce ney
 
 - Öğrenme: durumu saklamak yerine veriden türetmek, veri taşıyan migration, yerinde yönlendirme.
 
+## P14 — Fotoğraftan not (BL-26) — TASLAK, ONAY BEKLİYOR
+Amaç: defter/kâğıt fotoğrafındaki yazı Yaz alanına düşsün; kullanıcı düzeltip kaydetsin. Kod yazılmadı; PRD maddesi ve ADR, onaydan sonra P14a sonucuna göre yazılır.
+
+Önerilen davranış:
+- Yaz'da «Sesle yaz»ın yanında «Fotoğraf» düğmesi → «Fotoğraf çek» / «Galeriden seç». Tek seferde bir fotoğraf.
+- Okunan metin alandaki metnin sonuna eklenir, **kaydedilmez** (D-24 ile aynı kural). Okunamayan yer uydurulmaz, «[okunamadı]» yazılır.
+- Fotoğraf ne telefonda uygulama verisi olarak ne sunucuda saklanır; Anthropic'e iletilir. İlk kullanımda ayrı onay (D-21 onayı yalnız metni kapsar).
+- Giriş, izin listesi ve internet gerekir. Hata veya bağlantı yoksa mesaj çıkar, alandaki metin korunur; fotoğraf kuyruğa alınmaz.
+- Ayrı günlük sınır: kişi başı 10 fotoğraf (öneri).
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P14a | Okuma denemesi: 6–8 sentetik Türkçe el yazısı sayfasıyla `claude-haiku-5-5` ve `claude-sonnet-5-6` karşılaştırması (betik, yerel; küçük ücret). Sonuç kötüyse paket durur | Onay bekliyor |
+| P14b | Sunucu: ayrı `read-photo` fonksiyonu (kimlik, izin listesi, boyut ve biçim kontrolü, sahte motor), fotoğraf kotası için migration, testler | Onay bekliyor |
+| P14c | Uygulama: düğme, kamera/galeri, küçültme, onay ekranı, gizlilik ve yardım metinleri, testler | Onay bekliyor |
+| P14d | Dağıtım (ayrı onay), iPhone Expo Go testi, sonra yeni TestFlight + APK; Android klavye/«Kaydet» düzeltmesi aynı sürümde | Onay bekliyor |
+
+Teknik notlar (24.12.2026, resmî belgeler):
+- `expo-image-picker` (~58.0.10) ve `expo-image-manipulator` (~58.0.16) Expo Go'da var; geliştirme ve ilk test yeni derleme istemez.
+- `expo-image-picker` eklentisinde `microphonePermission: false` **kullanılmaz**: Android'de `RECORD_AUDIO`'yu engeller, sesle yazmayı bozar. iOS kamera ve fotoğraf açıklamaları Türkçe yazılır; `NSPhotoLibraryUsageDescription` metni («fotoğraflarına erişmez») değişmek zorunda.
+- `process-note` en çok 32 KB kabul eder; bu sınır büyütülmez, fotoğraf ayrı fonksiyona gider. Fotoğraf telefonda uzun kenar ~1600 px JPEG'e küçültülür. HEIC ve konum bilgisinin (EXIF) temizlenmesi cihazda doğrulanır.
+- Android, kamera açıkken uygulamayı kapatabilir: `getPendingResultAsync` ile fotoğraf, ayrıca alandaki taslak metin korunmalı.
+- Fotoğraftaki yazı güvenilmeyen girdidir; içindeki talimatlar uygulanmaz, metin loglanmaz.
+- Maliyet tahmini (ölçülmedi): fotoğraf en çok ~4.800 görsel token; Haiku 5.5 ile ($0,10 / $0,50 MTok) fotoğraf başına ~0,001 $, Sonnet 5.6 ile ($2 / $10) ~0,02 $.
+- Bitiş kriteri: iPhone ve Android'de kendi yazdığın bir sayfa okunur, düzeltilir, kaydedilince notlara ayrılır; onaysız fotoğraf gönderilmez; sınır dolunca anlaşılır mesaj çıkar.
+
 ## Sonraki ürün iterasyonları
-Backlog'da açık madde yok. Sıradaki iş: toplu cihaz testi ve kurulum adımları, ardından yayın kararı.
+Backlog'da açık madde: BL-26 (P14 taslağı onay bekliyor). Sıradaki iş: toplu cihaz testi ve kurulum adımları, ardından yayın kararı.
 
 ## Her paket için ortak Definition of Done
 - PRD'ye uyum, ilgili testler gerçek çıktı ile raporlanmış, TypeScript ve lint kontrolleri mevcutsa başarılı.
