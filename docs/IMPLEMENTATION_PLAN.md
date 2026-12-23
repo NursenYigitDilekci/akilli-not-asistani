@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.31 | Tarih: 23.12.2026
+Versiyon: 1.32 | Tarih: 23.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
@@ -16,7 +16,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P5 | İlk MVP iPhone + Android doğrulaması | Devam ediyor – Android kabul listesi emülatörde geçti (20.12.2026, T31); kullanım metriği (T24), doğruluk/maliyet ve son rapor bekliyor |
 | P6 | Kapsam genişlemesi: görev/tarih, arama, eski not, koyu tema, AI doğruluk seti (ADR-018) | Kod tamamlandı (20.12.2026, 239 test); sunucu dağıtıldı (kullanıcı, 20.12.2026); iPhone + Android birleşik listesi (T34–T39) bekliyor |
 | P7 | Backlog: AI kategori önerisi, düzeltmelerden öğrenme, Gelen Kutusu hatırlatması, ekran testleri (ADR-019) | Kod tamamlandı (20.12.2026, 276 test); emülatörde hatırlatma doğrulandı; sunucu yeniden dağıtımı ve cihaz listesi (T40–T43) bekliyor |
-| P8 | Backlog'un tamamı: hesap/kayıt, onay, kota, Google/Apple, eşitleme, ses, kısayol/widget, görev hatırlatması, dışa aktarma, dağıtım yapılandırması (ADR-020–025) | Kod tamamlandı (21.12.2026, 353 test + 8 PGlite SQL testi; typecheck, lint, expo-doctor temiz). Cihazda test edilmedi. Sunucu migration/dağıtım, hesaplar ve cihaz listesi (T44–T56) kullanıcıda |
+| P8 | Backlog'un tamamı: hesap/kayıt, onay, kota, Google/Apple, eşitleme, ses, kısayol/widget, görev hatırlatması, dışa aktarma, dağıtım yapılandırması (ADR-020–025) | Kod tamamlandı (21.12.2026, 353 test + 8 PGlite SQL testi; typecheck, lint, expo-doctor temiz). Bölüm A iPhone'da geçti. Sunucu migration, fonksiyonlar ve kota canlıda (23.12.2026). Sıradaki: TestFlight derlemesi ve test hesapları (kullanıcı); kalan cihaz testleri bekliyor |
 | P9-UI | Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar, sade liste satırları (ADR-026) | Tamamlandı (21.12.2026, 360 test; T57 iPhone'da geçti) |
 | P10-UI | Tasarım incelemesi, ilk paket: otomatik kayıt, saklı kategori rengi, «Geri al», koyu tema başlığı, kontrast (ADR-027) | Tamamlandı (22.12.2026, 394 test; T58 iPhone'da geçti) |
 | P11-UI | Küçük arayüz rötuşları (BL-23) | Tamamlandı (22.12.2026, 396 test; T59 iPhone'da geçti). «⋯» menüsü kullanıcı isteğiyle geri alındı |
@@ -172,13 +172,13 @@ Kullanıcı isteği (21.12.2026): «Ücret gerektiren maddeler hariç kalan tüm
 | Alt adım | Çıktı | Durum |
 |---|---|---|
 | P8a | BL-13 veri gönderim onayı, Ayarlar ekranı, elle tema | Kod tamam (commit `ccf2138`) |
-| P8b | BL-09/14/15 kayıt, doğrulama, sıfırlama, şifre değiştirme, hesap silme, Google/Apple, kalıcı kota, erişim modu | Kod tamam (`a5ebd7f`); sunucu migration + `delete-account` dağıtımı kullanıcıda |
+| P8b | BL-09/14/15 kayıt, doğrulama, sıfırlama, şifre değiştirme, hesap silme, Google/Apple, kalıcı kota, erişim modu | Kod tamam (`a5ebd7f`); sunucu migration + `delete-account` canlıda (23.12.2026); cihaz testi bekliyor |
 | P8c | BL-10/11 eşitleme: migration 6, `src/sync/`, `sync_records` + RLS, PGlite SQL testleri | Kod tamam (`e4fe77c`); migration kullanıcıda |
 | P8d | BL-01 sesle yazma | Kod tamam (`44da920`); geliştirme derlemesinde test |
 | P8e | BL-02 bağlantı, hızlı eylemler, Android widget | Kod tamam (`0801339`); geliştirme derlemesinde test |
 | P8f | Ertelenenler: görev hatırlatması, soğuk açılışta bildirim, takvim seçici, not ekranında öneri, dışa aktarma | Kod tamam (`a830cc3`); Expo Go'da test edilebilir |
 | P8g | BL-12 dağıtım yapılandırması, rehberler | Kod tamam (`e0a142b`); hesaplar/derleme/başvuru kullanıcıda |
-| P8h | Cihaz listesi T44–T56 | Bölüm A iPhone'da geçti (21.12.2026; `process-note` yeniden dağıtıldı). Bölüm B (Supabase migration + `delete-account`) ve C (geliştirme derlemesi) bekliyor |
+| P8h | Cihaz listesi T44–T56 | Bölüm A iPhone'da geçti (21.12.2026; `process-note` yeniden dağıtıldı). Bölüm B'nin sunucu kurulumu yapıldı (23.12.2026), cihaz testi bekliyor; C TestFlight derlemesini bekliyor |
 
 - DoD: typecheck, lint, tüm testler ve `npm run test:db` geçer; dokümanlar güncel; cihaz listesi iki platformda geçer.
 - Öğrenme: PKCE ve OAuth, RLS ve security definer, local-first eşitleme (LWW, tombstone, outbox), isteğe bağlı yerel modüller, CNG/EAS.

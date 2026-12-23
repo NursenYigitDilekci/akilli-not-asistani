@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 23.12.2026 | Versiyon: 1.32 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
+Tarih: 23.12.2026 | Versiyon: 1.33 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, B–C bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -120,6 +120,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 23.12.2026 | P12 Android emülatörü (Expo Go 58.0.7, simülasyon) | PASS (kısmi) | T60: mevcut veride migration 8, izin penceresi, geçmiş saatin reddi, tam saat izni, bildirimin tam dakikasında ve metinsiz gelmesi, haftalık Pazar 18:00 alarmı. T61 açma. T62 paneller; T61 ve Ayarlar koyu temada. **Denenemedi:** bildirime dokunma — Expo Go kendi `LauncherActivity` kodunda çöktü (ADR-028); yönlendirme yalnız birim testiyle doğrulandı. iPhone bekliyor |
 | 23.12.2026 | `expo-doctor` | 19/20 | Kalan uyarı: Expo'nun yeni yama sürümleri (expo, expo-router, expo-sqlite, expo-linking, expo-sharing, jest-expo). Yükseltilmedi |
 | 23.12.2026 | P12 cihaz, Bölüm D (iPhone, Expo Go; kullanıcı bildirimi) | PASS | Kullanıcı «testler geçti» bildirdi; adım adım ayrıntı verilmedi. T60 (hatırlatmalar, bildirime dokunma), T61 («Bugün» listesi), T62 (not ekranı panelleri). Android'de bildirime dokunma (C10) ve düzeltme örneği (T41) bu kaydın dışında, bekliyor |
+| 23.12.2026 | Canlı sunucu kurulumu (T47, T49 ön kontrol; Claude) | PASS (kısmi) | İki migration uygulandı; `process-note` ve `delete-account` ACTIVE, girişsiz istek 401. Girişsiz (anon) erişim `sync_records`, `ai_quota`, `consume_ai_quota`, `sync_push` için reddedildi; kayıt kapalı. Öncesinde `test:db` 8/8, typecheck temiz; Jest ilk koşuda 418/419 (`noteScreen`, yoğun yük altında), tekrarında 419/419. Girişli AI isteği, iki hesapla izolasyon ve kota sınırı canlıda denenmedi |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

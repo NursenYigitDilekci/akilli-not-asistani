@@ -1,11 +1,13 @@
 # Dağıtım ve hesaplar — senin yapacağın adımlar (P8)
-Tarih: 23.12.2026 | Versiyon: 1.2 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple üyeliği satın alındı, Apple onayı bekleniyor. Diğer adımlar yapılmadı.
+Tarih: 23.12.2026 | Versiyon: 1.3 | Durum: Kod hazır. Yapılan: Bölüm 5.1 (EAS projesi) ve 5.2 (iki Supabase ayarı). Apple Developer üyeliği açıldı (23.12.2026); Bölüm 1.1–1.4 (sunucu, kota) ve `production` derleme değerleri. Sıradaki adım: Bölüm 5A (TestFlight ile kapalı test). Diğer adımlar yapılmadı.
 
 Her bölüm bağımsızdır; sırayla gitmen önerilir. **Ücretsiz** ve **ücretli** adımlar işaretli. Komutlar proje klasöründe PowerShell'de çalışır. `PROJE_REF` Supabase proje kimliğindir (Project Settings → General).
 
 ---
 
 ## 1. Supabase: yeni tablolar ve fonksiyonlar (ücretsiz) — önce bu
+**Adım 1–4 yapıldı (23.12.2026).** Kalan: 5. adımdaki uygulama kontrolü.
+
 Eşitleme, kalıcı kota ve hesap silme bunlar olmadan çalışmaz. Uygulama yine de açılır; eşitlemeyi açarsan «tamamlanamadı» der.
 
 1. Giriş ve bağlantı (bir kez yaptıysan atla):
@@ -17,7 +19,7 @@ Eşitleme, kalıcı kota ve hesap silme bunlar olmadan çalışmaz. Uygulama yin
    ```
 2. Migration'ları uygula (iki dosya: `ai_quota`, `sync_records`). Komut önce ne yapacağını listeler, onay ister:
    ```powershell
-   npx supabase@latest db push
+   npx supabase@latest db push --remote
    ```
    Alternatif (CLI sorun çıkarırsa): Supabase panel → SQL Editor → `supabase/migrations/20261221000001_ai_quota.sql` ve `…000002_sync.sql` içeriğini sırayla yapıştır → Run.
 3. Fonksiyonları dağıt:
@@ -29,8 +31,9 @@ Eşitleme, kalıcı kota ve hesap silme bunlar olmadan çalışmaz. Uygulama yin
    ```
 4. Kalıcı kotayı aç (isteğe bağlı ama önerilir):
    ```powershell
-   npx supabase@latest secrets set QUOTA_STORE=db AI_MINUTE_LIMIT=30 AI_DAILY_LIMIT=200
+   npx supabase@latest secrets set QUOTA_STORE=db AI_MINUTE_LIMIT=10 AI_DAILY_LIMIT=50
    ```
+   Kapalı test değerleri: kişi başı dakikada 10, günde 50 istek. Ayarlanmazsa varsayılan 30 / 200.
    `SUPABASE_SERVICE_ROLE_KEY` Supabase tarafından fonksiyonlara otomatik verilir; elle girme.
 5. Kontrol: uygulamada Ayarlar → Bulut eşitlemesi → Aç → «Son eşitleme: …» görünmeli. Panel → Table Editor → `sync_records`'ta kayıtlar görünür (veri JSON).
 
@@ -58,7 +61,7 @@ Eşitleme, kalıcı kota ve hesap silme bunlar olmadan çalışmaz. Uygulama yin
 
 ## 4. Apple ile giriş ve iOS derlemesi (ücretli: Apple Developer Program, yıllık)
 App Store kuralı: Google ile giriş sunan uygulama Apple ile girişi de sunmalı. Mağazaya çıkmayacaksan Google'ı yalnız Android'de açmak da bir seçenek.
-1. https://developer.apple.com/programs → kayıt (ücretli, kimlik doğrulama birkaç gün sürebilir).
+1. **Yapıldı (23.12.2026).** https://developer.apple.com/programs → kayıt (ücretli, kimlik doğrulama birkaç gün sürebilir).
 2. Bundle ID: `com.akillinot.app` (`app.json`). Başkası almışsa mağazaya ilk yüklemeden önce `app.json`'da `ios.bundleIdentifier` ve `android.package`'ı değiştir (ör. `com.SOYADIN.akillinot`).
 3. Supabase → Authentication → Providers → Apple: Enable; «Client IDs» alanına `com.akillinot.app` yaz (yerel Apple girişi için yeterli; Services ID ve anahtar yalnız web akışı için gerekir).
 4. `.env.local`: `EXPO_PUBLIC_AUTH_APPLE=1`.
@@ -70,14 +73,43 @@ Expo Go bu yerel modülleri içermez. EAS bulutta derler; ücretsiz planda aylı
    ```powershell
    npx eas-cli@latest init
    ```
-2. **Supabase için yapıldı (22.12.2026).** Ortam değişkenleri: `.env.local` derlemeye girmez. EAS'a ekle (Project → Environment variables, «development» ve «preview» ortamları): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` ve istediğin `EXPO_PUBLIC_AUTH_*`. Bunlar herkese açık değerlerdir; **Anthropic anahtarını buraya koyma**.
+2. **Supabase için yapıldı (22.12.2026; `production` 23.12.2026).** Ortam değişkenleri: `.env.local` derlemeye girmez. EAS'a ekle (Project → Environment variables, «development» ve «preview» ortamları): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` ve istediğin `EXPO_PUBLIC_AUTH_*`. Bunlar herkese açık değerlerdir; **Anthropic anahtarını buraya koyma**.
 3. Android (ücretsiz):
    ```powershell
    npx eas-cli@latest build --profile development --platform android
    ```
    Bitince bağlantıdan APK'yı telefona/emülatöre kur. Sonra `npm run start:dev` ile geliştirme sunucusunu aç; kurulu uygulama sunucuya bağlanır. (`npm start` Expo Go içindir: `expo-dev-client` kurulu olduğu için `--go` ile başlatılır.)
-4. iOS (ücretli hesap): `npx eas-cli@latest device:create` ile iPhone'u kaydet, sonra `--platform ios`.
+4. iOS (ücretli hesap). Sıra önemli: derleme yalnız önceden kaydedilmiş telefonlara kurulur.
+   1. iPhone'u kaydet; çıkan bağlantıyı/QR'ı iPhone'da aç ve yönergeleri izle:
+      ```powershell
+      npx eas-cli@latest device:create
+      ```
+   2. Derle; Apple girişini terminalde sen yaparsın, sertifika ve profili EAS oluşturur:
+      ```powershell
+      npx eas-cli@latest build --profile development --platform ios
+      ```
+      Yeni üyelikte Apple'ın cihazı işlemesi 24–72 saat sürebilir; derleme bu yüzden hata verirse bekleyip tekrar dene.
+   3. QR ile iPhone'a kur. Ayarlar → Gizlilik ve Güvenlik → Geliştirici Modu'nu aç (telefon yeniden başlar).
+   4. `npm run start:dev` ile sunucuyu aç, kurulu uygulamadan bağlan.
 5. Test: TEST_PLAN T52–T54 (sesle yazma, kısayollar, widget).
+
+## 5A. TestFlight ile kapalı test (ücretli Apple hesabı; markete çıkmadan)
+Birkaç kişi uygulamayı bilgisayarsız kullanır. Kayıt kapalı kalır; yalnız senin açtığın hesaplar girer ve AI kullanır. Windows yeterlidir.
+1. Her kişi için hesap: Supabase panel → Authentication → Users → Add user → Create new user, **Auto Confirm** seçili.
+2. İzin listesi. Komut listeyi **baştan yazar**; kendi e-postan ve deneme hesabı da içinde olmalı:
+   ```powershell
+   npx supabase@latest secrets set "ALLOWED_EMAILS=sen@ornek.com,arkadas@ornek.com,deneme@ornek.com"
+   ```
+3. Derle ve gönder (Apple girişi sende; push anahtarı sorulursa «No»):
+   ```powershell
+   npx eas-cli@latest build --profile production --platform ios
+   ```
+   ```powershell
+   npx eas-cli@latest submit --platform ios
+   ```
+4. App Store Connect → uygulama → TestFlight: kendini iç test kullanıcısı, arkadaşlarını dış test grubuna ekle. Dış test için ilk sürüm Apple'ın beta incelemesinden geçer; deneme hesabının bilgilerini oraya sen gir.
+5. Davet etmeden önce iki hesapla ayrım kontrolü (T47) ve hesap silme (T46, deneme hesabıyla).
+6. Test sürümü 90 gün geçerlidir; sonra yeni derleme gerekir. Anthropic konsolunda aylık harcama limiti koy.
 
 ## 6. Mağaza (ücretli: Apple yıllık, Google Play tek seferlik)
 Yayın geri alınması zor bir adımdır; önce iç test önerilir (TestFlight / Play iç test kanalı).

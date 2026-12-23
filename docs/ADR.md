@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 23.12.2026 | Versiyon: 2.5 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 23.12.2026 | Versiyon: 2.6 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -205,6 +205,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Gerekçe: varsayılanların hepsi mevcut tek kullanıcı kurulumunu bozmaz; açmak kullanıcının bilinçli adımıdır.
 - Yeni bağımlılık: `expo-web-browser`, `expo-apple-authentication` (SDK 58).
 - Sonuç / sınırlar: Apple ile giriş ücretli Apple Developer hesabı ve geliştirme derlemesi ister (kullanıcı). Google girişi Google Cloud OAuth istemcisi ve Supabase sağlayıcı ayarı ister (ücretsiz, kullanıcı). SQL kuralları PGlite ile test edildi (`npm run test:db`); gerçek Supabase'de manuel kontrol T47.
+- Güncelleme (23.12.2026): Migration'lar canlıya uygulandı, `delete-account` dağıtıldı, `QUOTA_STORE=db` açıldı. Kapalı test için kota kişi başı dakikada 10, günde 50; kod varsayılanı 30 / 200 kaldı. Kayıt kapalı, erişim izin listesiyle sürüyor.
 
 ## ADR-021 — Bulut eşitleme: son yazan kazanır, silme kazanır (21.12.2026)
 - Bağlam: BL-10/BL-11. Local-first ilke korunmalı; eşitleme olmadan da uygulama tam çalışmalı. Seçenekler: CRDT kütüphanesi (Automerge vb.), hazır eşitleme servisi (PowerSync, ElectricSQL — ek hesap/ücret), Supabase tablosu + kendi basit protokolü.
@@ -247,6 +248,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Bağlam: BL-12. Mağaza hesapları ücretli/kimlik doğrulamalı; yayın geri dönüşü zor bir dış işlem → kullanıcıda.
 - Karar: `ios.bundleIdentifier` ve `android.package` = `com.akillinot.app` (mağazaya ilk yüklemeden önce değiştirilebilir); `usesAppleSignIn`; `ITSAppUsesNonExemptEncryption: false`; gereksiz depolama izinleri engellendi. `eas.json`: development (dev client, iç dağıtım, Android APK), preview, production (otomatik sürüm). `expo-dev-client`, `expo-system-ui` (Android koyu tema) eklendi; kullanılmayan `expo-document-picker` kaldırıldı. `expo-doctor` 20/20; Android prebuild denemesi başarılı (klasör silindi, CNG). Gizlilik politikası uygulamada ve `docs/GIZLILIK_POLITIKASI.md`; adım adım rehber `docs/DAGITIM_VE_HESAPLAR.md`.
 - Sonuç: iOS geliştirme/mağaza derlemesi Apple Developer Program (yıllık ücret) ister; Android iç test APK'sı ücretsiz EAS hesabıyla alınabilir, Play Console tek seferlik ücret ister.
+- Güncelleme (23.12.2026): Kullanıcı, mağazaya çıkmadan birkaç kişiyle test istedi → iPhone için TestFlight (`production` profili). `preview` (ad hoc) seçilmedi: her telefonun önceden kaydı ve Geliştirici Modu gerekir. Hesapları proje sahibi elle açar.
 
 ## ADR-026 — Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar (21.12.2026)
 - Bağlam: P8 Bölüm A testinden sonra kullanıcı, ana ekranda yazma alanı + «Yapılacaklar» + «Kategoriler» + «Son notlar» listelerinin alt alta durmasının okumayı ve not seçmeyi zorlaştırdığını bildirdi; karar öncesi araştırma istedi. Bulgular (çoğu blog/satıcı kaynağı, kontrollü çalışma yok): hızlı yakalama uygulamaları yakalamayı düzenlemeden ayırır; Todoist 3–5 sekmeli alt çubuk (Gelen Kutusu/Bugün/Yaklaşan/Göz at) kullanır; NN/g: üst düzey 3–5 hedef için alt sekme, iki ilgili görünüm için segment, akordeon ana içerik için uygun değil; ADHD rehberleri: ekran başına tek iş.
