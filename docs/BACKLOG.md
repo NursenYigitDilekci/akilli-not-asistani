@@ -1,5 +1,5 @@
 # Product Backlog — Kapsam dışı / gelecek iterasyonlar
-Tarih: 23.12.2026 | Versiyon: 2.6 | Durum: BL-01–BL-24 uygulandı (PRD 2.6); açık madde yok, BL-21, BL-22 ve BL-24'ün cihaz testi bekliyor. Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
+Tarih: 23.12.2026 | Versiyon: 2.7 | Durum: BL-01–BL-24 uygulandı (PRD 2.6); açık madde yok; BL-21, BL-22 ve BL-24 iPhone'da geçti (23.12.2026). Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
 
 Bu liste yalnızca konuşmada gündeme gelen veya mevcut mimarinin ileri aşamasında gerekli olacak konuları saklar. Öncelik sırası ve sürüm ataması kesin değildir. Backlog maddesi geliştirilecek diye otomatik olarak onaylanmış sayılmaz.
 

@@ -1,6 +1,6 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.30 | Tarih: 23.12.2026
-Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), toplu cihaz testi bekliyor.
+Versiyon: 1.31 | Tarih: 23.12.2026
+Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
 Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir teknik kavram öğrenmek ve kalıcı, test edilmiş bir çıktı elde etmek. Aşağıdaki iş paketleri PRD kapsamının geliştirme sırasıdır; yeni özellik eklemez. Her paketin içinde gerekirse 15–30 dakikalık küçük alt görevler çıkar. Süre tahmini veya teslim garantisi değildir.
@@ -20,7 +20,7 @@ Hızla gerçek telefonda görülebilen bir ürün oluşturmak; her adımda bir t
 | P9-UI | Alt sekmeli gezinme: Yaz / Yapılacaklar / Notlar, sade liste satırları (ADR-026) | Tamamlandı (21.12.2026, 360 test; T57 iPhone'da geçti) |
 | P10-UI | Tasarım incelemesi, ilk paket: otomatik kayıt, saklı kategori rengi, «Geri al», koyu tema başlığı, kontrast (ADR-027) | Tamamlandı (22.12.2026, 394 test; T58 iPhone'da geçti) |
 | P11-UI | Küçük arayüz rötuşları (BL-23) | Tamamlandı (22.12.2026, 396 test; T59 iPhone'da geçti). «⋯» menüsü kullanıcı isteğiyle geri alındı |
-| P12 | Serbest hatırlatma zamanı ve tek görev hatırlatması, «Bugün» listesi, sade not ekranı (BL-21, BL-22, BL-24; ADR-028, ADR-029) | Kod tamamlandı (23.12.2026, 419 test); Android emülatöründe denendi, iPhone testi (T60–T62) bekliyor |
+| P12 | Serbest hatırlatma zamanı ve tek görev hatırlatması, «Bugün» listesi, sade not ekranı (BL-21, BL-22, BL-24; ADR-028, ADR-029) | Kod tamamlandı (23.12.2026, 419 test); Android emülatöründe denendi, iPhone'da geçti (T60–T62); Android'de bildirime dokunma (C10) bekliyor |
 
 ## P0 — Çalışan iskelet
 - Mevcut proje klasörü ve kurulu araçları kontrol et. Windows/Node.js LTS/Expo/Git uyumu doğrula.
@@ -205,7 +205,7 @@ Kullanıcı isteği (23.12.2026): «Kalan paketlerin tamamını bitir, hepsini b
 | P12a | BL-21: serbest gün/saat, migration 8, tek görev hatırlatması, Android tam saat izni | Kod tamam |
 | P12b | BL-22: Yaz'da açılır «Bugün» listesi | Kod tamam |
 | P12c | BL-24: not ekranında satırlar ve alttan panel | Kod tamam |
-| P12d | Cihaz kontrolü T60–T62 | Emülatörde denendi (bildirime dokunma hariç); iPhone bekliyor |
+| P12d | Cihaz kontrolü T60–T62 | iPhone'da geçti (23.12.2026, kullanıcı); emülatörde denendi, bildirime dokunma geliştirme derlemesinde (C10) bekliyor |
 
 - Öğrenme: yerel bildirim planlama ve sistem sınırları, geriye uyumlu migration ve eşitleme alanı, modal panel.
 
