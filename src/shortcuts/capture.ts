@@ -28,3 +28,22 @@ export function captureUrl(scheme: string, text?: string): string {
   const base = `${scheme}://yaz`;
   return text === undefined || text === '' ? base : `${base}?metin=${encodeURIComponent(text)}`;
 }
+
+/**
+ * `yaz` bağlantısını metni bozulmayacak iç yola çevirir; başka bağlantıda `null`. expo-router
+ * parametreyi çözüp yeniden kodlamadan birleştiriyor: satır sonu ve «+» kayboluyor, «&» ve «#»
+ * sonrası kesiliyordu. `/` ile başlayan iç yola bu işlem uygulanmaz.
+ */
+export function captureRedirect(url: string): string | null {
+  const match = /^(?:akillinot:\/\/\/?|exps?:\/\/.*?\/--\/)yaz\/?\?(.*)$/.exec(url);
+  if (match === null) {
+    return null;
+  }
+  const params = new URLSearchParams(match[1]);
+  const query = ['metin', 't'].flatMap((key) => {
+    const value = params.get(key);
+    // `useLocalSearchParams` değeri bir kez daha çözer; «%50» bozulmasın diye % ayrıca kodlanır.
+    return value === null ? [] : [`${key}=${encodeURIComponent(value.replace(/%/g, '%25'))}`];
+  });
+  return `${CAPTURE_PATH}?${query.join('&')}`;
+}

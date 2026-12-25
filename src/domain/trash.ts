@@ -10,9 +10,9 @@ export function trashCutoff(now: Date): string {
   return new Date(now.getTime() - TRASH_RETENTION_DAYS * DAY_MS).toISOString();
 }
 
-/** «12 gün sonra kalıcı silinir»; son günde «Bugün kalıcı silinir». */
+/** «30 gün içinde kalıcı silinir»; süre dolana kadar en az 1 gün yazar. */
 export function trashRemainingLabel(trashedAt: string, now: Date): string {
   const end = Date.parse(trashedAt) + TRASH_RETENTION_DAYS * DAY_MS;
-  const days = Math.floor((end - now.getTime()) / DAY_MS);
-  return days <= 0 ? 'Bugün kalıcı silinir' : `${days} gün sonra kalıcı silinir`;
+  const days = Math.max(1, Math.ceil((end - now.getTime()) / DAY_MS));
+  return `${days} gün içinde kalıcı silinir`;
 }

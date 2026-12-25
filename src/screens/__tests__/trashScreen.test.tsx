@@ -54,8 +54,9 @@ it('silinen not listede ve aramada görünmez; 30 günü geçen kalıcı silinir
     { id: 'n2' },
   ]);
   const now = new Date('2026-12-25T10:00:00.000Z');
-  expect(trashRemainingLabel('2026-12-24T10:00:00.000Z', now)).toBe('29 gün sonra kalıcı silinir');
-  expect(trashRemainingLabel('2026-11-25T12:00:00.000Z', now)).toBe('Bugün kalıcı silinir');
+  expect(trashRemainingLabel('2026-12-24T10:00:00.000Z', now)).toBe('29 gün içinde kalıcı silinir');
+  expect(trashRemainingLabel('2026-11-25T12:00:00.000Z', now)).toBe('1 gün içinde kalıcı silinir');
+  expect(trashRemainingLabel('2026-12-25T09:59:00.000Z', now)).toBe('30 gün içinde kalıcı silinir');
 });
 
 it('cihaz verisi silinince çöp kutusu da boşalır', async () => {
