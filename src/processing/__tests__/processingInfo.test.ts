@@ -12,8 +12,8 @@ describe('processingInfo', () => {
   });
 
   it('gerçek AI ve henüz bilinmeyen motor', () => {
-    expect(processingStatusLabel('remote', 'claude')).toBe('Claude ile ayrılıyor');
+    expect(processingStatusLabel('remote', 'claude')).toBe('Yapay zekâ ile');
     expect(processingStatusLabel('remote', null)).toBe('Güvenli sunucu');
-    expect(processingNotice('remote', 'claude')).toMatch(/Claude yapay zekâsı/);
+    expect(processingNotice('remote', 'claude')).toMatch(/yapay zekâ kullanılıyor/);
   });
 });

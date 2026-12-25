@@ -17,7 +17,7 @@ export const AI_CONSENT_ITEMS: readonly string[] = [
   'Kaydettiğin giriş metni (ayrıştırılması için).',
   'Kategori adların ve kimlikleri (doğru kategoriyi seçebilmesi için).',
   'Elle başka kategoriye taşıdığın son en fazla 10 notun metni (örnek olarak, daha iyi sınıflandırma için).',
-  'Cihazının bugünkü tarihi («yarın», «cuma» gibi ifadeler için).',
+  'Cihazının bugünkü tarihi (“yarın”, “cuma” gibi ifadeler için).',
 ];
 
 /** Saklanan değer geçerli bir onay mı? */

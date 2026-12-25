@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 2.4 | Tarih: 23.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 2.5 | Tarih: 25.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -95,7 +95,7 @@ P4'te yerel şema değişmedi; sunucu tarafında veritabanı tablosu yoktur (not
 | Tablo | Değişiklik | Kurallar |
 |---|---|---|
 | `notes` | yeni `kind`, `due_date`, `completed_at`; indeks `(kind, completed_at, due_date)` | `kind` ∈ {`note`, `task`}, varsayılan `note`; `due_date` `YYYY-MM-DD` (yerel gün) veya NULL; `completed_at` yalnız görevde dolu (uygulama kuralı; nota çevrilince silinir). |
-| `app_settings` | yeni: `key` (PK), `value` | Küçük cihaz ayarları; kullanıcı notu içermez (`resurface_enabled`, `resurface_hidden_on`). |
+| `app_settings` | yeni: `key` (PK), `value` | Küçük cihaz ayarları (`resurface_enabled`, `resurface_hidden_on`). `capture_draft` dışında kullanıcı metni içermez: o, Yaz alanının kaydedilmemiş taslağıdır; eşitlenmez ve dışa aktarılmaz (ADR-031). |
 
 İşleme sözleşmesi: istek `today` (isteğe bağlı) taşır; yanıt notu `kind` ve `dueDate` taşır. Eksik/geçersiz alanlar not/tarihsiz sayılır (geriye uyumlu).
 

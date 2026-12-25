@@ -29,7 +29,7 @@ export function processorLabel(kind: ProcessorKind, engine: RemoteEngine | null 
 export function blockedMessage(reason: BlockReason): string {
   switch (reason) {
     case 'signed_out':
-      return 'Gerçek AI işleme için giriş yap; notların bu arada cihazda bekliyor.';
+      return 'Yazdıkların kaydedildi, telefonunda bekliyor. Kategorilere ayrılmaları için giriş yap.';
     case 'forbidden':
       return 'Bu hesabın sunucuyu kullanma izni yok; girişler cihazda bekliyor.';
     case 'consent':
@@ -86,7 +86,10 @@ export function outcomeMessage(
     case 'failed':
       return {
         kind: 'error',
-        text: `${prefix}${failureReasonMessage(outcome.reason)} Giriş «İşlenemedi» olarak bekliyor; tekrar deneyebilir veya not olarak kaydedebilirsin.`,
+        text:
+          outcome.reason === 'too_long'
+            ? 'Metin çok uzun olduğu için ayrılamadı. Kaybolmadı; aşağıdan not olarak kaydedebilirsin.'
+            : `${prefix}${failureReasonMessage(outcome.reason)} Yazdığın kaybolmadı; aşağıdan tekrar deneyebilir veya not olarak kaydedebilirsin.`,
       };
     case 'blocked':
       return { kind: 'error', text: blockedMessage(outcome.reason) };

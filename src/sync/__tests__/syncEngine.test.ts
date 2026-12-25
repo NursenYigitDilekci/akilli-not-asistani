@@ -9,6 +9,7 @@ import {
   deleteNote,
   getNote,
   moveNote,
+  restoreNotes,
   setNoteKind,
   setNoteReminder,
   updateNoteText,
@@ -192,6 +193,24 @@ describe('bulut eşitleme (BL-11)', () => {
     expect(await notes(a)).toEqual([]);
     expect(await notes(b)).toEqual([]);
     expect(server.rows.get(`${USER}|note|n1`)?.deleted).toBe(true);
+  });
+
+  it('silme «Geri al» ile alınırsa not yeni kimlikle iki cihazda da durur (ADR-031)', async () => {
+    await addNote(a, 'n1', 'Süt al', INBOX_CATEGORY_ID);
+    await enableSync(a, USER);
+    await syncOnce(deps(a));
+    await enableSync(b, USER);
+    await syncOnce(deps(b));
+
+    const deleted = await deleteNote(a, 'n1');
+    await syncOnce(deps(a)); // Silme, geri almadan önce sunucuya gitmiş olabilir.
+    await restoreNotes(a, deleted === null ? [] : [deleted], () => 'n2');
+    await syncOnce(deps(a));
+    await syncOnce(deps(b));
+    await syncOnce(deps(a));
+    const expected = [{ id: 'n2', text: 'Süt al', category_id: INBOX_CATEGORY_ID }];
+    expect(await notes(a)).toEqual(expected);
+    expect(await notes(b)).toEqual(expected);
   });
 
   it('çakışmada son yazan kazanır; yerelde daha yeni değişiklik ezilmez', async () => {

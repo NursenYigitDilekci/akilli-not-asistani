@@ -18,6 +18,7 @@ import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import type { NoteInput } from '../domain/noteInput';
 import { useLocalQuery } from '../hooks/useLocalQuery';
+import { useNoteUndo } from '../hooks/useNoteUndo';
 import { useProcessing } from '../processing/ProcessingProvider';
 import { type Palette, useThemedStyles } from '../ui/theme';
 
@@ -59,6 +60,7 @@ export function CategoryScreen({ categoryId }: Props) {
   });
   const { state, run } = useProcessing();
   const db = useDatabase();
+  const offerUndo = useNoteUndo();
   const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
 
@@ -83,8 +85,8 @@ export function CategoryScreen({ categoryId }: Props) {
     Alert.alert(
       'Tümünü sil',
       data.category?.isInbox === true
-        ? `Gelen Kutusu'ndaki ${ids.length} not kalıcı olarak silinecek. «İşlenemedi» kartları silinmez.`
-        : `«${data.category?.name ?? ''}» kategorisindeki ${ids.length} not kalıcı olarak silinecek. Kategori kalır.`,
+        ? `Gelen Kutusu'ndaki ${ids.length} not silinecek; hemen ardından geri alabilirsin. “İşlenemedi” kartları silinmez.`
+        : `“${data.category?.name ?? ''}” kategorisindeki ${ids.length} not silinecek; hemen ardından geri alabilirsin. Kategori kalır.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
         {
@@ -103,7 +105,7 @@ export function CategoryScreen({ categoryId }: Props) {
     deletingRef.current = true;
     setDeleting(true);
     try {
-      await deleteNotesInCategory(db, categoryId, ids);
+      offerUndo(await deleteNotesInCategory(db, categoryId, ids));
     } catch {
       Alert.alert('Silinemedi', 'Notlar silinemedi. Tekrar dene.');
     } finally {
@@ -121,7 +123,7 @@ export function CategoryScreen({ categoryId }: Props) {
       disabled={deleting}
       accessibilityRole="button"
       accessibilityState={{ disabled: deleting }}
-      accessibilityHint="Bu kategorideki notları onaydan sonra kalıcı olarak siler"
+      accessibilityHint="Bu kategorideki notları onaydan sonra siler"
       hitSlop={8}
       style={({ pressed }) => [styles.deleteAll, pressed && styles.deleteAllPressed]}
     >

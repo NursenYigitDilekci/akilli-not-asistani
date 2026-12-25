@@ -4,6 +4,7 @@ import {
   type NoteInput,
   type NoteInputStatus,
 } from '../domain/noteInput';
+import { matchesSearch, searchTerms } from '../domain/search';
 import type { AppDatabase, SqlExecutor } from './database';
 import { INBOX_CATEGORY_ID } from './schema';
 
@@ -81,6 +82,23 @@ export async function listFailedInputs(db: SqlExecutor): Promise<NoteInput[]> {
      ORDER BY created_at DESC, id DESC`,
   );
   return rows.map(toNoteInput);
+}
+
+/**
+ * Henüz notlara ayrılmamış girişlerde (bekleyen ve işlenemedi) arama; en yenisi önce (ADR-031).
+ * Eşleştirme not aramasıyla aynı Türkçe harf kurallarını kullanır.
+ */
+export async function searchOpenInputs(db: SqlExecutor, query: string): Promise<NoteInput[]> {
+  const terms = searchTerms(query);
+  if (terms.length === 0) {
+    return [];
+  }
+  const rows = await db.getAll<NoteInputRow>(
+    `SELECT ${COLUMNS} FROM note_inputs
+     WHERE status IN ('pending', 'failed')
+     ORDER BY created_at DESC, id DESC`,
+  );
+  return rows.filter((row) => matchesSearch(row.raw_text, terms)).map(toNoteInput);
 }
 
 /** Bekleyen girişler, en eskisi önce (testler ve sıralı işleme). */

@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 23.12.2026 | Versiyon: 2.9 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 25.12.2026 | Versiyon: 3.0 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -310,6 +310,19 @@ Durum: Kabul edildi (23.12.2026, kullanıcı onayıyla).
   - **Anlatım:** `/help`, metni `src/domain/helpGuide.ts`.
 - Sonuç: Yeni bağımlılık ve sunucu değişikliği yok. Davranış değişirse ipucu ve anlatım metinleri de güncellenmelidir.
 - Güncelleme (23.12.2026, boş test modu; kullanıcı onayıyla): verisi olan telefonda göstergeleri denemek için `npm run start:bos` eklendi (`scripts/startEmpty.mjs`, `src/data/testMode.ts`). Uygulama ayrı bir veritabanı dosyası (`akilli-not-test.db`) açar; komut her çalıştığında boşalır, uygulama kapatılıp açılınca korunur. Yalnız geliştirme paketinde çalışır (`__DEV__`). Bu modda bulut eşitlemesi hiç çalışmaz. Sınırlar: giriş oturumu iki modda ortaktır; gerçek notların yerel hatırlatmaları test sırasında iptal olur, normal açılışta yeniden kurulur; giriş yapılıysa AI isteği gerçek kotadan düşer.
+
+## ADR-031 — Android geri bildirimi düzeltmeleri (25.12.2026)
+Durum: Kabul edildi (25.12.2026, kullanıcı onayıyla).
+- Bağlam: İlk gerçek Android telefonda (Samsung, üç tuşlu gezinme) test kullanıcısı yazdığı metni kaybetti, uzun metinde anlamsız hata gördü, bekleyen notunu aramada bulamadı ve ekran altının sistem tuşlarının arkasında kaldığını bildirdi.
+- Karar:
+  - **Taslak:** Android'in arka plandaki uygulamayı kapatması engellenemez; metin `app_settings.capture_draft`'a yazılır (500 ms ara ve arka plana geçiş). Giriş kaydı ve taslağın silinmesi tek transaction'dır. Eşitlenmez, dışa aktarılmaz.
+  - **Uzun metin:** Sunucu sınırı (4.000 karakter) değişmedi; aşan metin hiç gönderilmez. Neden veritabanına yazılmaz (`last_error` CHECK'i değişmesin, migration gerekmesin), metnin uzunluğundan türetilir; eski kartlar da doğru nedeni gösterir.
+  - **«Geri al»:** Not hemen silinir, içeriği yalnız bellekte tutulur ve yeni kimlikle geri yazılır. Alternatif olan aynı kimlikle geri yazma, eşitlemede «silme kazanır» kuralına (ADR-021) takılırdı; silmeyi geciktirme ise uygulama kapanınca silinmemiş not bırakırdı. Kalıcı çöp kutusu BL-29'da.
+  - **Android altı:** Alt boşluk kök yığında tek yerden verilir. `expo-navigation-bar` eklendi (`enforceContrast: false`): sistemin beyaz perdesi yalnız yerel ayarla kalkıyor, tuş rengi de uygulama temasını izlemeli. Yeni derleme gerekir.
+  - **Eşitleme:** Girişte kendiliğinden açılmaz, sorulur; notların buluta gitmesi kullanıcının kararıdır.
+  - **Ayarlar'da AI adı:** «Yapay zekâ» yazar; Claude ve Anthropic adı onay ekranında ve gizlilik politikasında kalır. Simülasyon etiketi değişmedi (ADR-014).
+  - Kullanıcıya görünen metinlerde « » yerine “ ” kullanılır.
+- Sonuç: Sunucu ve şema değişmedi. Bilinen sınır: tek girişten en çok 20 not çıkar; daha çok madde içeren kısa listelerde sonuç ölçülmedi.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

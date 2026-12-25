@@ -21,13 +21,20 @@ import { TaskControls } from '../components/TaskControls';
 import { listCategories } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
-import { deleteNote, getNote, moveNote, updateNoteText } from '../data/noteRepository';
+import {
+  type DeletedNote,
+  deleteNote,
+  getNote,
+  moveNote,
+  updateNoteText,
+} from '../data/noteRepository';
 import { INBOX_CATEGORY_ID } from '../data/schema';
 import { acceptCategorySuggestion, dismissCategorySuggestion } from '../data/suggestionRepository';
 import type { Category } from '../domain/category';
 import { noteErrorMessage, type Note } from '../domain/note';
 import { useAutosaveText } from '../hooks/useAutosaveText';
 import { useLocalQuery } from '../hooks/useLocalQuery';
+import { useNoteUndo } from '../hooks/useNoteUndo';
 import { expoTaskReminderApi } from '../notifications/expoReminderApi';
 import { syncNoteReminders } from '../notifications/noteReminderSync';
 import { type Palette, useThemedStyles } from '../ui/theme';
@@ -42,6 +49,7 @@ type Feedback = { kind: 'success' | 'error'; message: string };
 export function NoteScreen({ noteId }: Props) {
   const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
+  const offerUndo = useNoteUndo();
   const load = useCallback(
     async (exec: SqlExecutor): Promise<NoteDetail> => ({
       note: await getNote(exec, noteId),
@@ -121,7 +129,7 @@ export function NoteScreen({ noteId }: Props) {
         const result = await moveNote(db, noteId, category.id, new Date().toISOString());
         setFeedback(
           result.ok
-            ? { kind: 'success', message: `«${category.name}» kategorisine taşındı.` }
+            ? { kind: 'success', message: `“${category.name}” kategorisine taşındı.` }
             : { kind: 'error', message: noteErrorMessage(result.error) },
         );
       } catch {
@@ -153,8 +161,8 @@ export function NoteScreen({ noteId }: Props) {
               ? {
                   kind: 'success',
                   message: result.created
-                    ? `«${result.categoryName}» oluşturuldu ve not taşındı.`
-                    : `«${result.categoryName}» kategorisine taşındı.`,
+                    ? `“${result.categoryName}” oluşturuldu ve not taşındı.`
+                    : `“${result.categoryName}” kategorisine taşındı.`,
                 }
               : { kind: 'error', message: 'Öneri uygulanamadı.' },
           );
@@ -170,15 +178,16 @@ export function NoteScreen({ noteId }: Props) {
   }
 
   function confirmDelete() {
-    Alert.alert('Notu sil', 'Bu not kalıcı olarak silinecek.', [
+    Alert.alert('Notu sil', 'Bu not silinecek. Hemen ardından geri alabilirsin.', [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
         style: 'destructive',
         onPress: () =>
           void runExclusive(async () => {
+            let deleted: DeletedNote | null;
             try {
-              await deleteNote(db, noteId);
+              deleted = await deleteNote(db, noteId);
               // Silinen görevin kurulu hatırlatması kalmasın; kurulamazsa sonraki açılışta düzelir.
               void syncNoteReminders(db, expoTaskReminderApi).catch(() => undefined);
             } catch {
@@ -189,6 +198,9 @@ export function NoteScreen({ noteId }: Props) {
             editor.discard();
             allowLeave();
             router.back();
+            if (deleted !== null) {
+              offerUndo([deleted]);
+            }
           }),
       },
     ]);
@@ -263,7 +275,7 @@ export function NoteScreen({ noteId }: Props) {
 
         {suggestion !== null && (
           <View style={styles.suggestion}>
-            <Text style={styles.suggestionText}>AI önerisi: «{suggestion}» adlı kategori</Text>
+            <Text style={styles.suggestionText}>AI önerisi: “{suggestion}” adlı kategori</Text>
             <View style={styles.suggestionActions}>
               <Pressable
                 onPress={() => handleSuggestion(true)}

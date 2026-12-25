@@ -1,5 +1,5 @@
 # Product Backlog — Kapsam dışı / gelecek iterasyonlar
-Tarih: 24.12.2026 | Versiyon: 3.0 | Durum: BL-01–BL-25 uygulandı (PRD 2.8); açık madde: BL-26 (fotoğraftan not); BL-21, BL-22 ve BL-24 iPhone'da geçti (23.12.2026). Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
+Tarih: 25.12.2026 | Versiyon: 3.1 | Durum: BL-01–BL-25 uygulandı (PRD 2.8); açık maddeler: BL-26 (fotoğraftan not) ve test kullanıcısının önerileri BL-27–BL-35; BL-21, BL-22 ve BL-24 iPhone'da geçti (23.12.2026). Yalnız ücretli/hesap gerektiren dış adımlar proje sahibinde (aşağıda «Senin adımın»).
 
 Bu liste yalnızca konuşmada gündeme gelen veya mevcut mimarinin ileri aşamasında gerekli olacak konuları saklar. Öncelik sırası ve sürüm ataması kesin değildir. Backlog maddesi geliştirilecek diye otomatik olarak onaylanmış sayılmaz.
 
@@ -31,5 +31,14 @@ Bu liste yalnızca konuşmada gündeme gelen veya mevcut mimarinin ileri aşamas
 | BL-24 | Not ekranının sadeleşmesi | Tür, Tarih ve Kategori birer satır; dokununca alttan panel. Elle GG.AA.YYYY girişi kalkar (AC-32 değişir). (22.12.2026, tasarım incelemesi) **Uygulandı (23.12.2026, ADR-029).** |
 | BL-25 | İlk kullanım göstergeleri | Yeni kullanıcıya kısa yönlendirme: başlangıç kartı, tek seferlik ipuçları, yardım sayfası. (23.12.2026, kapalı test hazırlığı) **Uygulandı (23.12.2026, ADR-030).** |
 | BL-26 | Fotoğraftan not | Defter, kâğıt veya tahta fotoğrafındaki yazıyı metne çevirip Yaz alanına ekler; kaydetmez, kullanıcı düzeltip «Kaydet»e basar (D-24'teki sesle yazma gibi), sonra aynı ayrıştırma akışı. Öneri: okuma güvenli sunucu üzerinden Claude'un görsel girdisiyle; cihaz üstü tanıma ücretsiz ve gizli ama el yazısında zayıf kalabilir, Türkçe desteği denenmeli. Fotoğraf saklanmaz. Gerekenler: yeni PRD maddesi ve ADR, fotoğraf için ayrı onay ve gizlilik metni, kamera/galeri izni, ayrı kota ve boyut sınırı (sunucuda istek şu an en çok 32 KB), yeni TestFlight/APK derlemesi. Maliyet Claude kredisinden; ölçülmedi. (24.12.2026, proje sahibinin fikri) **Önerildi;** taslak plan: IMPLEMENTATION_PLAN P14. |
+| BL-27 | CSV dışa aktarma | JSON sıradan kullanıcıya yabancı; Excel'de açılan CSV (Türkçe karakter için UTF-8 BOM). JSON yedek olarak kalabilir. (25.12.2026, test kullanıcısı) **Önerildi; öncelikli.** |
+| BL-28 | Not sabitleme | Kullanıcı belli bir notu ana ekranda öne çıkarabilsin; «Eski notları hatırlat» rastgele seçiyor. Şema ve eşitleme alanı gerektirir. (25.12.2026, test kullanıcısı) **Önerildi; öncelikli.** |
+| BL-29 | Çöp kutusu | Silinenler bir süre (ör. 30 gün) saklanıp geri alınabilsin. Kısa süreli «Geri al» yapıldı (ADR-031); kalıcı kutu eşitlemedeki silme kuralını etkiler. (25.12.2026, test kullanıcısı) **Önerildi; öncelikli.** |
+| BL-30 | PDF dışa aktarma | Notları okunur PDF olarak paylaşma. (25.12.2026, test kullanıcısı) **Önerildi.** |
+| BL-31 | Notu sesli dinleme | Telefonun kendi seslendirmesiyle, ücretsiz ve cihazda. (25.12.2026, test kullanıcısı) **Önerildi.** |
+| BL-32 | Renk temaları | Açık/koyu dışında renk seçenekleri; görünümün ayrışması. (25.12.2026, test kullanıcısı) **Önerildi.** |
+| BL-33 | Görselli tanıtım | «Nasıl kullanılır?» yerine/yanında adım adım, görselli anlatım. ADR-030 açılışta kaydırmalı tanıtımı reddetmişti; yalnız yardım sayfasında olabilir. (25.12.2026, test kullanıcısı) **Önerildi.** |
+| BL-34 | Ortak notlar | Başka kişilerle not paylaşma; davet, yetki ve çakışma kuralları gerektiren büyük iş. (25.12.2026, test kullanıcısı) **Önerildi.** |
+| BL-35 | Uzun metni bölerek işleme | 4.000 karakteri veya 20 maddeyi aşan girişin parçalara ayrılıp işlenmesi. Şu an yalnız uyarı var (ADR-031). (25.12.2026) **Önerildi.** |
 
 Uygulanan maddeler tarihçe için listede kalır. Açık maddeler «Önerildi» olarak işaretlidir. Yeni özellikler bu listeye alınır. İlk MVP bitmeden kapsam değişikliği gerekiyorsa PRD ve ADR'de etkisi belirtilip proje sahibi onayı alınır.

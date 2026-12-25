@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
 import { useDatabase } from '../data/DatabaseProvider';
-import { disableSync, enableSync, getSyncStatus, type SyncStatus } from '../sync/syncEngine';
-import { currentUserId, useSync } from '../sync/SyncProvider';
+import { disableSync, getSyncStatus, type SyncStatus } from '../sync/syncEngine';
+import { useSync } from '../sync/SyncProvider';
+import { useEnableSync } from '../sync/useEnableSync';
 import { font, type Palette, spacing, useThemedStyles } from '../ui/theme';
 import { Button, FeedbackText } from './Buttons';
 import { SettingBox } from './ChoiceGroup';
@@ -28,7 +29,8 @@ function formatTime(iso: string): string {
 export function SyncSetting() {
   const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
-  const { session, client } = useAuth();
+  const { session } = useAuth();
+  const { enable } = useEnableSync();
   const { running, lastOutcome, syncNow } = useSync();
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,40 +55,13 @@ export function SyncSetting() {
   }, [db, lastOutcome, running]);
 
   async function turnOn(rebind = false) {
-    if (client === null || session === null) {
-      router.push('/account');
-      return;
-    }
     setBusy(true);
     try {
-      const userId = await currentUserId(client);
-      if (userId === null) {
-        router.push('/account');
-        return;
-      }
-      const result = await enableSync(db, userId, { rebind });
-      if (result === 'other_account') {
-        askRebind();
-        return;
-      }
-      await syncNow();
-    } catch {
-      Alert.alert('Açılamadı', 'Eşitleme açılamadı. Bağlantını kontrol edip tekrar dene.');
+      await enable(rebind);
     } finally {
       setBusy(false);
       await refresh();
     }
-  }
-
-  function askRebind() {
-    Alert.alert(
-      'Bu telefon başka bir hesaba bağlı',
-      'Daha önce başka bir hesapla eşitlendi. Bu hesaba bağlarsan telefondaki notlar bu hesaba da gönderilir. Devam edilsin mi?',
-      [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Bu hesaba bağla', onPress: () => void turnOn(true) },
-      ],
-    );
   }
 
   async function turnOff() {
@@ -138,7 +113,7 @@ export function SyncSetting() {
             disabled={busy || running}
             onPress={() => void syncNow().then(refresh)}
           />
-          {otherAccount && <Button label="Bu hesaba bağla" disabled={busy} onPress={askRebind} />}
+          {otherAccount && <Button label="Bu hesaba bağla" disabled={busy} onPress={() => void turnOn()} />}
           <Button
             label="Eşitlemeyi kapat"
             variant="secondary"

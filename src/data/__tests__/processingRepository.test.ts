@@ -76,7 +76,7 @@ describe('applyProcessingResult', () => {
       now: T1,
       newId: idGenerator(),
     });
-    expect(result).toEqual({ kind: 'applied', created: 3, inInbox: 0 });
+    expect(result).toMatchObject({ kind: 'applied', created: 3, inInbox: 0 });
     expect((await listNotesByCategory(db, 'm')).map((n) => n.text)).toEqual(['Süt al']);
     expect((await listNotesByCategory(db, 'i')).map((n) => n.text)).toEqual(["Zehra'ya mail at"]);
     expect((await listNotesByCategory(db, 'e')).map((n) => n.text)).toEqual(['Çamaşırları kurut']);
@@ -128,7 +128,7 @@ describe('applyProcessingResult', () => {
       now: T1,
       newId: idGenerator(),
     });
-    expect(result).toEqual({ kind: 'applied', created: 2, inInbox: 1 });
+    expect(result).toMatchObject({ kind: 'applied', created: 2, inInbox: 1 });
     expect((await listNotesByCategory(db, INBOX_CATEGORY_ID)).map((n) => n.text)).toEqual([
       'Kitabı geri ver',
     ]);
@@ -158,7 +158,7 @@ describe('applyProcessingResult', () => {
       now: T1,
       newId: idGenerator(),
     });
-    expect(result).toEqual({ kind: 'applied', created: 3, inInbox: 1 });
+    expect(result).toMatchObject({ kind: 'applied', created: 3, inInbox: 1 });
     expect((await listNotesByCategory(db, INBOX_CATEGORY_ID)).map((n) => n.text)).toEqual([
       'Çamaşırları kurut',
     ]);

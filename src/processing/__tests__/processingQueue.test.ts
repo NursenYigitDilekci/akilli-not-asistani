@@ -12,6 +12,7 @@ import {
 } from '../../data/noteInputRepository';
 import { listNotesByCategory, listRecentNotes, moveNote } from '../../data/noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
+import { inputFailureMessage, MAX_AI_TEXT_LENGTH } from '../../domain/noteInput';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
 import { createMockProcessor } from '../mockProcessor';
 import { ProcessorAuthError, type NoteProcessor, type ProcessRequest } from '../processor';
@@ -180,7 +181,20 @@ describe('işleme kuyruğu', () => {
         inputId: expect.any(String),
         created: 1,
         inInbox: 0,
+        noteIds: [expect.any(String)],
       });
+    });
+
+    it('sınırı aşan metin işlemciye gönderilmez; nedeni açıkça «çok uzun» olur (ADR-031)', async () => {
+      const id = await addInput(db, 'a'.repeat(MAX_AI_TEXT_LENGTH + 1));
+      const processor = createMockProcessor({ delayMs: 0 });
+      const process = jest.spyOn(processor, 'process');
+      const queue = createProcessingQueue(makeDeps(db, processor, clock));
+      await queue.run();
+      expect(process).not.toHaveBeenCalled();
+      expect(queue.getState().lastOutcome).toEqual({ kind: 'failed', inputId: id, reason: 'too_long' });
+      const [failed] = await listFailedInputs(db);
+      expect(inputFailureMessage(failed)).toMatch(/kadar uzun/);
     });
 
     it("T05: #bilinmeyen işaretli not Gelen Kutusu'na, kategori oluşmaz", async () => {

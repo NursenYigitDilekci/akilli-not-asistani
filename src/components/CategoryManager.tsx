@@ -113,7 +113,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
       category.noteCount > 0
         ? `İçindeki ${category.noteCount} not Gelen Kutusu'na taşınacak.`
         : 'Kategoride not yok.';
-    Alert.alert('Kategoriyi sil', `«${category.name}» silinecek. ${notesLine}`, [
+    Alert.alert('Kategoriyi sil', `“${category.name}” silinecek. ${notesLine}`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',

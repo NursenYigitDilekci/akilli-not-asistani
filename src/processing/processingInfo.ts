@@ -8,7 +8,7 @@ export function processingNotice(kind: ProcessorKind, engine: RemoteEngine | nul
   }
   const engineText =
     engine === 'claude'
-      ? 'Claude yapay zekâsı kullanılıyor'
+      ? 'yapay zekâ kullanılıyor'
       : engine === 'mock'
         ? 'sunucu şu an simülasyon modunda; gerçek yapay zekâ değildir'
         : 'işleme motoru ilk işlemde gösterilir';
@@ -22,7 +22,7 @@ export function processingStatusLabel(kind: ProcessorKind, engine: RemoteEngine 
   }
   switch (engine) {
     case 'claude':
-      return 'Claude ile ayrılıyor';
+      return 'Yapay zekâ ile';
     case 'mock':
       return 'Sunucu simülasyonu';
     case null:

@@ -29,7 +29,7 @@ export function TasksScreen() {
         ) : groups.length === 0 ? (
           openTasks.status === 'ready' && (
             <View style={styles.empty}>
-              <EmptyState message="Açık görevin yok. «Yarın faturayı öde» gibi yazdığın işler burada görünür." />
+              <EmptyState message="Açık görevin yok. “Yarın faturayı öde” gibi yazdığın işler burada görünür." />
             </View>
           )
         ) : (

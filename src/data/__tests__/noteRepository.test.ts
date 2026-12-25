@@ -12,6 +12,7 @@ import {
   deleteNote,
   deleteNotesByIds,
   deleteNotesInCategory,
+  restoreNotes,
   getNote,
   listNotesByCategory,
   listRecentNotes,
@@ -241,9 +242,9 @@ describe('noteRepository', () => {
   });
 
   describe('deleteNote (AC-08)', () => {
-    it('notu siler; ikinci silme not_found döner', async () => {
-      expect(await deleteNote(db, 'n1')).toEqual({ ok: true });
-      expect(await deleteNote(db, 'n1')).toEqual({ ok: false, error: 'not_found' });
+    it('notu siler; ikinci silme null döner', async () => {
+      expect(await deleteNote(db, 'n1')).toMatchObject({ category_id: 'm' });
+      expect(await deleteNote(db, 'n1')).toBeNull();
       expect((await listRecentNotes(db)).map((n) => n.id)).toEqual(['n2']);
     });
   });
@@ -257,20 +258,20 @@ describe('noteRepository', () => {
     it('yalnız verilen kimlikleri siler; sonradan gelen not ve diğer kategoriler kalır', async () => {
       // Onaydan sonra arka planda Gelen Kutusu'na yeni not düştü: kullanıcı onu görmedi.
       await addNote(db, 'g3', 'Yeni gelen', INBOX_CATEGORY_ID, T9);
-      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toBe(2);
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toHaveLength(2);
       expect((await listNotesByCategory(db, INBOX_CATEGORY_ID)).map((n) => n.id)).toEqual(['g3']);
       expect(await getNote(db, 'n1')).not.toBeNull();
     });
 
     it('bu arada başka kategoriye taşınan notu silmez; tekrar çağrı mükerrer etki yapmaz', async () => {
       await moveNote(db, 'g2', 'm', T9);
-      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toBe(1);
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toHaveLength(1);
       expect(await getNote(db, 'g2')).not.toBeNull();
-      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toBe(0);
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, ['g1', 'g2'])).toHaveLength(0);
     });
 
     it('boş listede hiçbir şey yapmaz', async () => {
-      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, [])).toBe(0);
+      expect(await deleteNotesInCategory(db, INBOX_CATEGORY_ID, [])).toHaveLength(0);
       expect(await listNotesByCategory(db, INBOX_CATEGORY_ID)).toHaveLength(2);
     });
   });
@@ -279,11 +280,31 @@ describe('noteRepository', () => {
     it('yalnız verilen notları siler; sonradan eklenen not kalır; tekrar çağrı etkisiz', async () => {
       await addNote(db, 'g1', 'Kitabı geri ver', INBOX_CATEGORY_ID, T0);
       await addNote(db, 'g2', 'Yeni gelen', INBOX_CATEGORY_ID, T9);
-      expect(await deleteNotesByIds(db, ['n1', 'g1'])).toBe(2);
+      expect(await deleteNotesByIds(db, ['n1', 'g1'])).toHaveLength(2);
       expect(await getNote(db, 'n1')).toBeNull();
       expect(await getNote(db, 'g2')).not.toBeNull();
-      expect(await deleteNotesByIds(db, ['n1', 'g1'])).toBe(0);
-      expect(await deleteNotesByIds(db, [])).toBe(0);
+      expect(await deleteNotesByIds(db, ['n1', 'g1'])).toHaveLength(0);
+      expect(await deleteNotesByIds(db, [])).toHaveLength(0);
+    });
+  });
+
+  describe('restoreNotes («Geri al», ADR-031)', () => {
+    it('notu tüm alanlarıyla yeni kimlikle geri getirir', async () => {
+      await setNoteKind(db, 'n1', 'task', T9);
+      await setNoteDueDate(db, 'n1', '2026-12-30', T9);
+      const before = await getNote(db, 'n1');
+      const deleted = await deleteNote(db, 'n1');
+      await restoreNotes(db, deleted === null ? [] : [deleted], () => 'yeni');
+      expect(await getNote(db, 'n1')).toBeNull();
+      expect(await getNote(db, 'yeni')).toEqual({ ...before, id: 'yeni' });
+    });
+
+    it("kategori bu arada silindiyse not Gelen Kutusu'na döner", async () => {
+      const deleted = await deleteNotesByIds(db, ['n1']);
+      await db.run('UPDATE notes SET category_id = ? WHERE category_id = ?', [INBOX_CATEGORY_ID, 'm']);
+      await db.run("DELETE FROM categories WHERE id = 'm'");
+      await restoreNotes(db, deleted, () => 'yeni');
+      expect((await getNote(db, 'yeni'))?.categoryId).toBe(INBOX_CATEGORY_ID);
     });
   });
 });

@@ -74,8 +74,8 @@ export function SuggestionList({ suggestions, onChanged }: Props) {
             <Text style={styles.badge}>AI önerisi</Text>
             <Text style={styles.text}>
               {exists
-                ? `${count} not «${suggestion.name}» kategorisine uygun görünüyor.`
-                : `${count} not için yeni kategori: «${suggestion.name}»`}
+                ? `${count} not “${suggestion.name}” kategorisine uygun görünüyor.`
+                : `${count} not için yeni kategori: “${suggestion.name}”`}
             </Text>
             <View style={styles.actions}>
               <Pressable

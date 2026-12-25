@@ -8,6 +8,7 @@ import { AuthError, MIN_PASSWORD_LENGTH } from '../auth/authClient';
 import { parseCallbackUrl } from '../auth/pkce';
 import { Button, FeedbackText } from '../components/Buttons';
 import { useProcessing } from '../processing/ProcessingProvider';
+import { useEnableSync } from '../sync/useEnableSync';
 import { font, type Palette, radius, spacing, useColors, useThemedStyles } from '../ui/theme';
 
 type State =
@@ -30,6 +31,7 @@ export function AuthCallbackScreen() {
   const colors = useColors();
   const { client, session } = useAuth();
   const { run } = useProcessing();
+  const { offer } = useEnableSync();
   const search = useLocalSearchParams<{
     flow?: string;
     code?: string;
@@ -102,7 +104,12 @@ export function AuthCallbackScreen() {
     }
   }
 
-  const goHome = () => router.replace('/');
+  const goHome = () => {
+    router.replace('/');
+    if (flow === 'signup') {
+      void offer();
+    }
+  };
 
   return (
     <ScrollView

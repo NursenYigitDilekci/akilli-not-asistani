@@ -24,7 +24,8 @@ export type ApplyProcessingParams = {
 };
 
 export type ApplyProcessingResult =
-  | { kind: 'applied'; created: number; inInbox: number }
+  /** `noteIds`: yazılan notlar, girişteki sırayla. */
+  | { kind: 'applied'; created: number; inInbox: number; noteIds: string[] }
   /** Giriş silinmiş ya da zaten işlenmiş: sonuç atıldı, hiçbir şey yazılmadı (D-01, AC-19, AC-23). */
   | { kind: 'discarded' };
 
@@ -73,6 +74,7 @@ export async function applyProcessingResult(
     }
 
     let inInbox = 0;
+    const noteIds: string[] = [];
     for (const [index, note] of notes.entries()) {
       const categoryId = await resolveCategoryId(tx, note.categoryId);
       if (categoryId === INBOX_CATEGORY_ID) {
@@ -83,12 +85,14 @@ export async function applyProcessingResult(
       // Gelen Kutusu dediği notta tutulur.
       const suggested =
         note.categoryId === null ? (note.suggestedCategory?.trim() || null) : null;
+      const noteId = newId();
+      noteIds.push(noteId);
       await tx.run(
         `INSERT INTO notes
            (id, text, category_id, created_at, updated_at, kind, due_date, suggested_category)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          newId(),
+          noteId,
           note.text,
           categoryId,
           at,
@@ -99,6 +103,6 @@ export async function applyProcessingResult(
         ],
       );
     }
-    return { kind: 'applied', created: notes.length, inInbox } as const;
+    return { kind: 'applied', created: notes.length, inInbox, noteIds } as const;
   });
 }

@@ -44,10 +44,10 @@ export function onboardingSteps(facts: OnboardingFacts): OnboardingStep[] {
 /** Yerinde, bir kez gösterilen ipuçları. */
 export const HINTS = {
   sorted:
-    'Yazdıkların ayrıldı: işler Yapılacaklar’da, diğerleri Notlar’da. Yanlış yere gideni aç, «Kategori» satırından değiştir.',
+    'Yazdıkların ayrıldı: işler Yapılacaklar’da, diğerleri Notlar’da. Yanlış yere gideni aç, “Kategori” satırından değiştir.',
   inbox:
     'Uygun kategorisi bulunmayan notlar burada bekler. Notu açıp bir kategoriye taşıyabilirsin.',
-  task: 'Bu işi belirli bir saatte hatırlamak istersen «Hatırlatma» satırına dokun.',
+  task: 'Bu işi belirli bir saatte hatırlamak istersen “Hatırlatma” satırına dokun.',
 } as const;
 
 export type HintId = keyof typeof HINTS;

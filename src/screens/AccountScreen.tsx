@@ -9,6 +9,7 @@ import { Button, FeedbackText } from '../components/Buttons';
 import { useDatabase } from '../data/DatabaseProvider';
 import { wipeLocalData } from '../data/localDataRepository';
 import { resetSyncBinding } from '../sync/syncEngine';
+import { useEnableSync } from '../sync/useEnableSync';
 import { useProcessing } from '../processing/ProcessingProvider';
 import { font, type Palette, radius, spacing, useColors, useThemedStyles } from '../ui/theme';
 
@@ -30,6 +31,7 @@ export function AccountScreen() {
   const { config, client, session } = useAuth();
   const db = useDatabase();
   const { run } = useProcessing();
+  const { offer } = useEnableSync();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -74,8 +76,10 @@ export function AccountScreen() {
 
   const afterSignIn = () => {
     setPassword('');
-    setMessage({ kind: 'info', text: 'Giriş yapıldı. Bekleyen girişler işlenecek.' });
     run();
+    // Yeni giren kişi hesap ayarlarında kalmaz; notları Yaz ekranında işlenirken görür (ADR-031).
+    router.dismissTo('/');
+    void offer();
   };
 
   const signIn = () =>

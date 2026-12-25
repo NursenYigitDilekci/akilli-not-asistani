@@ -8,7 +8,7 @@ import {
   retryFailedInput,
   saveFailedInputAsNote,
 } from '../data/noteInputRepository';
-import { failureReasonMessage, type NoteInput } from '../domain/noteInput';
+import { inputFailureMessage, isTooLongForAi, type NoteInput } from '../domain/noteInput';
 import {
   type Palette,
   useThemedStyles,
@@ -18,6 +18,8 @@ type Props = {
   inputs: readonly NoteInput[];
   /** Bir işlemden sonra listeleri yenilemek ve (tekrar denemede) işlemeyi tetiklemek için. */
   onChanged: () => void | Promise<void>;
+  /** Giriş not olarak kaydedilince; ekran nota götüren satırı gösterir. */
+  onSavedAsNote?: (noteId: string) => void;
 };
 
 /**
@@ -26,7 +28,7 @@ type Props = {
  * Gelen Kutusu'na yazar) ve «Sil». Aynı anda tek işlem; veritabanı da yalnız `failed` durumundaki
  * girişi değiştirdiği için hızlı çift dokunma mükerrer sonuç üretmez.
  */
-export function FailedInputList({ inputs, onChanged }: Props) {
+export function FailedInputList({ inputs, onChanged, onSavedAsNote }: Props) {
   const styles = useThemedStyles(makeStyles);
   const db = useDatabase();
   const busyRef = useRef(false);
@@ -57,11 +59,15 @@ export function FailedInputList({ inputs, onChanged }: Props) {
 
   function handleSaveAsNote(input: NoteInput) {
     void runExclusive(async () => {
-      await saveFailedInputAsNote(db, {
+      const noteId = randomUUID();
+      const saved = await saveFailedInputAsNote(db, {
         id: input.id,
-        noteId: randomUUID(),
+        noteId,
         now: new Date().toISOString(),
       });
+      if (saved) {
+        onSavedAsNote?.(noteId);
+      }
     });
   }
 
@@ -87,9 +93,11 @@ export function FailedInputList({ inputs, onChanged }: Props) {
           <Text style={styles.text} numberOfLines={6}>
             {input.rawText.trim()}
           </Text>
-          <Text style={styles.reason}>{failureReasonMessage(input.lastError)}</Text>
+          <Text style={styles.reason}>{inputFailureMessage(input)}</Text>
           <View style={styles.actions}>
-            <Action label="Tekrar dene" disabled={busy} onPress={() => handleRetry(input)} />
+            {!isTooLongForAi(input.rawText) && (
+              <Action label="Tekrar dene" disabled={busy} onPress={() => handleRetry(input)} />
+            )}
             <Action
               label="Not olarak kaydet"
               disabled={busy}

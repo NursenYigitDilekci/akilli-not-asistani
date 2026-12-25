@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 23.12.2026 | Versiyon: 1.41 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, C kısmen geçti (TestFlight), B bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
+Tarih: 25.12.2026 | Versiyon: 1.42 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, C kısmen geçti (TestFlight), B bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -68,6 +68,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T61 | Yaz'da «Bugün» listesi: açma/kapama, tamamlama, «Tüm yapılacaklar», kapat/aç (otomatik: `components`, `taskGroups`) | Liste yerinde açılır; seçim hatırlanır; görev yoksa satır yok | AC-52, D-31 | P12 |
 | T62 | Not ekranı satırları ve panelleri: Tür, Tarih (takvim), Hatırlatma, Kategori; panel dışına dokunma; koyu tema (otomatik: `noteScreen`, `components`) | Seçim hemen kaydedilir; vazgeçince değişmez; okunur | AC-32, AC-53, D-32 | P12 |
 | T63 | İlk kurulum: «Başlarken» kartı (giriş, onay, kategori seçme, örnek), «Gizle», üç ipucu, «Nasıl kullanılır?»; mevcut veride kart yok (otomatik: `onboarding`, migration 9) | Adımlar işaretlenir, bitince kart kapanır ve geri gelmez; örnek kendiliğinden kaydedilmez | AC-54–AC-56, D-33 | P13 |
+| T64 | P15: taslak kapatıp açınca durur; 4.000+ karakterde uyarı ve not olarak kaydetme; bekleyen not aramada; tekil ve toplu silmede «Geri al»; girişten sonra Yaz ekranı ve eşitleme sorusu; Android'de Ayarlar ve not ekranının altı, tuşların arka planı (açık/koyu) (otomatik: `homeFeedback`, `draftRepository`, `syncEngine`) | AC-57–AC-62 sağlanır | AC-57–AC-62, D-34 | P15 |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -131,6 +132,8 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 23.12.2026 | T47 canlı, iki gerçek hesabın kimliğiyle (salt okunur işlem, `authenticated` rolü; kullanıcı izniyle, Claude) | PASS | Kayıtlı hesap kendi 38 kaydını, 0 yabancı görüyor; ikinci hesap 38 kaydın 0'ını görüyor. Veri değişmedi (sonra da 38). Giriş ve REST katmanı bu kaydın dışında: `npm run test:hesap` isteğe bağlı |
 | 23.12.2026 | TestFlight kapalı testi, 1.0.0 (5), ilk iç test kullanıcısı (kendi iPhone'u; proje sahibinin aktardığı bildirim) | PASS (genel kullanım) | Uygulamayı kurdu ve sorunsuz kullanabiliyor; adım adım ayrıntı verilmedi, bu yüzden T63 girişsiz ilk kurulum adımları ayrıca doğrulanmış sayılmaz. Ayrıntılı geri bildirim bekleniyor |
 | 23.12.2026 | Android APK 1.0.0 (1), `preview` profili (Pixel 7 emülatörü, yayın derlemesi; Claude) | FAIL (kısmi) | **Geçti:** kurulum, açılış, imza (v2), «Başlarken» kartı, giriş ekranı, kaydetme ve yeniden açılışta kalıcılık (sentetik metin), `akillinot://yaz` metni alana ekliyor; çökme yok. **Kaldı:** «Başlarken» kartı açıkken klavye «Kaydet»i örtüyor, kaydırınca da ulaşılmıyor; klavye kapatılınca çalışıyor, kart gizliyken sorun yok. **Denenmedi:** giriş, AI, eşitleme, ses, widget, bildirim; gerçek telefon |
+| 24–25.12.2026 | Android APK, ilk gerçek telefon (Samsung; test kullanıcısı, proje sahibinin aktardığı bildirim) | FAIL (kısmi) | **Çalıştı:** kurulum, not kaydı, giriş, bekleyen notun ayrılması. **Kaldı:** kaydedilmemiş metnin kaybolması, uzun metinde «yanıt anlaşılamadı», not olarak kaydedince kalan hata, bekleyen notun aramada çıkmaması, ekran altının sistem tuşlarının arkasında kalması. P15'te ele alındı |
+| 25.12.2026 | P15 otomatik (`npx jest`: 52 dosya, 453 test; typecheck, lint, `npm run test:db` 8/8, iOS ve Android bundle) | PASS | Taslak, uzun metin, sonuç mesajları, arama, geri alma ve eşitleme. Görünüm hiçbir cihazda denenmedi; T64 NOT RUN |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

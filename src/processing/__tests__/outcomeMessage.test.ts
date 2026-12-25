@@ -7,10 +7,10 @@ describe('outcomeMessage', () => {
 
   it('oluşturulan not sayısını ve Gelen Kutusu payını simülasyon etiketiyle gösterir', () => {
     expect(
-      outcomeMessage({ kind: 'applied', inputId: 'x', created: 3, inInbox: 0 }, 'simülasyon'),
+      outcomeMessage({ kind: 'applied', inputId: 'x', created: 3, inInbox: 0, noteIds: [] }, 'simülasyon'),
     ).toEqual({ kind: 'info', text: 'Simülasyon: 3 not oluşturuldu.' });
     expect(
-      outcomeMessage({ kind: 'applied', inputId: 'x', created: 2, inInbox: 1 }, 'simülasyon'),
+      outcomeMessage({ kind: 'applied', inputId: 'x', created: 2, inInbox: 1, noteIds: [] }, 'simülasyon'),
     ).toEqual({
       kind: 'info',
       text: "Simülasyon: 2 not oluşturuldu (1 tanesi Gelen Kutusu'nda).",
@@ -19,7 +19,7 @@ describe('outcomeMessage', () => {
 
   it('gerçek AI sonucunda teknik etiket yoktur', () => {
     expect(
-      outcomeMessage({ kind: 'applied', inputId: 'x', created: 3, inInbox: 0 }, 'AI')?.text,
+      outcomeMessage({ kind: 'applied', inputId: 'x', created: 3, inInbox: 0, noteIds: [] }, 'AI')?.text,
     ).toBe('3 not oluşturuldu.');
   });
 
@@ -64,7 +64,7 @@ describe('outcomeMessage — P4', () => {
       outcomeMessage({ kind: 'blocked', inputId: 'x', reason: 'signed_out' }, 'sunucu'),
     ).toEqual({
       kind: 'error',
-      text: 'Gerçek AI işleme için giriş yap; notların bu arada cihazda bekliyor.',
+      text: 'Yazdıkların kaydedildi, telefonunda bekliyor. Kategorilere ayrılmaları için giriş yap.',
     });
     expect(
       outcomeMessage({ kind: 'blocked', inputId: 'x', reason: 'forbidden' }, 'sunucu')?.text,

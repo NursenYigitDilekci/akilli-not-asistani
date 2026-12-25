@@ -15,6 +15,7 @@ import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import { groupNotesByCategory } from '../domain/noteGroups';
 import { useLocalQuery } from '../hooks/useLocalQuery';
+import { useNoteUndo } from '../hooks/useNoteUndo';
 import { categoryColor } from '../ui/categoryColor';
 import {
   font,
@@ -52,6 +53,7 @@ export function NotesScreen() {
   // Son notlar boşken var olan notların hepsi açık görevdir (açık görevler burada gösterilmez, D-14).
   const openTaskCount = categories.data.reduce((sum, category) => sum + category.noteCount, 0);
   const db = useDatabase();
+  const offerUndo = useNoteUndo();
   const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
 
@@ -63,7 +65,7 @@ export function NotesScreen() {
     }
     Alert.alert(
       'Tümünü sil',
-      `Son notlardaki ${ids.length} not kalıcı olarak silinecek. Kategoriler ve Yapılacaklar'daki açık görevler kalır.`,
+      `Son notlardaki ${ids.length} not silinecek; hemen ardından geri alabilirsin. Kategoriler ve Yapılacaklar'daki açık görevler kalır.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Tümünü sil', style: 'destructive', onPress: () => void deleteRecent(ids) },
@@ -78,7 +80,7 @@ export function NotesScreen() {
     deletingRef.current = true;
     setDeleting(true);
     try {
-      await deleteNotesByIds(db, ids);
+      offerUndo(await deleteNotesByIds(db, ids));
     } catch {
       Alert.alert('Silinemedi', 'Notlar silinemedi. Tekrar dene.');
     } finally {
@@ -186,7 +188,7 @@ export function NotesScreen() {
               disabled={deleting}
               accessibilityRole="button"
               accessibilityState={{ disabled: deleting }}
-              accessibilityHint="Son notlardaki notları onaydan sonra kalıcı olarak siler"
+              accessibilityHint="Son notlardaki notları onaydan sonra siler"
               hitSlop={8}
               style={({ pressed }) => [styles.deleteAll, pressed && styles.deleteAllPressed]}
             >

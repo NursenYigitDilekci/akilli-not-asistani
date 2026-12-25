@@ -9,6 +9,7 @@ import {
 import { applyProcessingResult } from '../data/processingRepository';
 import { listCorrectionExamples } from '../data/noteRepository';
 import {
+  isTooLongForAi,
   MAX_AUTO_ATTEMPTS,
   retryDelayMs,
   type FailureReason,
@@ -32,7 +33,7 @@ import { validateProcessorOutput } from './validateOutput';
  */
 
 export type ProcessOutcome =
-  | { kind: 'applied'; inputId: string; created: number; inInbox: number }
+  | { kind: 'applied'; inputId: string; created: number; inInbox: number; noteIds: string[] }
   | { kind: 'discarded'; inputId: string }
   | {
       kind: 'retrying';
@@ -41,7 +42,8 @@ export type ProcessOutcome =
       attemptCount: number;
       nextAttemptAt: string;
     }
-  | { kind: 'failed'; inputId: string; reason: FailureReason }
+  /** `too_long`: metin sunucu sınırını aşıyor; hiç gönderilmedi. */
+  | { kind: 'failed'; inputId: string; reason: FailureReason | 'too_long' }
   /** Oturum yok veya hesap izinsiz: giriş bekliyor, deneme sayılmadı. */
   | { kind: 'blocked'; inputId: string; reason: BlockReason };
 
@@ -121,7 +123,7 @@ function callWithTimeout<T>(task: Promise<T>, timeoutMs: number, timers: Timers)
 }
 
 type Attempt =
-  | { kind: 'applied'; created: number; inInbox: number }
+  | { kind: 'applied'; created: number; inInbox: number; noteIds: string[] }
   | { kind: 'discarded' }
   | { kind: 'blocked'; reason: BlockReason }
   | { kind: 'error'; reason: FailureReason };
@@ -172,7 +174,12 @@ async function attempt(deps: ProcessingQueueDeps, input: NoteInput): Promise<Att
       newId,
     });
     return result.kind === 'applied'
-      ? { kind: 'applied', created: result.created, inInbox: result.inInbox }
+      ? {
+          kind: 'applied',
+          created: result.created,
+          inInbox: result.inInbox,
+          noteIds: result.noteIds,
+        }
       : { kind: 'discarded' };
   } catch {
     // Transaction geri alındı; giriş bekleyen olarak duruyor.
@@ -188,13 +195,18 @@ export async function processInput(
   deps: ProcessingQueueDeps,
   input: NoteInput,
 ): Promise<ProcessOutcome> {
-  const result = await attempt(deps, input);
+  // Sınırı aşan metin sunucuya gönderilmez (ADR-031); neden saklanmaz, metnin uzunluğundan bellidir.
+  const tooLong = isTooLongForAi(input.rawText);
+  const result: Attempt = tooLong
+    ? { kind: 'error', reason: 'malformed' }
+    : await attempt(deps, input);
   if (result.kind === 'applied') {
     return {
       kind: 'applied',
       inputId: input.id,
       created: result.created,
       inInbox: result.inInbox,
+      noteIds: result.noteIds,
     };
   }
   if (result.kind === 'discarded') {
@@ -215,7 +227,7 @@ export async function processInput(
     case 'gone':
       return { kind: 'discarded', inputId: input.id };
     case 'failed':
-      return { kind: 'failed', inputId: input.id, reason: result.reason };
+      return { kind: 'failed', inputId: input.id, reason: tooLong ? 'too_long' : result.reason };
     case 'retry':
       return {
         kind: 'retrying',

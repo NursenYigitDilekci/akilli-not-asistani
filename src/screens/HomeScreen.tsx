@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
-import { Link, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -15,9 +15,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../auth/AuthProvider';
+import { Button } from '../components/Buttons';
 import { FailedInputList } from '../components/FailedInputList';
 import { GettingStartedCard } from '../components/GettingStartedCard';
 import { Hint } from '../components/Hint';
+import { NoteList } from '../components/NoteList';
 import { PendingInputList } from '../components/PendingInputList';
 import { ResurfaceCard } from '../components/ResurfaceCard';
 import { Section } from '../components/Section';
@@ -25,14 +27,20 @@ import { TabHeader } from '../components/TabHeader';
 import { TodayPanel } from '../components/TodayPanel';
 import { VoiceInputButton } from '../components/VoiceInputButton';
 import { getAiConsentAt } from '../data/consentRepository';
+import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
+import { createPendingInputFromDraft } from '../data/draftRepository';
 import {
-  createPendingInput,
   deleteOpenInput,
   listFailedInputs,
   listPendingInputs,
 } from '../data/noteInputRepository';
-import { getResurfacedNote, listOpenTasks, type ResurfacedNote } from '../data/noteRepository';
+import {
+  getResurfacedNote,
+  listNotesByIds,
+  listOpenTasks,
+  type ResurfacedNote,
+} from '../data/noteRepository';
 import {
   finishOnboarding,
   getOnboardingData,
@@ -41,9 +49,15 @@ import {
 import { setSetting } from '../data/settingsRepository';
 import { localDateKey } from '../domain/localDate';
 import type { Note } from '../domain/note';
-import { isBlankNoteText, type NoteInput } from '../domain/noteInput';
+import {
+  isBlankNoteText,
+  isTooLongForAi,
+  MAX_AI_TEXT_LENGTH,
+  type NoteInput,
+} from '../domain/noteInput';
 import { EXAMPLE_TEXT, onboardingSteps } from '../domain/onboarding';
 import { RESURFACE_HIDDEN_ON_KEY } from '../domain/resurface';
+import { useDraftText } from '../hooks/useDraftText';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { parseCaptureText } from '../shortcuts/capture';
 import { useQuickActions } from '../shortcuts/useQuickActions';
@@ -67,7 +81,8 @@ import {
   useThemedStyles,
 } from '../ui/theme';
 
-type Feedback = { kind: 'success' | 'error'; message: string };
+/** `saved`: giriş kaydedildi; metin, girişin o anki durumuna göre seçilir. */
+type Feedback = { kind: 'saved'; inputId: string } | { kind: 'error'; message: string };
 
 const loadResurfaced = (db: Parameters<typeof getResurfacedNote>[0]) =>
   getResurfacedNote(db, new Date());
@@ -103,7 +118,6 @@ export function HomeScreen() {
   const { processorKind, processingId, offline, blocked, lastOutcome, version } =
     processing.state;
   const label = processorLabel(processorKind, engine);
-  const lastMessage = outcomeMessage(lastOutcome, label);
   const simulation = isSimulation(processorKind, engine);
 
   // Ekran her odaklandığında bekleyen girişlerin işlenmesini tetikle.
@@ -175,7 +189,7 @@ export function HomeScreen() {
     await reloadOnboarding();
   }
 
-  const [text, setText] = useState('');
+  const { text, setText, flush: flushDraft, clear: clearDraft } = useDraftText(db);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -183,6 +197,43 @@ export function HomeScreen() {
   const savingRef = useRef(false);
   // Aynı metnin tekrar denemesi aynı kimliği kullanır; böylece mükerrer giriş oluşmaz.
   const inputIdRef = useRef<string | null>(null);
+
+  // «Not olarak kaydet» ile oluşan son not ve yeni girişle geride kalan sonuç mesajı.
+  const [savedNoteId, setSavedNoteId] = useState<string | null>(null);
+  const [dismissedOutcome, setDismissedOutcome] = useState<string | null>(null);
+
+  // Sonuç mesajı, anlattığı giriş hâlâ o durumdayken görünür (ADR-031): silinen, not olarak
+  // kaydedilen veya yeniden denenen girişin hatası ekranda kalmaz.
+  const outcomeCurrent =
+    lastOutcome !== null &&
+    (lastOutcome.kind === 'failed'
+      ? failed.data.some((input) => input.id === lastOutcome.inputId)
+      : lastOutcome.kind === 'retrying'
+        ? pending.data.some((input) => input.id === lastOutcome.inputId)
+        : lastOutcome.inputId !== dismissedOutcome);
+  const lastMessage = outcomeCurrent ? outcomeMessage(lastOutcome, label) : null;
+
+  const newNoteKey =
+    savedNoteId ??
+    (outcomeCurrent && lastOutcome?.kind === 'applied' ? lastOutcome.noteIds.join('|') : '');
+  const loadNewNotes = useMemo(() => {
+    const ids = newNoteKey === '' ? [] : newNoteKey.split('|');
+    return (exec: SqlExecutor) => listNotesByIds(exec, ids);
+  }, [newNoteKey]);
+  const newNotes = useLocalQuery<Note[]>(loadNewNotes, []);
+
+  function handleSavedAsNote(noteId: string) {
+    setSavedNoteId(noteId);
+    setFeedback(null);
+  }
+
+  const savedText =
+    feedback?.kind !== 'saved' || lastOutcome?.inputId === feedback.inputId
+      ? null
+      : offline || blocked !== null
+        ? 'Kaydedildi ✓  Telefonunda bekliyor.'
+        : 'Kaydedildi ✓  Kategorilere ayrılıyor.';
+  const feedbackText = feedback?.kind === 'error' ? feedback.message : savedText;
 
   const saveDisabled = saving || isBlankNoteText(text);
 
@@ -213,7 +264,7 @@ export function HomeScreen() {
     setText((current) => appendDictation(current, spoken));
     setFeedback(null);
     inputIdRef.current = null;
-  }, []);
+  }, [setText, setFeedback]);
 
   function handleExample() {
     // Örnek yalnız alana eklenir; kaydetmek kullanıcının elindedir.
@@ -231,7 +282,13 @@ export function HomeScreen() {
     inputIdRef.current = id;
 
     try {
-      await createPendingInput(db, { id, rawText: text, createdAt: new Date().toISOString() });
+      // Yazılmakta olan taslak bitsin; yoksa silinen taslağın yerine yeniden yazılabilir.
+      await flushDraft();
+      await createPendingInputFromDraft(db, {
+        id,
+        rawText: text,
+        createdAt: new Date().toISOString(),
+      });
     } catch {
       // Metin alanda kalır; kullanıcı tekrar deneyebilir (AC-16).
       setFeedback({ kind: 'error', message: 'Kaydedilemedi. Metnin duruyor; tekrar dene.' });
@@ -242,8 +299,10 @@ export function HomeScreen() {
     }
 
     inputIdRef.current = null;
-    setText('');
-    setFeedback({ kind: 'success', message: 'Kaydedildi ✓  Kategorilere ayrılıyor.' });
+    clearDraft();
+    setFeedback({ kind: 'saved', inputId: id });
+    setSavedNoteId(null);
+    setDismissedOutcome(lastOutcome?.inputId ?? null);
     tapFeedback('success');
     savingRef.current = false;
     setSaving(false);
@@ -313,13 +372,10 @@ export function HomeScreen() {
             <View style={styles.blocked}>
               <Text style={styles.blockedText}>{blockedMessage(blocked)}</Text>
               {blockedAction(blocked) !== null && (
-                <Link
-                  href={blockedAction(blocked)?.href ?? '/account'}
-                  style={styles.headerLink}
-                  accessibilityRole="link"
-                >
-                  {blockedAction(blocked)?.label}
-                </Link>
+                <Button
+                  label={blockedAction(blocked)?.label ?? ''}
+                  onPress={() => router.push(blockedAction(blocked)?.href ?? '/account')}
+                />
               )}
             </View>
           )}
@@ -336,6 +392,13 @@ export function HomeScreen() {
             textAlignVertical="top"
             accessibilityLabel="Not metni"
           />
+
+          {isTooLongForAi(text) && (
+            <Text style={styles.tooLong} accessibilityLiveRegion="polite">
+              Bu metin yapay zekâyla ayrılamayacak kadar uzun ({text.length} / {MAX_AI_TEXT_LENGTH}{' '}
+              karakter). Ayrılması için iki parça halinde kaydet.
+            </Text>
+          )}
 
           <VoiceInputButton onText={handleDictation} disabled={saving} />
 
@@ -355,12 +418,12 @@ export function HomeScreen() {
             </Text>
           </Pressable>
 
-          {feedback !== null && (
+          {feedbackText !== null && (
             <Text
-              style={[styles.feedback, feedback.kind === 'error' && styles.feedbackError]}
+              style={[styles.feedback, feedback?.kind === 'error' && styles.feedbackError]}
               accessibilityLiveRegion="polite"
             >
-              {feedback.message}
+              {feedbackText}
             </Text>
           )}
           {lastMessage !== null && (
@@ -372,11 +435,27 @@ export function HomeScreen() {
             </Text>
           )}
 
+          {newNoteKey !== '' && newNotes.data.length > 0 && (
+            <Section title={savedNoteId !== null ? 'Not olarak kaydedildi' : 'Az önce eklenenler'}>
+              <NoteList
+                notes={newNotes.data}
+                compact
+                showCategory
+                emptyMessage=""
+                onChanged={newNotes.reload}
+              />
+            </Section>
+          )}
+
           {!showGettingStarted && onboarding.data?.hasNote === true && <Hint id="sorted" />}
 
           {failed.data.length > 0 && (
             <Section title="İşlenemedi">
-              <FailedInputList inputs={failed.data} onChanged={handleFailedChanged} />
+              <FailedInputList
+                inputs={failed.data}
+                onChanged={handleFailedChanged}
+                onSavedAsNote={handleSavedAsNote}
+              />
             </Section>
           )}
 
@@ -421,13 +500,6 @@ const makeStyles = (colors: Palette) =>
     padding: spacing.xl - 4,
     paddingBottom: spacing.xxl + 8,
   },
-  headerLink: {
-    marginLeft: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: font.small + 1,
-    fontWeight: '600',
-    color: colors.accent,
-  },
   badge: {
     marginTop: spacing.sm,
     alignSelf: 'flex-start',
@@ -454,11 +526,18 @@ const makeStyles = (colors: Palette) =>
     marginTop: spacing.md,
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.dangerSoft,
+    backgroundColor: colors.surfaceMuted,
   },
   blockedText: {
+    fontSize: font.small,
+    lineHeight: 20,
+    color: colors.text,
+  },
+  tooLong: {
+    marginTop: spacing.sm,
     fontSize: font.caption,
-    color: colors.danger,
+    lineHeight: 18,
+    color: colors.warning,
   },
   input: {
     marginTop: spacing.lg,

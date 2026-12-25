@@ -10,6 +10,7 @@ import {
 } from '../domain/resurface';
 import { matchesSearch, SEARCH_RESULT_LIMIT, searchTerms } from '../domain/search';
 import type { AppDatabase, SqlExecutor } from './database';
+import { INBOX_CATEGORY_ID } from './schema';
 import { getSetting } from './settingsRepository';
 
 type NoteRow = {
@@ -268,6 +269,18 @@ export async function getResurfacedNote(
   return { note, ageDays };
 }
 
+/** Verilen notlar, verilen sırayla; silinmiş olanlar atlanır (Yaz'daki «Az önce eklenenler»). */
+export async function listNotesByIds(db: SqlExecutor, ids: readonly string[]): Promise<Note[]> {
+  const notes: Note[] = [];
+  for (const id of ids) {
+    const note = await getNote(db, id);
+    if (note !== null) {
+      notes.push(note);
+    }
+  }
+  return notes;
+}
+
 export async function getNote(db: SqlExecutor, id: string): Promise<Note | null> {
   const row = await db.getFirst<NoteRow>(`${SELECT_NOTE} WHERE n.id = ?`, [id]);
   return row === null ? null : toNote(row);
@@ -346,27 +359,107 @@ export async function listCorrectionExamples(
   return rows.map((row) => ({ text: row.text, categoryId: row.category_id }));
 }
 
-/** Notu kalıcı siler (AC-08). Zaten yoksa not_found döner. */
-export async function deleteNote(db: SqlExecutor, id: string): Promise<NoteResult> {
-  const result = await db.run('DELETE FROM notes WHERE id = ?', [id]);
-  return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+/** «Geri al» için silinen notun içeriği. Yalnız bellekte tutulur; çubuk kapanınca unutulur. */
+export type DeletedNote = {
+  text: string;
+  category_id: string;
+  created_at: string;
+  updated_at: string;
+  kind: string;
+  due_date: string | null;
+  completed_at: string | null;
+  suggested_category: string | null;
+  category_corrected_at: string | null;
+  remind_at: string | null;
+};
+
+/** Notu siler ve içeriğini döner; not yoksa (veya verilen kategoride değilse) `null`. */
+async function takeNote(
+  tx: SqlExecutor,
+  id: string,
+  categoryId?: string,
+): Promise<DeletedNote | null> {
+  const row = await tx.getFirst<DeletedNote>(
+    `SELECT text, category_id, created_at, updated_at, kind, due_date, completed_at,
+            suggested_category, category_corrected_at, remind_at
+     FROM notes WHERE id = ?`,
+    [id],
+  );
+  if (row === null || (categoryId !== undefined && row.category_id !== categoryId)) {
+    return null;
+  }
+  await tx.run('DELETE FROM notes WHERE id = ?', [id]);
+  return row;
+}
+
+/** Notu siler (AC-08). Zaten yoksa `null` döner. */
+export async function deleteNote(db: AppDatabase, id: string): Promise<DeletedNote | null> {
+  return db.transaction((tx) => takeNote(tx, id));
+}
+
+/**
+ * Silinen notları geri getirir (ADR-031). Yeni kimlikle yazılır: eşitlemede silme her zaman
+ * kazandığı için (ADR-021) eski kimlik bir daha kullanılmaz. Kategori bu arada silindiyse not
+ * Gelen Kutusu'na döner. Tek transaction.
+ */
+export async function restoreNotes(
+  db: AppDatabase,
+  notes: readonly DeletedNote[],
+  newId: () => string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    for (const note of notes) {
+      const category = await tx.getFirst<{ id: string }>('SELECT id FROM categories WHERE id = ?', [
+        note.category_id,
+      ]);
+      await tx.run(
+        `INSERT INTO notes (id, text, category_id, created_at, updated_at, kind, due_date,
+           completed_at, suggested_category, category_corrected_at, remind_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newId(),
+          note.text,
+          category?.id ?? INBOX_CATEGORY_ID,
+          note.created_at,
+          note.updated_at,
+          note.kind,
+          note.due_date,
+          note.completed_at,
+          note.suggested_category,
+          note.category_corrected_at,
+          note.remind_at,
+        ],
+      );
+    }
+  });
 }
 
 /**
  * Verilen notları toplu siler (Notlar → Son notlar «Tümünü sil»). Yalnız kullanıcının onayladığı
- * kimlikler silinir; onay sırasında eklenen not silinmez. Tek transaction. Silinen sayıyı döner.
+ * kimlikler silinir; onay sırasında eklenen not silinmez. Tek transaction. Silinenleri döner.
  */
 export async function deleteNotesByIds(
   db: AppDatabase,
   noteIds: readonly string[],
-): Promise<number> {
+): Promise<DeletedNote[]> {
+  return takeNotes(db, noteIds);
+}
+
+async function takeNotes(
+  db: AppDatabase,
+  noteIds: readonly string[],
+  categoryId?: string,
+): Promise<DeletedNote[]> {
   if (noteIds.length === 0) {
-    return 0;
+    return [];
   }
   return db.transaction(async (tx) => {
-    let deleted = 0;
+    const deleted: DeletedNote[] = [];
     for (const id of noteIds) {
-      deleted += (await tx.run('DELETE FROM notes WHERE id = ?', [id])).changes;
+      const note = await takeNote(tx, id, categoryId);
+      if (note !== null) {
+        deleted.push(note);
+      }
     }
     return deleted;
   });
@@ -376,25 +469,12 @@ export async function deleteNotesByIds(
  * Bir kategorideki notları toplu siler (Gelen Kutusu «Tümünü sil», AC-29).
  * Yalnız verilen kimlikler silinir: onay sırasında arka planda aynı kategoriye eklenen not
  * kullanıcının görmediği bir not olduğu için silinmez. Notu başka kategoriye taşınmış kimlik de
- * silinmez. Tek transaction: hepsi silinir ya da hiçbiri. Silinen not sayısını döner.
+ * silinmez. Tek transaction: hepsi silinir ya da hiçbiri. Silinenleri döner.
  */
 export async function deleteNotesInCategory(
   db: AppDatabase,
   categoryId: string,
   noteIds: readonly string[],
-): Promise<number> {
-  if (noteIds.length === 0) {
-    return 0;
-  }
-  return db.transaction(async (tx) => {
-    let deleted = 0;
-    for (const id of noteIds) {
-      const result = await tx.run('DELETE FROM notes WHERE id = ? AND category_id = ?', [
-        id,
-        categoryId,
-      ]);
-      deleted += result.changes;
-    }
-    return deleted;
-  });
+): Promise<DeletedNote[]> {
+  return takeNotes(db, noteIds, categoryId);
 }
