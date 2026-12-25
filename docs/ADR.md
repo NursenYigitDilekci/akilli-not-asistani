@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 25.12.2026 | Versiyon: 3.2 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 25.12.2026 | Versiyon: 3.3 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -226,6 +226,7 @@ Durum: Kabul edildi (20.12.2026, kullanıcı onayıyla).
 - Sonuç: geliştirme derlemesi gerekir (EAS; iOS'ta ücretli hesap). İzin metinleri `app.json`.
 
 ## ADR-023 — Kısayollar, bağlantı ve Android widget (21.12.2026)
+- Güncelleme (25.12.2026): expo-router bağlantı parametresini bozuyordu (satır sonu, `+`, `&`, `#`, `%`). `src/app/+native-intent.ts`, `yaz` bağlantısını yol çözülmeden önce yeniden kodlar (`captureRedirect`); `%` ana ekrana kadar özel bir işaretle taşınır (`toCaptureParam`), çünkü parametre birden çok kez çözülür; diğer bağlantılara dokunmaz.
 - Bağlam: BL-02. iOS widget WidgetKit + App Group ister (ücretli hesap, `expo-widgets` deneysel); Android widget `react-native-android-widget` ile JS'te yazılır.
 - Karar:
   - `akillinot://yaz?metin=…` (`src/app/yaz.tsx`): metni temizler (kontrol karakterleri, 4000 karakter) ve alana **ekler**; otomatik kayıt yok (başka uygulama kullanıcıdan habersiz not oluşturamasın).

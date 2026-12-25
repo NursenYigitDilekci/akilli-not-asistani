@@ -9,6 +9,14 @@ export const CAPTURE_PATH = '/yaz';
 /** Bağlantıyla gelen metin için üst sınır (çok uzun bağlantılar kesilir). */
 export const MAX_CAPTURE_LENGTH = 4000;
 
+/** İç yolda «%» yerine geçen özel karakter; kaç kez çözülürse çözülsün değişmez. */
+const PERCENT_MARK = '\ue025';
+
+/** Metni yol parametresi olarak taşımaya hazırlar; `parseCaptureText` geri çevirir. */
+export function toCaptureParam(text: string): string {
+  return text.replaceAll('%', PERCENT_MARK);
+}
+
 /** Route parametresinden güvenli metin: dizi ise ilki, kontrol karakterleri atılır, kırpılır. */
 export function parseCaptureText(param: string | string[] | undefined): string | null {
   const raw = Array.isArray(param) ? param[0] : param;
@@ -16,7 +24,10 @@ export function parseCaptureText(param: string | string[] | undefined): string |
     return null;
   }
   // Satır sonu ve sekme dışındaki kontrol karakterleri atılır.
-  const cleaned = raw.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
+  const cleaned = raw
+    .replaceAll(PERCENT_MARK, '%')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .trim();
   if (cleaned === '') {
     return null;
   }
@@ -42,8 +53,8 @@ export function captureRedirect(url: string): string | null {
   const params = new URLSearchParams(match[1]);
   const query = ['metin', 't'].flatMap((key) => {
     const value = params.get(key);
-    // `useLocalSearchParams` değeri bir kez daha çözer; «%50» bozulmasın diye % ayrıca kodlanır.
-    return value === null ? [] : [`${key}=${encodeURIComponent(value.replace(/%/g, '%25'))}`];
+    // expo-router değeri birden çok kez çözer; «%50» harfe dönüşmesin diye «%» işaretle taşınır.
+    return value === null ? [] : [`${key}=${encodeURIComponent(toCaptureParam(value))}`];
   });
   return `${CAPTURE_PATH}?${query.join('&')}`;
 }

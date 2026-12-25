@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.42 | Tarih: 25.12.2026
+Versiyon: 1.43 | Tarih: 25.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P13 (ilk kullanım göstergeleri, ADR-030): kod tamam (434 test), iPhone'da geçti (23.12.2026, boş test modu). P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
@@ -255,7 +255,7 @@ Kullanıcı isteği (25.12.2026): test kullanıcısının bildirdiği 5 hata ve 
 |---|---|---|
 | P15a | Saklanan taslak, uzun metin uyarısı, kalan hata mesajı, bekleyenlerde arama, Android alt boşluğu ve çubuğu | Kod tamam |
 | P15b | Girişten sonra ana ekran ve eşitleme sorusu, «Az önce eklenenler», silmede «Geri al», metinler | Kod tamam |
-| P15c | Yeni Android derlemesi alındı (25.12.2026); cihaz kontrolü T64 | Cihaz testi bekliyor |
+| P15c | Yeni Android derlemesi alındı (25.12.2026); cihaz kontrolü T64 | Emülatörde geçti (kısmi); gerçek telefon ve hesapla giriş bekliyor |
 | P15d | «Gelen Kutusu» adı «Kategorisiz» oldu (ADR-032, migration 10) | Kod tamam |
 
 - Öğrenme: Android süreç ömrü ve taslak saklama, edge-to-edge ekran, eşitlemede silmeyi geri alma.
@@ -268,7 +268,7 @@ Kullanıcı isteği (25.12.2026): BL-27, BL-28 ve BL-29.
 | P16a | Excel için CSV dışa aktarma | Kod tamam |
 | P16b | «Öne çıkar» anahtarı ve Yaz'da «Öne çıkanlar» | Kod tamam |
 | P16c | 30 günlük çöp kutusu, migration 11 | Kod tamam |
-| P16d | Cihaz kontrolü T65 (yeni Android derlemesi gerekir) | Bekliyor |
+| P16d | Cihaz kontrolü T65; Android APK ve iOS 1.0.0 (6) derlendi (25.12.2026) | Emülatörde geçti; gerçek telefon bekliyor |
 
 - Öğrenme: yerel ve eşitlenen verinin ayrılması, geriye uyumlu alan ekleme.
 

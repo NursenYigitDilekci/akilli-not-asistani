@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { parseCaptureText } from '../shortcuts/capture';
+import { parseCaptureText, toCaptureParam } from '../shortcuts/capture';
 
 /**
  * `akillinot://yaz?metin=...` (BL-02): ana ekrana yönlendirir; metin varsa yazı alanına eklenir,
@@ -12,6 +12,6 @@ export default function CaptureRoute() {
   const text = parseCaptureText(params.metin);
   const [stamp] = useState(() => String(Date.now()));
   return (
-    <Redirect href={text === null ? '/' : { pathname: '/', params: { metin: text, t: stamp } }} />
+    <Redirect href={text === null ? '/' : { pathname: '/', params: { metin: toCaptureParam(text), t: stamp } }} />
   );
 }
