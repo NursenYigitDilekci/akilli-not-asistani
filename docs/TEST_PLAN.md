@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 25.12.2026 | Versiyon: 1.44 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, C kısmen geçti (TestFlight), B bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
+Tarih: 25.12.2026 | Versiyon: 1.45 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, C kısmen geçti (TestFlight), B bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -69,6 +69,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | T62 | Not ekranı satırları ve panelleri: Tür, Tarih (takvim), Hatırlatma, Kategori; panel dışına dokunma; koyu tema (otomatik: `noteScreen`, `components`) | Seçim hemen kaydedilir; vazgeçince değişmez; okunur | AC-32, AC-53, D-32 | P12 |
 | T63 | İlk kurulum: «Başlarken» kartı (giriş, onay, kategori seçme, örnek), «Gizle», üç ipucu, «Nasıl kullanılır?»; mevcut veride kart yok (otomatik: `onboarding`, migration 9) | Adımlar işaretlenir, bitince kart kapanır ve geri gelmez; örnek kendiliğinden kaydedilmez | AC-54–AC-56, D-33 | P13 |
 | T64 | P15: taslak kapatıp açınca durur; 4.000+ karakterde uyarı ve not olarak kaydetme; bekleyen not aramada; tekil ve toplu silmede «Geri al»; girişten sonra Yaz ekranı ve eşitleme sorusu; Android'de Ayarlar ve not ekranının altı, tuşların arka planı (açık/koyu) (otomatik: `homeFeedback`, `draftRepository`, `syncEngine`) | AC-57–AC-62 sağlanır | AC-57–AC-62, D-34 | P15 |
+| T65 | P16: CSV Excel'de açılır; not öne çıkarılır ve kaldırılır; silinen not çöp kutusundan geri gelir, kalıcı silinir (otomatik: `csv`, `exportRepository`, `trashScreen`, `noteScreen`, `homeFeedback`, `syncEngine`) | Tablo düzgün, not doğru yerde, onaysız kalıcı silme yok | AC-63–AC-66, D-35 | P16 |
 
 ## Sonuç kaydı
 | Tarih | Test | Sonuç | Not |
@@ -136,6 +137,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 25.12.2026 | P15 otomatik (`npx jest`: 52 dosya, 453 test; typecheck, lint, `npm run test:db` 8/8, iOS ve Android bundle) | PASS | Taslak, uzun metin, sonuç mesajları, arama, geri alma ve eşitleme. Görünüm hiçbir cihazda denenmedi; T64 NOT RUN |
 | 25.12.2026 | «Kategorisiz» adı, migration 10 (`npx jest`: 52 dosya, 455 test; typecheck, lint, `npm run test:db` 8/8) | PASS | Aynı adlı kullanıcı kategorisi ve notu korunur; eşitlemede sistem bölümü bozulmaz. Cihazda NOT RUN (T64 ile birlikte bakılır) |
 | 25.12.2026 | Android APK derlemesi (EAS `preview`, commit 974da7a; `expo-doctor` 20/20) | PASS (derleme) | İlk deneme paket kurulumunda durdu; kilit dosyası npm 10 ile onarılınca geçti. Telefonda açılmadı; T64 NOT RUN |
+| 25.12.2026 | P16 otomatik (`npx jest`: 54 dosya, 464 test; typecheck, lint, `npm run test:db` 8/8, `expo-doctor` 20/20, npm 10 kurulum denemesi, iOS ve Android bundle) | PASS | CSV biçimi, öne çıkarma, çöp kutusu, eşitleme ve eski sürüm uyumu. Hiçbir cihazda ve gerçek Excel'de denenmedi; T65 NOT RUN |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

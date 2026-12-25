@@ -3,7 +3,7 @@
  * @jest-environment node
  */
 import type { AppDatabase } from '../database';
-import { buildExport, EXPORT_FORMAT, exportFileName } from '../exportRepository';
+import { buildExport, EXPORT_FORMAT, exportFileName, exportToCsv } from '../exportRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../schema';
 import { openNodeDatabase } from '../testing/nodeDatabase';
 
@@ -56,6 +56,13 @@ describe('dışa aktarma', () => {
       }),
     ]);
     expect(data.pendingInputs.map((i) => i.id)).toEqual(['i1']);
-    expect(exportFileName(T)).toBe('akilli-not-2026-12-21.json');
+    expect(exportFileName(T, 'json')).toBe('akilli-not-2026-12-21.json');
+    expect(exportFileName(T, 'csv')).toBe('akilli-not-2026-12-21.csv');
+
+    const lines = exportToCsv(data).split('\r\n');
+    expect(lines[0]).toMatch(/^\uFEFFMetin;Kategori;Tür;Durum;Tarih;/);
+    expect(lines[1]).toMatch(/^Süt al;Market;Görev;Açık;2026-12-22;;;2026-12-21 \d\d:00;/);
+    expect(lines[2]).toMatch(/^Bekleyen metin;;Ayrılmamış giriş;/);
+    expect(lines).toHaveLength(4);
   });
 });

@@ -313,6 +313,31 @@ const MIGRATIONS: readonly Migration[] = [
       ]);
     },
   },
+  {
+    // Not öne çıkarma (BL-28) ve çöp kutusu (BL-29) (ADR-033). `pinned_at` eşitlenir;
+    // `trashed_notes` yalnız bu telefondadır ve tetikleyicisi yoktur.
+    version: 11,
+    up: async (tx) => {
+      await tx.exec(`
+        ALTER TABLE notes ADD COLUMN pinned_at TEXT;
+        CREATE TABLE trashed_notes (
+          id TEXT PRIMARY KEY NOT NULL,
+          trashed_at TEXT NOT NULL,
+          text TEXT NOT NULL,
+          category_id TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          due_date TEXT,
+          completed_at TEXT,
+          suggested_category TEXT,
+          category_corrected_at TEXT,
+          remind_at TEXT,
+          pinned_at TEXT
+        );
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

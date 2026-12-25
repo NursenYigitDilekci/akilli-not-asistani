@@ -28,6 +28,8 @@ export type NoteData = {
    * yazmıştır; yereldeki hatırlatma korunur.
    */
   remindAt?: string | null;
+  /** Öne çıkarma (BL-28); `remindAt` gibi, alan yoksa yereldeki değer korunur. */
+  pinnedAt?: string | null;
 };
 
 export type SyncRecord =
@@ -146,6 +148,12 @@ function parseNoteData(value: unknown): NoteData | null {
       suggestedCategory !== null && suggestedCategory.trim().length > 0 ? suggestedCategory : null,
     categoryCorrectedAt,
     remindAt: parseRemindAt(value.remindAt, noteKind),
+    pinnedAt:
+      value.pinnedAt === undefined
+        ? undefined
+        : isIsoTimestamp(value.pinnedAt)
+          ? value.pinnedAt
+          : null,
   };
 }
 

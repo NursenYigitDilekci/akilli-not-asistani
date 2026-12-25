@@ -21,6 +21,7 @@ import { GettingStartedCard } from '../components/GettingStartedCard';
 import { Hint } from '../components/Hint';
 import { NoteList } from '../components/NoteList';
 import { PendingInputList } from '../components/PendingInputList';
+import { PinnedNotes } from '../components/PinnedNotes';
 import { ResurfaceCard } from '../components/ResurfaceCard';
 import { Section } from '../components/Section';
 import { TabHeader } from '../components/TabHeader';
@@ -39,6 +40,7 @@ import {
   getResurfacedNote,
   listNotesByIds,
   listOpenTasks,
+  listPinnedNotes,
   type ResurfacedNote,
 } from '../data/noteRepository';
 import {
@@ -104,6 +106,7 @@ export function HomeScreen() {
   const failed = useLocalQuery<NoteInput[]>(listFailedInputs, []);
   const resurfaced = useLocalQuery<ResurfacedNote | null>(loadResurfaced, null);
   const openTasks = useLocalQuery<Note[]>(listOpenTasks, []);
+  const pinned = useLocalQuery<Note[]>(listPinnedNotes, []);
   const auth = useAuth();
   const consent = useLocalQuery<string | null>(getAiConsentAt, null);
   const onboarding = useLocalQuery<OnboardingData | null>(getOnboardingData, null);
@@ -477,6 +480,8 @@ export function HomeScreen() {
           )}
 
           <TodayPanel tasks={openTasks.data} today={today} onChanged={reloadOpenTasks} />
+
+          <PinnedNotes notes={pinned.data} onChanged={pinned.reload} />
 
           {resurfaced.data !== null && (
             <ResurfaceCard item={resurfaced.data} onHideToday={handleHideResurfaced} />

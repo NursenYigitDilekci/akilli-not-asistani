@@ -17,21 +17,23 @@ import {
 import { BottomSheet, SheetOption } from '../components/BottomSheet';
 import { Hint } from '../components/Hint';
 import { LinkRow } from '../components/LinkRow';
+import { PinSetting } from '../components/PinSetting';
 import { TaskControls } from '../components/TaskControls';
 import { listCategories } from '../data/categoryRepository';
 import type { SqlExecutor } from '../data/database';
 import { useDatabase } from '../data/DatabaseProvider';
 import {
-  type DeletedNote,
   deleteNote,
   getNote,
   moveNote,
+  setNotePinned,
   updateNoteText,
 } from '../data/noteRepository';
 import { INBOX_CATEGORY_ID } from '../data/schema';
 import { acceptCategorySuggestion, dismissCategorySuggestion } from '../data/suggestionRepository';
 import type { Category } from '../domain/category';
 import { noteErrorMessage, type Note } from '../domain/note';
+import { TRASH_RETENTION_DAYS } from '../domain/trash';
 import { useAutosaveText } from '../hooks/useAutosaveText';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { useNoteUndo } from '../hooks/useNoteUndo';
@@ -139,6 +141,25 @@ export function NoteScreen({ noteId }: Props) {
     });
   }
 
+  function handlePin(pinned: boolean) {
+    void runExclusive(async () => {
+      try {
+        const result = await setNotePinned(db, noteId, pinned, new Date().toISOString());
+        setFeedback(
+          result.ok
+            ? {
+                kind: 'success',
+                message: pinned ? 'Yaz ekranında öne çıkarıldı.' : 'Öne çıkanlardan kaldırıldı.',
+              }
+            : { kind: 'error', message: noteErrorMessage(result.error) },
+        );
+      } catch {
+        setFeedback({ kind: 'error', message: 'Kaydedilemedi. Tekrar dene.' });
+      }
+      await reload();
+    });
+  }
+
   // AI'ın önerdiği kategori (BL-07): yalnız not Gelen Kutusu'ndaysa gösterilir; kategoriyi
   // oluşturan ve taşıyan kullanıcının onayıdır.
   const suggestion = note.categoryId === INBOX_CATEGORY_ID ? note.suggestedCategory : null;
@@ -178,14 +199,14 @@ export function NoteScreen({ noteId }: Props) {
   }
 
   function confirmDelete() {
-    Alert.alert('Notu sil', 'Bu not silinecek. Hemen ardından geri alabilirsin.', [
+    Alert.alert('Notu sil', `Not çöp kutusuna taşınacak. ${TRASH_RETENTION_DAYS} gün içinde geri getirebilirsin.`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
         style: 'destructive',
         onPress: () =>
           void runExclusive(async () => {
-            let deleted: DeletedNote | null;
+            let deleted: boolean;
             try {
               deleted = await deleteNote(db, noteId);
               // Silinen görevin kurulu hatırlatması kalmasın; kurulamazsa sonraki açılışta düzelir.
@@ -198,8 +219,8 @@ export function NoteScreen({ noteId }: Props) {
             editor.discard();
             allowLeave();
             router.back();
-            if (deleted !== null) {
-              offerUndo([deleted]);
+            if (deleted) {
+              offerUndo([noteId]);
             }
           }),
       },
@@ -316,6 +337,7 @@ export function NoteScreen({ noteId }: Props) {
             />
           ))}
         </BottomSheet>
+        <PinSetting pinned={note.pinnedAt !== null} onChange={handlePin} />
 
         <Pressable
           onPress={confirmDelete}

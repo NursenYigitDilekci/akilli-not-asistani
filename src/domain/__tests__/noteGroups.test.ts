@@ -15,6 +15,7 @@ function note(id: string, categoryId: string, categoryName: string): Note {
     completedAt: null,
     suggestedCategory: null,
     remindAt: null,
+    pinnedAt: null,
   };
 }
 

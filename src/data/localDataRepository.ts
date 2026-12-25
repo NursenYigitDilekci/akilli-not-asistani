@@ -3,12 +3,13 @@ import type { AppDatabase } from './database';
 
 /**
  * Bu cihazdaki tüm kullanıcı verisini siler (hesap silme veya «cihazdan da sil» seçimi; BL-09).
- * Notlar, girişler, kullanıcı kategorileri, eşitleme durumu ve ayarlar gider; Gelen Kutusu ve tema
+ * Notlar, çöp kutusu, girişler, kullanıcı kategorileri, eşitleme durumu ve ayarlar gider; Gelen Kutusu ve tema
  * seçimi kalır. Tek transaction: hepsi silinir ya da hiçbiri. Geri alınamaz — çağıran onay alır.
  */
 export async function wipeLocalData(db: AppDatabase): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.run('DELETE FROM notes');
+    await tx.run('DELETE FROM trashed_notes');
     await tx.run('DELETE FROM note_inputs');
     await tx.run('DELETE FROM categories WHERE is_inbox = 0');
     await tx.run('DELETE FROM app_settings WHERE key <> ?', [THEME_PREFERENCE_KEY]);

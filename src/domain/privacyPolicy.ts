@@ -2,7 +2,7 @@
  * Uygulama içi gizlilik politikası (BL-12, BL-13). Aynı metin `docs/GIZLILIK_POLITIKASI.md`'de;
  * mağazaya gönderilmeden önce iletişim adresi doldurulur ve metin hukuki açıdan gözden geçirilir.
  */
-export const PRIVACY_POLICY_UPDATED = '21.12.2026';
+export const PRIVACY_POLICY_UPDATED = '25.12.2026';
 
 export type PolicySection = { title: string; paragraphs: readonly string[] };
 
@@ -39,14 +39,14 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     title: 'Silme',
     paragraphs: [
-      'Notu sildiğinde cihazdan ve (eşitleme açıksa) buluttan silinir. Başarıyla işlenen girişlerin ham metni 30 gün sonra cihazdan otomatik silinir.',
+      'Sildiğin not bu telefondaki çöp kutusunda 30 gün durur, sonra kalıcı olarak silinir; çöp kutusunu istediğin an boşaltabilirsin. Eşitleme açıksa not buluttan ve diğer cihazlarından hemen silinir. Başarıyla işlenen girişlerin ham metni 30 gün sonra cihazdan otomatik silinir.',
       'Ayarlar > Hesap > Hesabı sil ile hesabın, buluttaki notların ve sayaçların kalıcı olarak silinir; istersen bu telefondaki notlar da silinir.',
     ],
   },
   {
     title: 'Verini alma',
     paragraphs: [
-      'Ayarlar > Notları dışa aktar ile tüm notların, kategorilerin ve bekleyen girişlerin tek bir JSON dosyası olarak sana verilir; dosyayı nereye göndereceğini sen seçersin.',
+      'Ayarlar > Notları dışa aktar ile tüm notların, kategorilerin ve bekleyen girişlerin tek bir CSV veya JSON dosyası olarak sana verilir; dosyayı nereye göndereceğini sen seçersin.',
     ],
   },
   {

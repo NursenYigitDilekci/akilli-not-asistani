@@ -68,6 +68,7 @@ function note(overrides: Partial<Note>): Note {
     completedAt: null,
     suggestedCategory: null,
     remindAt: null,
+    pinnedAt: null,
     ...overrides,
   };
 }

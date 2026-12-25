@@ -10,8 +10,8 @@ import {
 } from '../domain/resurface';
 import { matchesSearch, SEARCH_RESULT_LIMIT, searchTerms } from '../domain/search';
 import type { AppDatabase, SqlExecutor } from './database';
-import { INBOX_CATEGORY_ID } from './schema';
 import { getSetting } from './settingsRepository';
+import { moveToTrash } from './trashRepository';
 
 type NoteRow = {
   id: string;
@@ -26,12 +26,13 @@ type NoteRow = {
   completed_at: string | null;
   suggested_category: string | null;
   remind_at: string | null;
+  pinned_at: string | null;
 };
 
 const SELECT_NOTE = `
   SELECT n.id, n.text, n.category_id, c.name AS category_name,
          c.color_index AS category_color_index, n.created_at, n.updated_at,
-         n.kind, n.due_date, n.completed_at, n.suggested_category, n.remind_at
+         n.kind, n.due_date, n.completed_at, n.suggested_category, n.remind_at, n.pinned_at
   FROM notes n
   JOIN categories c ON c.id = n.category_id`;
 
@@ -49,6 +50,7 @@ function toNote(row: NoteRow): Note {
     completedAt: row.completed_at,
     suggestedCategory: row.suggested_category,
     remindAt: row.remind_at,
+    pinnedAt: row.pinned_at,
   };
 }
 
@@ -195,6 +197,33 @@ export async function setTaskCompleted(
   });
 }
 
+/**
+ * Notu öne çıkarır veya bundan vazgeçer (BL-28). `updated_at` değişmez: metin değişmediği için
+ * «son notlar» sırası bozulmaz.
+ */
+export async function setNotePinned(
+  db: SqlExecutor,
+  id: string,
+  pinned: boolean,
+  now: string,
+): Promise<NoteResult> {
+  const result = await db.run('UPDATE notes SET pinned_at = ? WHERE id = ?', [
+    pinned ? now : null,
+    id,
+  ]);
+  return result.changes > 0 ? { ok: true } : { ok: false, error: 'not_found' };
+}
+
+/** Öne çıkan notlar, son eklenen önce. Tamamlanan görev görünmez; yeniden açılırsa döner. */
+export async function listPinnedNotes(db: SqlExecutor): Promise<Note[]> {
+  const rows = await db.getAll<NoteRow>(
+    `${SELECT_NOTE}
+     WHERE n.pinned_at IS NOT NULL AND n.completed_at IS NULL
+     ORDER BY n.pinned_at DESC, n.id DESC`,
+  );
+  return rows.map(toNote);
+}
+
 /** Bir kategorideki tüm notlar, en yenisi önce. */
 export async function listNotesByCategory(db: SqlExecutor, categoryId: string): Promise<Note[]> {
   const rows = await db.getAll<NoteRow>(
@@ -235,7 +264,8 @@ export type ResurfacedNote = { note: Note; ageDays: number };
 
 /**
  * Bugün yeniden gösterilecek eski not (BL-18). Kapalıysa, bugün gizlendiyse veya uygun not yoksa
- * `null`. Adaylar: en az `RESURFACE_MIN_AGE_DAYS` gün önce oluşturulmuş, tamamlanmamış notlar.
+ * `null`. Adaylar: en az `RESURFACE_MIN_AGE_DAYS` gün önce oluşturulmuş, tamamlanmamış,
+ * öne çıkarılmamış (zaten ekranda olan) notlar.
  * Seçim gün boyunca aynıdır (notlar değişmedikçe).
  */
 export async function getResurfacedNote(
@@ -253,7 +283,8 @@ export async function getResurfacedNote(
   const [y, m, d] = addDays(today, -RESURFACE_MIN_AGE_DAYS).split('-').map(Number);
   const cutoff = new Date(y, m - 1, d + 1).toISOString();
   const rows = await db.getAll<NoteRow>(
-    `${SELECT_NOTE} WHERE n.created_at < ? AND n.completed_at IS NULL ORDER BY n.id`,
+    `${SELECT_NOTE} WHERE n.created_at < ? AND n.completed_at IS NULL AND n.pinned_at IS NULL
+     ORDER BY n.id`,
     [cutoff],
   );
   const index = resurfaceIndex(today, rows.length);
@@ -359,109 +390,43 @@ export async function listCorrectionExamples(
   return rows.map((row) => ({ text: row.text, categoryId: row.category_id }));
 }
 
-/** «Geri al» için silinen notun içeriği. Yalnız bellekte tutulur; çubuk kapanınca unutulur. */
-export type DeletedNote = {
-  text: string;
-  category_id: string;
-  created_at: string;
-  updated_at: string;
-  kind: string;
-  due_date: string | null;
-  completed_at: string | null;
-  suggested_category: string | null;
-  category_corrected_at: string | null;
-  remind_at: string | null;
-};
-
-/** Notu siler ve içeriğini döner; not yoksa (veya verilen kategoride değilse) `null`. */
-async function takeNote(
-  tx: SqlExecutor,
-  id: string,
-  categoryId?: string,
-): Promise<DeletedNote | null> {
-  const row = await tx.getFirst<DeletedNote>(
-    `SELECT text, category_id, created_at, updated_at, kind, due_date, completed_at,
-            suggested_category, category_corrected_at, remind_at
-     FROM notes WHERE id = ?`,
-    [id],
-  );
-  if (row === null || (categoryId !== undefined && row.category_id !== categoryId)) {
-    return null;
-  }
-  await tx.run('DELETE FROM notes WHERE id = ?', [id]);
-  return row;
-}
-
-/** Notu siler (AC-08). Zaten yoksa `null` döner. */
-export async function deleteNote(db: AppDatabase, id: string): Promise<DeletedNote | null> {
-  return db.transaction((tx) => takeNote(tx, id));
-}
-
-/**
- * Silinen notları geri getirir (ADR-031). Yeni kimlikle yazılır: eşitlemede silme her zaman
- * kazandığı için (ADR-021) eski kimlik bir daha kullanılmaz. Kategori bu arada silindiyse not
- * Gelen Kutusu'na döner. Tek transaction.
- */
-export async function restoreNotes(
+/** Notu çöp kutusuna taşır (AC-08, ADR-033). Zaten yoksa `false`. */
+export async function deleteNote(
   db: AppDatabase,
-  notes: readonly DeletedNote[],
-  newId: () => string,
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    for (const note of notes) {
-      const category = await tx.getFirst<{ id: string }>('SELECT id FROM categories WHERE id = ?', [
-        note.category_id,
-      ]);
-      await tx.run(
-        `INSERT INTO notes (id, text, category_id, created_at, updated_at, kind, due_date,
-           completed_at, suggested_category, category_corrected_at, remind_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          newId(),
-          note.text,
-          category?.id ?? INBOX_CATEGORY_ID,
-          note.created_at,
-          note.updated_at,
-          note.kind,
-          note.due_date,
-          note.completed_at,
-          note.suggested_category,
-          note.category_corrected_at,
-          note.remind_at,
-        ],
-      );
-    }
-  });
+  id: string,
+  now: string = new Date().toISOString(),
+): Promise<boolean> {
+  return db.transaction((tx) => moveToTrash(tx, id, now));
 }
 
 /**
  * Verilen notları toplu siler (Notlar → Son notlar «Tümünü sil»). Yalnız kullanıcının onayladığı
- * kimlikler silinir; onay sırasında eklenen not silinmez. Tek transaction. Silinenleri döner.
+ * kimlikler silinir; onay sırasında eklenen not silinmez. Tek transaction. Silinen kimlikleri döner.
  */
 export async function deleteNotesByIds(
   db: AppDatabase,
   noteIds: readonly string[],
-): Promise<DeletedNote[]> {
-  return takeNotes(db, noteIds);
+): Promise<string[]> {
+  return trashNotes(db, noteIds);
 }
 
-async function takeNotes(
+async function trashNotes(
   db: AppDatabase,
   noteIds: readonly string[],
   categoryId?: string,
-): Promise<DeletedNote[]> {
+): Promise<string[]> {
   if (noteIds.length === 0) {
     return [];
   }
+  const now = new Date().toISOString();
   return db.transaction(async (tx) => {
-    const deleted: DeletedNote[] = [];
+    const trashed: string[] = [];
     for (const id of noteIds) {
-      const note = await takeNote(tx, id, categoryId);
-      if (note !== null) {
-        deleted.push(note);
+      if (await moveToTrash(tx, id, now, categoryId)) {
+        trashed.push(id);
       }
     }
-    return deleted;
+    return trashed;
   });
 }
 
@@ -469,12 +434,12 @@ async function takeNotes(
  * Bir kategorideki notları toplu siler (Gelen Kutusu «Tümünü sil», AC-29).
  * Yalnız verilen kimlikler silinir: onay sırasında arka planda aynı kategoriye eklenen not
  * kullanıcının görmediği bir not olduğu için silinmez. Notu başka kategoriye taşınmış kimlik de
- * silinmez. Tek transaction: hepsi silinir ya da hiçbiri. Silinenleri döner.
+ * silinmez. Tek transaction: hepsi silinir ya da hiçbiri. Silinen kimlikleri döner.
  */
 export async function deleteNotesInCategory(
   db: AppDatabase,
   categoryId: string,
   noteIds: readonly string[],
-): Promise<DeletedNote[]> {
-  return takeNotes(db, noteIds, categoryId);
+): Promise<string[]> {
+  return trashNotes(db, noteIds, categoryId);
 }

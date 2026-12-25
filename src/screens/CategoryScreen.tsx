@@ -17,6 +17,7 @@ import { type CategorySuggestion, listCategorySuggestions } from '../data/sugges
 import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import type { NoteInput } from '../domain/noteInput';
+import { TRASH_RETENTION_DAYS } from '../domain/trash';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { useNoteUndo } from '../hooks/useNoteUndo';
 import { useProcessing } from '../processing/ProcessingProvider';
@@ -85,8 +86,8 @@ export function CategoryScreen({ categoryId }: Props) {
     Alert.alert(
       'Tümünü sil',
       data.category?.isInbox === true
-        ? `Kategorisiz ${ids.length} not silinecek; hemen ardından geri alabilirsin. “İşlenemedi” kartları silinmez.`
-        : `“${data.category?.name ?? ''}” kategorisindeki ${ids.length} not silinecek; hemen ardından geri alabilirsin. Kategori kalır.`,
+        ? `Kategorisiz ${ids.length} not çöp kutusuna taşınacak; ${TRASH_RETENTION_DAYS} gün içinde geri getirebilirsin. “İşlenemedi” kartları silinmez.`
+        : `“${data.category?.name ?? ''}” kategorisindeki ${ids.length} not çöp kutusuna taşınacak; ${TRASH_RETENTION_DAYS} gün içinde geri getirebilirsin. Kategori kalır.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
         {

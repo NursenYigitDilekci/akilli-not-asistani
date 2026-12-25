@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 2.6 | Tarih: 25.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 2.7 | Tarih: 25.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -134,6 +134,9 @@ Sunucu (Postgres): `ai_quota(user_id, bucket, window_start, used)`, `sync_record
 
 ### Genişleme — migration 10 (25.12.2026, ADR-032)
 Şema değişmez. Sistem kategorisinin (`inbox`) adı «Kategorisiz» olur; aynı adlı kullanıcı kategorisi numaralı bir ada geçer.
+
+### Genişleme — migration 11 (25.12.2026, ADR-033)
+`notes.pinned_at` (boş veya öne çıkarma zamanı; eşitlenir). Yeni tablo `trashed_notes`: silinen notun alanları ve `trashed_at`; yalnız bu cihazda, eşitlenmez ve dışa aktarılmaz.
 
 ## 6. Uygulama içi ayrım (öneri)
 - UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.

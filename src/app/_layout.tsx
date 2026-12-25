@@ -43,6 +43,7 @@ function RootStack() {
       <Stack.Screen name="consent" options={{ title: 'Veri gönderimi' }} />
       <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
       <Stack.Screen name="privacy" options={{ title: 'Gizlilik' }} />
+      <Stack.Screen name="trash" options={{ title: 'Çöp kutusu' }} />
       <Stack.Screen name="help" options={{ title: 'Nasıl kullanılır?' }} />
       <Stack.Screen name="auth-callback" options={{ title: 'Hesap' }} />
     </Stack>

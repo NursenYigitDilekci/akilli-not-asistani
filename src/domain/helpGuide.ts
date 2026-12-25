@@ -16,7 +16,8 @@ export const HELP_GUIDE: readonly HelpSection[] = [
       'Notların, senin oluşturduğun kategorilere ayrılır. Kategorileri Notlar sekmesinden ekleyip düzenleyebilirsin.',
       'Uygun kategori yoksa not Kategorisiz bölümüne gider. Orada yeni bir kategori önerilebilir; sen onaylamadan oluşturulmaz.',
       'Yanlış yere giden notu aç ve “Kategori” satırından değiştir.',
-      'Not silince altta kısa süre “Geri al” çıkar.',
+      'Hep gözünün önünde kalsın istediğin notu aç ve “Öne çıkar”ı aç; Yaz ekranında görünür.',
+      'Sildiğin not 30 gün çöp kutusunda durur. Notlar sekmesinden veya Ayarlar’dan açıp geri getirebilirsin.',
     ],
   },
   {

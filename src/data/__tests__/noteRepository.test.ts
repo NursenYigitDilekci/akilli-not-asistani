@@ -12,11 +12,12 @@ import {
   deleteNote,
   deleteNotesByIds,
   deleteNotesInCategory,
-  restoreNotes,
   getNote,
   listNotesByCategory,
   listRecentNotes,
   getResurfacedNote,
+  listPinnedNotes,
+  setNotePinned,
   listOpenTasks,
   moveNote,
   searchNotes,
@@ -27,6 +28,7 @@ import {
 } from '../noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../schema';
 import { setSetting } from '../settingsRepository';
+import { restoreNotes } from '../trashRepository';
 import { openNodeDatabase } from '../testing/nodeDatabase';
 
 // Sentetik örnek veriler; gerçek kullanıcı notu değildir.
@@ -75,6 +77,7 @@ describe('noteRepository', () => {
       completedAt: null,
       suggestedCategory: null,
       remindAt: null,
+      pinnedAt: null,
     });
     expect(await getNote(db, 'yok')).toBeNull();
   });
@@ -242,9 +245,9 @@ describe('noteRepository', () => {
   });
 
   describe('deleteNote (AC-08)', () => {
-    it('notu siler; ikinci silme null döner', async () => {
-      expect(await deleteNote(db, 'n1')).toMatchObject({ category_id: 'm' });
-      expect(await deleteNote(db, 'n1')).toBeNull();
+    it('notu siler; ikinci silme false döner', async () => {
+      expect(await deleteNote(db, 'n1')).toBe(true);
+      expect(await deleteNote(db, 'n1')).toBe(false);
       expect((await listRecentNotes(db)).map((n) => n.id)).toEqual(['n2']);
     });
   });
@@ -288,15 +291,33 @@ describe('noteRepository', () => {
     });
   });
 
+  it('öne çıkanlar: son eklenen önce, tamamlanan görev yok, sıralama zamanı değişmez (BL-28)', async () => {
+    await setNoteKind(db, 'n1', 'task', T9);
+    const before = await getNote(db, 'n1');
+    await setNotePinned(db, 'n1', true, T9);
+    expect((await listPinnedNotes(db)).map((n) => n.id)).toEqual(['n1']);
+    expect((await getNote(db, 'n1'))?.updatedAt).toBe(before?.updatedAt);
+    await setTaskCompleted(db, 'n1', true, T9);
+    expect(await listPinnedNotes(db)).toEqual([]);
+    await setTaskCompleted(db, 'n1', false, T9);
+    await setNotePinned(db, 'n1', false, T9);
+    expect(await listPinnedNotes(db)).toEqual([]);
+    expect(await setNotePinned(db, 'yok', true, T9)).toEqual({ ok: false, error: 'not_found' });
+  });
+
   describe('restoreNotes («Geri al», ADR-031)', () => {
     it('notu tüm alanlarıyla yeni kimlikle geri getirir', async () => {
       await setNoteKind(db, 'n1', 'task', T9);
       await setNoteDueDate(db, 'n1', '2026-12-30', T9);
       const before = await getNote(db, 'n1');
-      const deleted = await deleteNote(db, 'n1');
-      await restoreNotes(db, deleted === null ? [] : [deleted], () => 'yeni');
+      await setNotePinned(db, 'n1', true, T9);
+      const pinned = { ...before, pinnedAt: T9 };
+      await deleteNote(db, 'n1');
+      expect(await restoreNotes(db, ['n1'], () => 'yeni')).toBe(1);
+      // İkinci dokunuş mükerrer not oluşturmaz.
+      expect(await restoreNotes(db, ['n1'], () => 'baska')).toBe(0);
       expect(await getNote(db, 'n1')).toBeNull();
-      expect(await getNote(db, 'yeni')).toEqual({ ...before, id: 'yeni' });
+      expect(await getNote(db, 'yeni')).toEqual({ ...pinned, id: 'yeni' });
     });
 
     it("kategori bu arada silindiyse not Gelen Kutusu'na döner", async () => {

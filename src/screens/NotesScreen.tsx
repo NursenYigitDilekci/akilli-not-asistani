@@ -11,9 +11,11 @@ import { listCategories } from '../data/categoryRepository';
 import { useDatabase } from '../data/DatabaseProvider';
 import { deleteNotesByIds, listRecentNotes } from '../data/noteRepository';
 import { INBOX_CATEGORY_ID } from '../data/schema';
+import { countTrash } from '../data/trashRepository';
 import type { Category } from '../domain/category';
 import type { Note } from '../domain/note';
 import { groupNotesByCategory } from '../domain/noteGroups';
+import { TRASH_RETENTION_DAYS } from '../domain/trash';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { useNoteUndo } from '../hooks/useNoteUndo';
 import { categoryColor } from '../ui/categoryColor';
@@ -50,6 +52,7 @@ export function NotesScreen() {
   const [view, setView] = useState<NotesView>('categories');
   const categories = useLocalQuery<Category[]>(listCategories, []);
   const recent = useLocalQuery<Note[]>(loadRecent, []);
+  const trashCount = useLocalQuery<number>(countTrash, 0);
   // Son notlar boşken var olan notların hepsi açık görevdir (açık görevler burada gösterilmez, D-14).
   const openTaskCount = categories.data.reduce((sum, category) => sum + category.noteCount, 0);
   const db = useDatabase();
@@ -65,7 +68,7 @@ export function NotesScreen() {
     }
     Alert.alert(
       'Tümünü sil',
-      `Son notlardaki ${ids.length} not silinecek; hemen ardından geri alabilirsin. Kategoriler ve Yapılacaklar'daki açık görevler kalır.`,
+      `Son notlardaki ${ids.length} not çöp kutusuna taşınacak; ${TRASH_RETENTION_DAYS} gün içinde geri getirebilirsin. Kategoriler ve Yapılacaklar'daki açık görevler kalır.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Tümünü sil', style: 'destructive', onPress: () => void deleteRecent(ids) },
@@ -86,7 +89,7 @@ export function NotesScreen() {
     } finally {
       deletingRef.current = false;
       setDeleting(false);
-      await Promise.all([recent.reload(), categories.reload()]);
+      await Promise.all([recent.reload(), categories.reload(), trashCount.reload()]);
     }
   }
 
@@ -221,6 +224,16 @@ export function NotesScreen() {
               );
             })}
           </>
+        )}
+        {trashCount.data > 0 && (
+          <Pressable
+            onPress={() => router.push('/trash')}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.manage, pressed && styles.dimmed]}
+            hitSlop={8}
+          >
+            <Text style={styles.manageText}>Çöp kutusu ({trashCount.data})</Text>
+          </Pressable>
         )}
       </ScrollView>
     </SafeAreaView>

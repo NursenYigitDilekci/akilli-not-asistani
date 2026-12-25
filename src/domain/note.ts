@@ -20,6 +20,8 @@ export type Note = {
   suggestedCategory: string | null;
   /** Görev hatırlatması, cihazın yerel saatiyle `YYYY-MM-DDTHH:MM` (BL-21); notlarda `null`. */
   remindAt: string | null;
+  /** Kullanıcı notu öne çıkardıysa zamanı (BL-28); yoksa `null`. */
+  pinnedAt: string | null;
 };
 
 export type NoteError =

@@ -150,6 +150,20 @@ describe('mesajlar', () => {
   });
 });
 
+it('öne çıkanlar Yaz ekranında görünür; ilk üçü, istenirse tümü (BL-28)', async () => {
+  for (const n of [1, 2, 3, 4]) {
+    await mockDb.run(
+      'INSERT INTO notes (id, text, category_id, created_at, updated_at, pinned_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [`p${n}`, `Önemli ${n}`, INBOX_CATEGORY_ID, T0, T0, `2026-12-2${n}T10:00:00.000Z`],
+    );
+  }
+  await render(<HomeScreen />);
+  expect(await screen.findByText('Önemli 4')).toBeTruthy();
+  expect(screen.queryByText('Önemli 1')).toBeNull();
+  await fireEvent.press(screen.getByText('Tümü (4)'));
+  expect(screen.getByText('Önemli 1')).toBeTruthy();
+});
+
 it('arama, henüz ayrılmamış girişi de bulur', async () => {
   await createPendingInput(mockDb, { id: 'g', rawText: 'Yarın pano yapılacak', createdAt: T0 });
   await render(<SearchScreen />);

@@ -78,6 +78,12 @@ async function type(text: string) {
 }
 
 describe('NoteScreen otomatik kayıt', () => {
+  it('«Öne çıkar» anahtarı kaydedilir (BL-28)', async () => {
+    await fireEvent(await screen.findByLabelText('Öne çıkar'), 'valueChange', true);
+    expect(await screen.findByText('Yaz ekranında öne çıkarıldı.')).toBeTruthy();
+    expect((await getNote(mockDb, 'n1'))?.pinnedAt).not.toBeNull();
+  });
+
   it('yazmaya ara verince kaydeder; yazılan boşluk alandan silinmez', async () => {
     await type('Süt ve ekmek ');
     expect(mockPrevented).toBe(true);

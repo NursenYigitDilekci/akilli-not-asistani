@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 25.12.2026 | Versiyon: 3.1 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 25.12.2026 | Versiyon: 3.2 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -330,6 +330,15 @@ Durum: Kabul edildi (25.12.2026, kullanıcı kararı).
 - Alternatifler: Ayrılmamış (işlenmemiş girişle karışır), Diğer (önemsiz durur), Düzenlenecekler (iş yükler), Notlar (sekmenin adı).
 - Karar: Kullanıcıya görünen ad «Kategorisiz». Kimlik (`inbox`), bağlantı ve ayar anahtarları değişmez; kod yorumlarında ve belgelerde iç ad «Gelen Kutusu» kalır. Migration 10 kayıtlı adı günceller; aynı adlı kullanıcı kategorisi «Kategorisiz 2» olur, notları kalır. Eşitlemede eski sürümden bu adla gelen kategori sistem bölümüyle birleştirilmez.
 - Sonuç: Sunucu değişmedi. Hızlı eylem ve widget metni yeni derlemeyle görünür.
+
+## ADR-033 — CSV, öne çıkarma ve çöp kutusu (25.12.2026)
+Durum: Kabul edildi (25.12.2026, kullanıcı isteğiyle).
+- **CSV:** Ayırıcı noktalı virgül ve UTF-8 BOM; Türkçe Excel'de çift tıklayınca doğru açılması için. Formül karakteriyle başlayan hücreye tek tırnak eklenir (formül enjeksiyonu). Yeni bağımlılık yok; JSON yedek olarak kalır.
+- **Öne çıkarma:** `notes.pinned_at`. Eşitlemede isteğe bağlı alan (`pinnedAt`); alanı bilmeyen eski sürümün kaydı yereldekini silmez (`remindAt` ile aynı ilke). `updated_at` değişmez.
+- **Çöp kutusu:** Silinen not ayrı yerel tabloya (`trashed_notes`) taşınır, 30 gün sonra açılışta temizlenir.
+  - Reddedilen: `notes`'a «silindi» işareti koyup eşitlemek. Eski sürüm bu işareti bilmediği için silinen notu yeniden gösterirdi; ayrıca her liste, arama ve hatırlatma sorgusunun süzmesi gerekirdi.
+  - Bedeli: not yalnız silindiği telefondan geri getirilebilir. Geri gelen not yeni kimlik alır (ADR-031); «Geri al» da artık çöp kutusundan okur, uygulama kapansa da not kaybolmaz.
+- Sonuç: Migration 11. Sunucu değişmedi. Gizlilik metni güncellendi. ADR-031'deki «içeriği yalnız bellekte tutulur» kuralının yerini bu karar aldı.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

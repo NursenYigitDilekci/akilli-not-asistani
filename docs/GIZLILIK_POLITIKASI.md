@@ -1,5 +1,5 @@
 # Gizlilik Politikası — Akıllı Not Asistanı
-Son güncelleme: 21.12.2026 | Durum: Taslak — mağaza yayınından önce iletişim adresi doldurulmalı ve metin hukuki açıdan gözden geçirilmeli.
+Son güncelleme: 25.12.2026 | Durum: Taslak — mağaza yayınından önce iletişim adresi doldurulmalı ve metin hukuki açıdan gözden geçirilmeli.
 
 Bu metin uygulama içindeki Ayarlar > Gizlilik politikası ekranıyla aynıdır (kaynak: `src/domain/privacyPolicy.ts`). Mağaza başvurusunda herkese açık bir adreste (ör. GitHub Pages, Notion sayfası) yayımlanması gerekir.
 
@@ -31,13 +31,13 @@ Günlük kullanım sınırı için hesabına bağlı bir sayaç tutulur; içinde
 
 ## Silme
 
-Notu sildiğinde cihazdan ve (eşitleme açıksa) buluttan silinir. Başarıyla işlenen girişlerin ham metni 30 gün sonra cihazdan otomatik silinir.
+Sildiğin not bu telefondaki çöp kutusunda 30 gün durur, sonra kalıcı olarak silinir; çöp kutusunu istediğin an boşaltabilirsin. Eşitleme açıksa not buluttan ve diğer cihazlarından hemen silinir. Başarıyla işlenen girişlerin ham metni 30 gün sonra cihazdan otomatik silinir.
 
 Ayarlar > Hesap > Hesabı sil ile hesabın, buluttaki notların ve sayaçların kalıcı olarak silinir; istersen bu telefondaki notlar da silinir.
 
 ## Verini alma
 
-Ayarlar > Notları dışa aktar ile tüm notların, kategorilerin ve bekleyen girişlerin tek bir JSON dosyası olarak sana verilir; dosyayı nereye göndereceğini sen seçersin.
+Ayarlar > Notları dışa aktar ile tüm notların, kategorilerin ve bekleyen girişlerin tek bir CSV veya JSON dosyası olarak sana verilir; dosyayı nereye göndereceğini sen seçersin.
 
 ## Üçüncü taraflar
 

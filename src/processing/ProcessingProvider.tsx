@@ -17,6 +17,7 @@ import { hasAiConsent } from '../data/consentRepository';
 import { emitDataChanged } from '../data/dataEvents';
 import { useDatabase } from '../data/DatabaseProvider';
 import { purgeProcessedInputs } from '../data/noteInputRepository';
+import { purgeTrash } from '../data/trashRepository';
 import { PROCESSED_RAW_TEXT_RETENTION_DAYS } from '../domain/noteInput';
 import { createMockProcessor } from './mockProcessor';
 import type { RemoteEngine } from './outcomeMessage';
@@ -107,6 +108,7 @@ export function ProcessingProvider({ children }: { children: ReactNode }) {
           new Date().toISOString(),
           PROCESSED_RAW_TEXT_RETENTION_DAYS,
         );
+        await purgeTrash(db, new Date());
       } catch {
         // Temizlik bir sonraki açılışta tekrar denenir; not alma etkilenmez.
       }

@@ -9,12 +9,13 @@ import {
   deleteNote,
   getNote,
   moveNote,
-  restoreNotes,
   setNoteKind,
+  setNotePinned,
   setNoteReminder,
   updateNoteText,
 } from '../../data/noteRepository';
 import { INBOX_CATEGORY_ID, migrate } from '../../data/schema';
+import { countTrash, restoreNotes } from '../../data/trashRepository';
 import { openNodeDatabase } from '../../data/testing/nodeDatabase';
 import {
   disableSync,
@@ -195,6 +196,31 @@ describe('bulut eşitleme (BL-11)', () => {
     expect(server.rows.get(`${USER}|note|n1`)?.deleted).toBe(true);
   });
 
+  it('öne çıkarma eşitlenir; alanı bilmeyen eski sürümün kaydı yereldekini silmez (ADR-033)', async () => {
+    const pin = (db: AppDatabase) =>
+      db.getFirst<{ pinned_at: string | null }>("SELECT pinned_at FROM notes WHERE id = 'n1'");
+    await addNote(a, 'n1', 'Süt al', INBOX_CATEGORY_ID);
+    const pinnedAt = now();
+    await setNotePinned(a, 'n1', true, pinnedAt);
+    await enableSync(a, USER);
+    await syncOnce(deps(a));
+    await enableSync(b, USER);
+    await syncOnce(deps(b));
+    expect(await pin(b)).toEqual({ pinned_at: pinnedAt });
+
+    const old = parseRemoteRow({
+      entity: 'note',
+      id: 'n1',
+      modified_at: '2030-01-01T00:00:00.000Z',
+      deleted: false,
+      server_seq: 99,
+      data: { text: 'Süt al hemen', categoryId: INBOX_CATEGORY_ID, createdAt: pinnedAt, updatedAt: pinnedAt, kind: 'note' },
+    });
+    await applyRemoteRecords(b, old === null ? [] : [old.record], now());
+    expect((await notes(b))[0].text).toBe('Süt al hemen');
+    expect(await pin(b)).toEqual({ pinned_at: pinnedAt });
+  });
+
   it('silme «Geri al» ile alınırsa not yeni kimlikle iki cihazda da durur (ADR-031)', async () => {
     await addNote(a, 'n1', 'Süt al', INBOX_CATEGORY_ID);
     await enableSync(a, USER);
@@ -202,9 +228,12 @@ describe('bulut eşitleme (BL-11)', () => {
     await enableSync(b, USER);
     await syncOnce(deps(b));
 
-    const deleted = await deleteNote(a, 'n1');
+    await deleteNote(a, 'n1');
     await syncOnce(deps(a)); // Silme, geri almadan önce sunucuya gitmiş olabilir.
-    await restoreNotes(a, deleted === null ? [] : [deleted], () => 'n2');
+    await syncOnce(deps(b));
+    expect(await notes(b)).toEqual([]);
+    expect(await countTrash(b)).toBe(0); // Çöp kutusu yalnız silinen telefondadır.
+    await restoreNotes(a, ['n1'], () => 'n2');
     await syncOnce(deps(a));
     await syncOnce(deps(b));
     await syncOnce(deps(a));

@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.41 | Tarih: 25.12.2026
+Versiyon: 1.42 | Tarih: 25.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P13 (ilk kullanım göstergeleri, ADR-030): kod tamam (434 test), iPhone'da geçti (23.12.2026, boş test modu). P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
@@ -260,8 +260,20 @@ Kullanıcı isteği (25.12.2026): test kullanıcısının bildirdiği 5 hata ve 
 
 - Öğrenme: Android süreç ömrü ve taslak saklama, edge-to-edge ekran, eşitlemede silmeyi geri alma.
 
+## P16 — CSV, öne çıkarma ve çöp kutusu (ADR-033)
+Kullanıcı isteği (25.12.2026): BL-27, BL-28 ve BL-29.
+
+| Alt adım | Çıktı | Durum |
+|---|---|---|
+| P16a | Excel için CSV dışa aktarma | Kod tamam |
+| P16b | «Öne çıkar» anahtarı ve Yaz'da «Öne çıkanlar» | Kod tamam |
+| P16c | 30 günlük çöp kutusu, migration 11 | Kod tamam |
+| P16d | Cihaz kontrolü T65 (yeni Android derlemesi gerekir) | Bekliyor |
+
+- Öğrenme: yerel ve eşitlenen verinin ayrılması, geriye uyumlu alan ekleme.
+
 ## Sonraki ürün iterasyonları
-Backlog'da açık maddeler: BL-26 (P14 taslağı onay bekliyor), BL-27–BL-35 (öneri). Sıradaki iş: toplu cihaz testi ve kurulum adımları, ardından yayın kararı.
+Backlog'da açık maddeler: BL-26 (P14 taslağı onay bekliyor), BL-30–BL-35 (öneri). Sıradaki iş: toplu cihaz testi ve kurulum adımları, ardından yayın kararı.
 
 ## Her paket için ortak Definition of Done
 - PRD'ye uyum, ilgili testler gerçek çıktı ile raporlanmış, TypeScript ve lint kontrolleri mevcutsa başarılı.

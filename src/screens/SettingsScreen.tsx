@@ -11,6 +11,7 @@ import { SyncSetting } from '../components/SyncSetting';
 import { TaskReminderSetting } from '../components/TaskReminderSetting';
 import { ThemeSetting } from '../components/ThemeSetting';
 import { getAiConsentAt } from '../data/consentRepository';
+import { countTrash } from '../data/trashRepository';
 import { useLocalQuery } from '../hooks/useLocalQuery';
 import { font, type Palette, spacing, useThemedStyles } from '../ui/theme';
 
@@ -21,6 +22,7 @@ export function SettingsScreen() {
   const styles = useThemedStyles(makeStyles);
   const { config, session } = useAuth();
   const consent = useLocalQuery<string | null>(getAiConsentAt, null);
+  const trash = useLocalQuery<number>(countTrash, 0);
   const backend = config !== null;
 
   return (
@@ -56,6 +58,11 @@ export function SettingsScreen() {
         Veri
       </Text>
       <ExportSetting />
+      <LinkRow
+        title="Çöp kutusu"
+        value={trash.data === 0 ? 'Boş' : `${trash.data} not`}
+        onPress={() => router.push('/trash')}
+      />
 
       <Text style={styles.heading} accessibilityRole="header">
         Hakkında
