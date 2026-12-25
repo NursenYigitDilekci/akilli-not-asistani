@@ -85,7 +85,7 @@ export function CategoryScreen({ categoryId }: Props) {
     Alert.alert(
       'Tümünü sil',
       data.category?.isInbox === true
-        ? `Gelen Kutusu'ndaki ${ids.length} not silinecek; hemen ardından geri alabilirsin. “İşlenemedi” kartları silinmez.`
+        ? `Kategorisiz ${ids.length} not silinecek; hemen ardından geri alabilirsin. “İşlenemedi” kartları silinmez.`
         : `“${data.category?.name ?? ''}” kategorisindeki ${ids.length} not silinecek; hemen ardından geri alabilirsin. Kategori kalır.`,
       [
         { text: 'Vazgeç', style: 'cancel' },

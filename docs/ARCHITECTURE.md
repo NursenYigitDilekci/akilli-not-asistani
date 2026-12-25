@@ -1,5 +1,5 @@
 # System Architecture — Akıllı Not Asistanı
-Versiyon: 2.5 | Tarih: 25.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
+Versiyon: 2.6 | Tarih: 25.12.2026 | Durum: Onaylı – geliştirme başlangıcı (üst seviye). Ayrıntılı Domain Model P1 öncesi eklenecek.
 
 ## 1. Mimari hedef
 Local-first mobil uygulama: kullanıcı metni önce cihazında kalıcı olarak saklar. Yapay zekânın çalışma süresi ve ağ durumu not alma işlemini engellemez. İlk aşama basit ve kullanılır; ileride güvenli gerçek AI, ses ve çok kullanıcılı kullanım eklenebilir.
@@ -131,6 +131,9 @@ Yeni ayar anahtarları: `inbox_reminder_minute`, `inbox_reminder_weekday`, `task
 Şema değişmez. Not, giriş veya kullanıcı kategorisi varsa `app_settings`'e `onboarding_done`, `hint_seen_sorted`, `hint_seen_inbox`, `hint_seen_task` yazılır; yeni kurulumda kayıt oluşmaz ve göstergeler görünür.
 
 Sunucu (Postgres): `ai_quota(user_id, bucket, window_start, used)`, `sync_records(user_id, entity, id, data jsonb, modified_at, deleted, server_seq)`; ikisi de `auth.users` silinince cascade.
+
+### Genişleme — migration 10 (25.12.2026, ADR-032)
+Şema değişmez. Sistem kategorisinin (`inbox`) adı «Kategorisiz» olur; aynı adlı kullanıcı kategorisi numaralı bir ada geçer.
 
 ## 6. Uygulama içi ayrım (öneri)
 - UI: giriş, liste/kategori ekranları, durum ve hata bildirimleri.

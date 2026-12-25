@@ -68,7 +68,7 @@
             {
               "name": "QuickNote",
               "label": "Akıllı Not",
-              "description": "Tek dokunuşla not yaz veya Gelen Kutusu'nu aç",
+              "description": "Tek dokunuşla not yaz veya kategorisiz notları aç",
               "minWidth": "180dp",
               "minHeight": "80dp",
               "targetCellWidth": 3,

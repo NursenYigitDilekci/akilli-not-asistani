@@ -47,7 +47,7 @@ describe('categoryRepository', () => {
       const result = await createCategory(db, { id: 'm', name: '  Market ', createdAt: NOW });
       expect(result).toEqual({ ok: true, value: { id: 'm', name: 'Market' } });
       expect(await listCategories(db)).toEqual([
-        { id: INBOX_CATEGORY_ID, name: 'Gelen Kutusu', isInbox: true, noteCount: 0, colorIndex: 0 },
+        { id: INBOX_CATEGORY_ID, name: 'Kategorisiz', isInbox: true, noteCount: 0, colorIndex: 0 },
         { id: 'm', name: 'Market', isInbox: false, noteCount: 0, colorIndex: 0 },
       ]);
     });
@@ -91,8 +91,8 @@ describe('categoryRepository', () => {
       });
     });
 
-    it('«Gelen Kutusu» adıyla kategori oluşturulamaz', async () => {
-      expect(await createCategory(db, { id: 'x', name: 'gelen kutusu', createdAt: NOW })).toEqual({
+    it('«Kategorisiz» adıyla kategori oluşturulamaz', async () => {
+      expect(await createCategory(db, { id: 'x', name: 'kategorisiz', createdAt: NOW })).toEqual({
         ok: false,
         error: 'duplicate',
       });

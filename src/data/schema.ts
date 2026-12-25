@@ -2,7 +2,9 @@ import type { AppDatabase, SqlExecutor } from './database';
 
 /** Sistem Gelen Kutusu'nun sabit kimliği. Kullanıcı kategorileri UUID kullanır. */
 export const INBOX_CATEGORY_ID = 'inbox';
-export const INBOX_CATEGORY_NAME = 'Gelen Kutusu';
+/** Kullanıcının gördüğü ad (ADR-032). Kodda ve belgelerde bölümün iç adı «Gelen Kutusu» olarak kalır. */
+export const INBOX_CATEGORY_NAME = 'Kategorisiz';
+const INBOX_NAME_KEY = 'kategorisiz';
 
 type Migration = {
   version: number;
@@ -47,7 +49,7 @@ const MIGRATIONS: readonly Migration[] = [
       // Gelen Kutusu ad anahtarı UNIQUE olduğu için kullanıcı aynı adla kategori oluşturamaz.
       await tx.run(
         'INSERT INTO categories (id, name, name_key, is_inbox, created_at) VALUES (?, ?, ?, 1, ?)',
-        [INBOX_CATEGORY_ID, INBOX_CATEGORY_NAME, 'gelen kutusu', now],
+        [INBOX_CATEGORY_ID, 'Gelen Kutusu', 'gelen kutusu', now],
       );
     },
   },
@@ -278,6 +280,37 @@ const MIGRATIONS: readonly Migration[] = [
           OR EXISTS (SELECT 1 FROM note_inputs)
           OR EXISTS (SELECT 1 FROM categories WHERE is_inbox = 0);
       `);
+    },
+  },
+  {
+    // «Gelen Kutusu» artık «Kategorisiz» görünür (ADR-032). Ad anahtarı UNIQUE'tir: kullanıcının
+    // aynı adlı kategorisi varsa silinmez, «Kategorisiz 2» gibi boş bir ada geçer; notları kalır.
+    version: 10,
+    up: async (tx) => {
+      const clash = await tx.getFirst<{ id: string }>(
+        'SELECT id FROM categories WHERE name_key = ? AND is_inbox = 0',
+        [INBOX_NAME_KEY],
+      );
+      if (clash !== null) {
+        let n = 2;
+        while (
+          (await tx.getFirst('SELECT 1 AS n FROM categories WHERE name_key = ?', [
+            `${INBOX_NAME_KEY} ${n}`,
+          ])) !== null
+        ) {
+          n += 1;
+        }
+        await tx.run('UPDATE categories SET name = ?, name_key = ? WHERE id = ?', [
+          `${INBOX_CATEGORY_NAME} ${n}`,
+          `${INBOX_NAME_KEY} ${n}`,
+          clash.id,
+        ]);
+      }
+      await tx.run('UPDATE categories SET name = ?, name_key = ? WHERE id = ?', [
+        INBOX_CATEGORY_NAME,
+        INBOX_NAME_KEY,
+        INBOX_CATEGORY_ID,
+      ]);
     },
   },
 ];

@@ -76,7 +76,7 @@ describe('kategori önerileri (BL-07)', () => {
     await addNote(db, 'a', 'Koşu', INBOX_CATEGORY_ID, 'Spor', T0);
     await addNote(db, 'b', 'Yüzme', INBOX_CATEGORY_ID, 'spor', T1);
     await addNote(db, 'c', 'Ekmek', INBOX_CATEGORY_ID, 'MARKET');
-    await addNote(db, 'd', 'Belirsiz', INBOX_CATEGORY_ID, 'gelen kutusu');
+    await addNote(db, 'd', 'Belirsiz', INBOX_CATEGORY_ID, 'kategorisiz');
     await addNote(db, 'e', 'Süt', 'm', 'Spor');
     expect(await listCategorySuggestions(db)).toEqual([
       { name: 'spor', key: 'spor', noteIds: ['b', 'a'], existingCategoryId: null },
@@ -124,7 +124,7 @@ describe('kategori önerileri (BL-07)', () => {
       moved: 0,
     });
     expect((await listCategories(db)).map((category) => category.name)).toEqual([
-      'Gelen Kutusu',
+      'Kategorisiz',
       'Market',
       'Spor',
     ]);
@@ -136,7 +136,7 @@ describe('kategori önerileri (BL-07)', () => {
       await acceptCategorySuggestion(db, { name: 'market', noteIds: ['a'], newCategoryId: 'z', now: T1 }),
     ).toMatchObject({ ok: true, categoryId: 'm', created: false, moved: 1 });
     expect(
-      await acceptCategorySuggestion(db, { name: 'GELEN KUTUSU', noteIds: [], newCategoryId: 'z', now: T1 }),
+      await acceptCategorySuggestion(db, { name: 'KATEGORİSİZ', noteIds: [], newCategoryId: 'z', now: T1 }),
     ).toEqual({ ok: false, error: 'inbox' });
     expect(
       await acceptCategorySuggestion(db, { name: '  ', noteIds: [], newCategoryId: 'z', now: T1 }),

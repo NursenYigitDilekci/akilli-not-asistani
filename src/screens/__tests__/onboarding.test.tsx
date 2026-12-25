@@ -92,7 +92,7 @@ describe('«Başlarken» kartı', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Seçilenleri ekle (2)' }));
     expect(await screen.findByLabelText('Kategorilerini seç, tamamlandı')).toBeTruthy();
     expect((await listCategories(mockDb)).map((c) => c.name)).toEqual([
-      'Gelen Kutusu',
+      'Kategorisiz',
       'Market',
       'Ev',
     ]);

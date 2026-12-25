@@ -1,5 +1,5 @@
 # Test Plan — Akıllı Not Asistanı
-Tarih: 25.12.2026 | Versiyon: 1.42 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, C kısmen geçti (TestFlight), B bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
+Tarih: 25.12.2026 | Versiyon: 1.43 | Durum: Onaylı – P0–P4 iPhone'da geçti (P4-B gerçek AI: Haiku 5.5); P-UI iPhone'da geçti (T33); P5 Android kabul listesi emülatörde geçti (T31); kullanım metriği (T24) bekliyor; P6 (T34–T39), P7 (T40–T43) ve P8 cihaz testi: Bölüm A iPhone'da geçti, C kısmen geçti (TestFlight), B bekliyor; P8 otomatik testleri geçti; P12 (T60–T62) otomatik, emülatörde ve iPhone'da geçti; Android'de bildirime dokunma geliştirme derlemesini bekliyor
 
 PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasında uygulanacak test kapsamıdır. Her test için gerçek sonuç (PASS/FAIL/BLOCKED/NOT RUN) kaydedilmelidir. Tüm maddelerin başlangıç durumu NOT RUN'dır.
 
@@ -134,6 +134,7 @@ PRD kabul kriterleri referanstır; aşağıdaki senaryolar geliştirme sırasın
 | 23.12.2026 | Android APK 1.0.0 (1), `preview` profili (Pixel 7 emülatörü, yayın derlemesi; Claude) | FAIL (kısmi) | **Geçti:** kurulum, açılış, imza (v2), «Başlarken» kartı, giriş ekranı, kaydetme ve yeniden açılışta kalıcılık (sentetik metin), `akillinot://yaz` metni alana ekliyor; çökme yok. **Kaldı:** «Başlarken» kartı açıkken klavye «Kaydet»i örtüyor, kaydırınca da ulaşılmıyor; klavye kapatılınca çalışıyor, kart gizliyken sorun yok. **Denenmedi:** giriş, AI, eşitleme, ses, widget, bildirim; gerçek telefon |
 | 24–25.12.2026 | Android APK, ilk gerçek telefon (Samsung; test kullanıcısı, proje sahibinin aktardığı bildirim) | FAIL (kısmi) | **Çalıştı:** kurulum, not kaydı, giriş, bekleyen notun ayrılması. **Kaldı:** kaydedilmemiş metnin kaybolması, uzun metinde «yanıt anlaşılamadı», not olarak kaydedince kalan hata, bekleyen notun aramada çıkmaması, ekran altının sistem tuşlarının arkasında kalması. P15'te ele alındı |
 | 25.12.2026 | P15 otomatik (`npx jest`: 52 dosya, 453 test; typecheck, lint, `npm run test:db` 8/8, iOS ve Android bundle) | PASS | Taslak, uzun metin, sonuç mesajları, arama, geri alma ve eşitleme. Görünüm hiçbir cihazda denenmedi; T64 NOT RUN |
+| 25.12.2026 | «Kategorisiz» adı, migration 10 (`npx jest`: 52 dosya, 455 test; typecheck, lint, `npm run test:db` 8/8) | PASS | Aynı adlı kullanıcı kategorisi ve notu korunur; eşitlemede sistem bölümü bozulmaz. Cihazda NOT RUN (T64 ile birlikte bakılır) |
 
 ## Cihaz kontrol listeleri (P2–P5)
 Cihaz kontrol listeleri (adım adım tarifler) yerel çalışma dosyalarında tutulur, depoda yoktur; sonuçlar yukarıdaki «Sonuç kaydı»ndadır. P4 kurulumu: `docs/P4_KURULUM.md`.

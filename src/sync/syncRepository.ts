@@ -318,6 +318,12 @@ async function applyCategory(
       stats.skipped += 1;
       return;
     }
+    if (clash !== null && clash.id === INBOX_CATEGORY_ID) {
+      // Eski sürümlü cihaz kategoriye «Kategorisiz» adını vermiş olabilir (ADR-032); sistem
+      // bölümü birleştirmeye girmez, yerel ad korunur.
+      stats.skipped += 1;
+      return;
+    }
     if (clash !== null) {
       // Başka cihazdaki yeniden adlandırma aynı adı verdi: iki kategori birleşir.
       if (wins(incoming, { id: clash.id, createdAt: clash.created_at })) {
@@ -340,7 +346,7 @@ async function applyCategory(
   }
 
   if (clash !== null && clash.id === INBOX_CATEGORY_ID) {
-    // «Gelen Kutusu» adı kullanıcı kategorisine verilemez; uzaktaki kayıt atlanır.
+    // Sistem bölümünün adı kullanıcı kategorisine verilemez; uzaktaki kayıt atlanır.
     stats.skipped += 1;
     return;
   }

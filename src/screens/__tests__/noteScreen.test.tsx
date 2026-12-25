@@ -140,7 +140,7 @@ describe('NoteScreen satırları (BL-24)', () => {
   it('Kategori satırı paneli açar; seçilen kategoriye taşır ve panel kapanır', async () => {
     await createCategory(mockDb, { id: 'ev', name: 'Ev', createdAt: T0 });
     await act(async () => emitDataChanged());
-    await fireEvent.press(await screen.findByLabelText('Kategori: Gelen Kutusu'));
+    await fireEvent.press(await screen.findByLabelText('Kategori: Kategorisiz'));
     await fireEvent.press(await screen.findByText('Ev'));
     expect(await screen.findByLabelText('Kategori: Ev')).toBeTruthy();
     expect(screen.queryByLabelText('Paneli kapat')).toBeNull();

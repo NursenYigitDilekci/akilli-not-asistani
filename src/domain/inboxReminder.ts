@@ -39,7 +39,7 @@ export const REMINDER_WEEKDAYS = [
   { value: 1, label: 'Paz', name: 'pazar' },
 ] as const;
 
-export const INBOX_REMINDER_TITLE = 'Gelen Kutusu';
+export const INBOX_REMINDER_TITLE = 'Kategorisiz notlar';
 export const INBOX_REMINDER_BODY = 'Yerleşmeyi bekleyen notların var. Bir göz atmak ister misin?';
 
 /** Saklanan değerleri okur; bilinmeyen değer varsayılana döner (kapalı, pazar, 18:00). */

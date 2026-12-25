@@ -168,7 +168,7 @@ export function NoteScreen({ noteId }: Props) {
           );
         } else {
           await dismissCategorySuggestion(db, [noteId]);
-          setFeedback({ kind: 'success', message: 'Öneri kapatıldı; not Gelen Kutusu’nda.' });
+          setFeedback({ kind: 'success', message: 'Öneri kapatıldı; not kategorisiz kaldı.' });
         }
       } catch {
         setFeedback({ kind: 'error', message: 'Kaydedilemedi. Tekrar dene.' });

@@ -101,7 +101,7 @@ export function SuggestionList({ suggestions, onChanged }: Props) {
                 disabled={busy}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: busy }}
-                accessibilityHint="Notlar Gelen Kutusu'nda kalır; öneri bir daha gösterilmez"
+                accessibilityHint="Notlar kategorisiz kalır; öneri bir daha gösterilmez"
                 hitSlop={6}
                 style={({ pressed }) => [styles.secondary, pressed && styles.dimmed]}
               >

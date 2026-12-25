@@ -20,7 +20,7 @@ export function categoryErrorMessage(error: CategoryError): string {
     case 'duplicate':
       return 'Bu adla bir kategori zaten var.';
     case 'inbox':
-      return 'Gelen Kutusu değiştirilemez veya silinemez.';
+      return 'Kategorisiz bölümü değiştirilemez veya silinemez.';
     case 'not_found':
       return 'Kategori bulunamadı; liste yenilendi.';
   }

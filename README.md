@@ -7,9 +7,9 @@ Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategoriler
 ---
 
 ## Ne yapıyor?
-- **Tek kutudan yakalama:** «Süt al, Cuma Zehra'ya mail at, yarın faturayı öde» yazıp kaydetmek yeterli. Metin ayrı notlara bölünür, her biri uygun kategoriye gider; uymayanlar **Gelen Kutusu**'na düşer.
+- **Tek kutudan yakalama:** «Süt al, Cuma Zehra'ya mail at, yarın faturayı öde» yazıp kaydetmek yeterli. Metin ayrı notlara bölünür, her biri uygun kategoriye gider; uymayanlar **Kategorisiz** bölümüne düşer.
 - **Görev ve tarih:** AI bir notun görev olup olmadığını ve tarihini önerir, kullanıcı tek dokunuşla düzeltir. Yapılacaklar sekmesi görevleri **Gecikti / Bugün / Yakında / Tarihsiz** olarak gruplar; bugünküler Yaz sekmesinde de açılır.
-- **Hatırlatma:** Tek bir göreve istenen gün ve saatte hatırlatma kurulur; Gelen Kutusu ve günlük görev özeti için gün/saat seçilir. Bildirimler yereldir ve not metni içermez.
+- **Hatırlatma:** Tek bir göreve istenen gün ve saatte hatırlatma kurulur; kategorisiz notlar ve günlük görev özeti için gün/saat seçilir. Bildirimler yereldir ve not metni içermez.
 - **Kullanıcı kontrolde:** AI kategori oluşturmaz, yalnız önerir. Kullanıcının elle yaptığı değişikliği arka plan işlemi ezmez; silinen kayıt geri gelmez. Not düzenlemeleri kendiliğinden kaydedilir, tamamlanan görev ve silinen not «Geri al» ile geri alınır; kaydedilmemiş metin taslak olarak saklanır.
 - **Sakin arayüz:** Üç sekme (Yaz / Yapılacaklar / Notlar), ekran başına tek iş, sade satırlar, koyu tema. Dikkat dağınıklığı yaşayan kullanıcılar düşünülerek tasarlandı.
 - **İlk kullanım:** Yeni kullanıcıyı kısa bir «Başlarken» kartı ve tek seferlik ipuçları yönlendirir; uzun tanıtım ekranı yoktur.
@@ -27,7 +27,7 @@ Aklına geleni tek bir kutuya yaz; uygulama düşünceleri ayırır, kategoriler
     <td><img src="docs/images/yaz.png" alt="Yaz sekmesi: üç düşünce tek kutuya yazılmış" width="200"></td>
     <td><img src="docs/images/bugun-listesi.png" alt="Yaz sekmesi: geciken ve bugünkü görevler yerinde açılmış" width="200"></td>
     <td><img src="docs/images/yapilacaklar.png" alt="Yapılacaklar sekmesi: görevler Gecikti, Bugün ve Yakında olarak gruplu" width="200"></td>
-    <td><img src="docs/images/ai-onerisi.png" alt="Gelen Kutusu: AI yeni kategoriler öneriyor, karar kullanıcıda" width="200"></td>
+    <td><img src="docs/images/ai-onerisi.png" alt="Kategorisiz notlar: AI yeni kategoriler öneriyor, karar kullanıcıda" width="200"></td>
   </tr>
   <tr>
     <th>Kategoriler</th>
@@ -65,7 +65,7 @@ Telefon (Expo / React Native)                        Supabase
 React Native · Expo SDK 58 · TypeScript · expo-router · expo-sqlite · Supabase (Auth, Edge Functions / Deno, Postgres + RLS) · Anthropic Claude API · Jest + React Native Testing Library · PGlite (sunucu SQL testleri)
 
 ## Kalite
-- **453 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
+- **455 otomatik test** (Jest): domain kuralları, veri katmanı (gerçek SQLite), işleme kuyruğu, eşitleme motoru, kimlik doğrulama, ekran render testleri.
 - **Sunucu SQL testleri** (`npm run test:db`): RLS izolasyonu, LWW, silme, kota — bellek içi Postgres'te.
 - TypeScript strict, ESLint temiz. Ana akışlar fiziksel iPhone'da ve Android emülatöründe elle doğrulandı.
 
@@ -73,7 +73,7 @@ React Native · Expo SDK 58 · TypeScript · expo-router · expo-sqlite · Supab
 Proje, kod yazılmadan önce ürün ve mimari kararlarıyla başladı; her karar yazılı ve izlenebilir:
 - [`docs/PRD.md`](docs/PRD.md) — ürün gereksinimleri, davranış kuralları, kabul kriterleri
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — sistem sınırları, veri akışı, güvenlik
-- [`docs/ADR.md`](docs/ADR.md) — 31 mimari karar kaydı (neden, alternatifler, sonuç)
+- [`docs/ADR.md`](docs/ADR.md) — 32 mimari karar kaydı (neden, alternatifler, sonuç)
 - [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) — iş paketleri ve durumları
 - [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) — test senaryoları ve sonuç kaydı
 - [`docs/BACKLOG.md`](docs/BACKLOG.md) — ertelenen ve önerilen özellikler
@@ -131,8 +131,8 @@ docs/               Ürün, mimari, karar ve test dokümanları
 - **Forgiving:** note edits save automatically; unsaved text survives app restarts; completing a task or deleting a note can be undone.
 - **Getting started:** a short checklist card and one-time hints guide new users; no intro carousel.
 - **Optional cloud sync:** last-write-wins, deletes win, per-user isolation with Postgres row-level security.
-- **Quality:** 453 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
-- **Process:** written PRD, architecture doc and 31 ADRs before and during implementation (Turkish).
+- **Quality:** 455 Jest tests (domain, real-SQLite data layer, sync engine, auth, screens) plus Postgres tests via PGlite; strict TypeScript, ESLint.
+- **Process:** written PRD, architecture doc and 32 ADRs before and during implementation (Turkish).
 - **Stack:** React Native, Expo SDK 58, TypeScript, expo-router, expo-sqlite, Supabase (Auth, Edge Functions, Postgres + RLS), Anthropic Claude.
 
 Built with an AI coding assistant (Claude Code); product scope, architecture decisions and device testing by the project owner.

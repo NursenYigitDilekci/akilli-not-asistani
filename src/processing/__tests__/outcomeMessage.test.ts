@@ -13,7 +13,7 @@ describe('outcomeMessage', () => {
       outcomeMessage({ kind: 'applied', inputId: 'x', created: 2, inInbox: 1, noteIds: [] }, 'simülasyon'),
     ).toEqual({
       kind: 'info',
-      text: "Simülasyon: 2 not oluşturuldu (1 tanesi Gelen Kutusu'nda).",
+      text: "Simülasyon: 2 not oluşturuldu (1 tanesi kategorisiz).",
     });
   });
 

@@ -111,7 +111,7 @@ export function CategoryManager({ categories, onChanged }: Props) {
   function confirmDelete(category: Category) {
     const notesLine =
       category.noteCount > 0
-        ? `İçindeki ${category.noteCount} not Gelen Kutusu'na taşınacak.`
+        ? `İçindeki ${category.noteCount} not Kategorisiz bölümüne taşınacak.`
         : 'Kategoride not yok.';
     Alert.alert('Kategoriyi sil', `“${category.name}” silinecek. ${notesLine}`, [
       { text: 'Vazgeç', style: 'cancel' },

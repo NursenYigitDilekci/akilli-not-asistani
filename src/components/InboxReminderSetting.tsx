@@ -84,8 +84,8 @@ export function InboxReminderSetting() {
 
   return (
     <SettingBox
-      title="Gelen Kutusu hatırlatması"
-      hint="Gelen Kutusu’nda not varsa seçtiğin saatte bildirim gelir. Bildirimde not metni yazmaz."
+      title="Kategorisiz not hatırlatması"
+      hint="Kategorisi olmayan not varsa seçtiğin saatte bildirim gelir. Bildirimde not metni yazmaz."
     >
       <ChoiceGroup
         options={FREQUENCIES}

@@ -105,7 +105,7 @@ describe('NotesScreen', () => {
     await render(<NotesScreen />);
 
     const market = await screen.findByLabelText('Market, 1 not');
-    expect(screen.getByLabelText('Gelen Kutusu, 0 not')).toBeTruthy();
+    expect(screen.getByLabelText('Kategorisiz, 0 not')).toBeTruthy();
     expect(screen.queryByText('Ekmek al')).toBeNull();
     await fireEvent.press(market);
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/category/[id]', params: { id: 'm' } });
@@ -122,7 +122,7 @@ describe('NotesScreen', () => {
     expect(await screen.findByText('Ekmek al')).toBeTruthy();
     expect(screen.queryByLabelText('Market, 1 not')).toBeNull();
     const headers = screen.getAllByRole('header').map((h) => h.props.children);
-    expect(headers).toEqual(['Notlar', 'Gelen Kutusu', 'Market']);
+    expect(headers).toEqual(['Notlar', 'Kategorisiz', 'Market']);
   });
 
   it('yalnız açık görev varken «Son notlar» nedenini söyler', async () => {

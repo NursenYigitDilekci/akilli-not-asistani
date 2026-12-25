@@ -55,7 +55,7 @@ export function QuickNoteWidget({ dark = false }: { dark?: boolean }) {
       />
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent' }}>
         <Button label="＋ Not yaz" uri={captureUrl('akillinot')} colors={colors} />
-        <Button label="Gelen Kutusu" uri="akillinot://category/inbox" colors={colors} />
+        <Button label="Kategorisiz" uri="akillinot://category/inbox" colors={colors} />
       </FlexWidget>
     </FlexWidget>
   );

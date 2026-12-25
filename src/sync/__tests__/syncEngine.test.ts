@@ -213,6 +213,29 @@ describe('bulut eşitleme (BL-11)', () => {
     expect(await notes(b)).toEqual(expected);
   });
 
+  it('eski sürümden «Kategorisiz» adlı kategori gelirse sistem bölümü bozulmaz (ADR-032)', async () => {
+    await createCategory(a, { id: 'k', name: 'Market', createdAt: '2020-01-01T00:00:00.000Z' });
+    await addNote(a, 'n1', 'Süt al', 'k');
+    await applyRemoteRecords(
+      a,
+      [
+        {
+          entity: 'category',
+          id: 'k',
+          modifiedAt: '2030-01-01T00:00:00.000Z',
+          deleted: false,
+          data: { name: 'Kategorisiz', createdAt: '2020-01-01T00:00:00.000Z' },
+        },
+      ],
+      now(),
+    );
+    expect(await categoryNames(a)).toEqual(['Market']);
+    expect(await a.getFirst('SELECT name FROM categories WHERE is_inbox = 1')).toEqual({
+      name: 'Kategorisiz',
+    });
+    expect((await notes(a))[0].category_id).toBe('k');
+  });
+
   it('çakışmada son yazan kazanır; yerelde daha yeni değişiklik ezilmez', async () => {
     await addNote(a, 'n1', 'İlk', INBOX_CATEGORY_ID);
     await enableSync(a, USER);

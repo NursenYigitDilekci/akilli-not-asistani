@@ -128,8 +128,8 @@ Yayın geri alınması zor bir adımdır; önce iç test önerilir (TestFlight /
    - **Alt başlık (30):** Yaz, gerisini o ayırsın
    - **Kısa açıklama (80):** Aklındakileri tek seferde yaz; notlar kendiliğinden doğru kategoriye yerleşsin.
    - **Açıklama:** Aklına gelen her şeyi tek bir alana yaz: «Süt al, Zehra'ya mail at, çamaşırları kurut». Akıllı Not Asistanı yazdıklarını ayrı notlara böler ve senin oluşturduğun kategorilere yerleştirir; emin olmadıklarını Gelen Kutusu'nda bekletir. İnternet yokken de not alırsın. Görevleri işaretle, tarih ver, istediğin saatte hatırlatma al. Sesle yaz, ana ekrandan tek dokunuşla not ekle, notlarını telefonların arasında eşitle. Notların önce telefonunda kalır; yapay zekâya ancak onay verdiğinde gönderilir. Reklam ve izleme yok.
-   - **Anahtar kelimeler:** not, yapılacaklar, görev, kategori, yapay zeka, hızlı not, gelen kutusu, adhd, sesli not
-   - **Ekran görüntüleri:** ana ekran (yazı alanı + Yapılacaklar), Gelen Kutusu öneri kartı, kategori ekranı, Ayarlar, koyu tema.
+   - **Anahtar kelimeler:** not, yapılacaklar, görev, kategori, yapay zeka, hızlı not, adhd, sesli not
+   - **Ekran görüntüleri:** ana ekran (yazı alanı + Yapılacaklar), Kategorisiz bölümündeki öneri kartı, kategori ekranı, Ayarlar, koyu tema.
 
 ## 7. Güvenlik kontrolü (yayından önce)
 - `git grep -n "sk-ant"` boş olmalı; Anthropic anahtarı yalnız Supabase secrets'ta.

@@ -43,7 +43,7 @@ describe('migrate', () => {
     expect(await getSchemaVersion(db)).toBe(LATEST_SCHEMA_VERSION);
     const categories = await db.getAll<CategoryRow>('SELECT id, name, name_key, is_inbox FROM categories');
     expect(categories).toEqual([
-      { id: INBOX_CATEGORY_ID, name: 'Gelen Kutusu', name_key: 'gelen kutusu', is_inbox: 1 },
+      { id: INBOX_CATEGORY_ID, name: 'Kategorisiz', name_key: 'kategorisiz', is_inbox: 1 },
     ]);
   });
 
@@ -59,7 +59,7 @@ describe('migrate', () => {
   });
 
   it('Gelen Kutusu adını kullanıcı kategorisine vermez', async () => {
-    await expect(insertCategory(db, 'c1', 'gelen kutusu', 'gelen kutusu')).rejects.toThrow(/UNIQUE/);
+    await expect(insertCategory(db, 'c1', 'kategorisiz', 'kategorisiz')).rejects.toThrow(/UNIQUE/);
   });
 
   it('ikinci bir Gelen Kutusu oluşturulamaz', async () => {
@@ -139,7 +139,7 @@ describe('migrate — dosya veritabanı', () => {
     const second = openNodeDatabase(path);
     await migrate(second, () => NOW);
     const names = await second.getAll<{ name: string }>('SELECT name FROM categories ORDER BY name');
-    expect(names.map((r) => r.name)).toEqual(['Gelen Kutusu', 'Market']);
+    expect(names.map((r) => r.name)).toEqual(['Kategorisiz', 'Market']);
     await second.close();
   });
 
@@ -363,5 +363,31 @@ describe('migration 9 — ilk kullanım göstergeleri (ADR-030)', () => {
   it('yeni kurulumda kayıt oluşmaz', async () => {
     await migrate(db, () => NOW);
     expect(await marks()).toEqual([]);
+  });
+});
+
+describe('migration 10 — «Kategorisiz» adı (ADR-032)', () => {
+  it('bölümün adını değiştirir; aynı adlı kullanıcı kategorisi ve notu kaybolmaz', async () => {
+    const db = openNodeDatabase();
+    await migrate(db, () => NOW, 9);
+    await insertCategory(db, 'c1', 'Kategorisiz', 'kategorisiz');
+    await insertCategory(db, 'c2', 'Kategorisiz 2', 'kategorisiz 2');
+    for (const [id, category] of [['n1', 'c1'], ['n2', INBOX_CATEGORY_ID]]) {
+      await db.run(
+        'INSERT INTO notes (id, text, category_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+        [id, 'Süt al', category, NOW, NOW],
+      );
+    }
+    await migrate(db, () => NOW);
+    expect(await db.getAll('SELECT id, name, name_key FROM categories ORDER BY id')).toEqual([
+      { id: 'c1', name: 'Kategorisiz 3', name_key: 'kategorisiz 3' },
+      { id: 'c2', name: 'Kategorisiz 2', name_key: 'kategorisiz 2' },
+      { id: INBOX_CATEGORY_ID, name: 'Kategorisiz', name_key: 'kategorisiz' },
+    ]);
+    expect(await db.getAll('SELECT id, category_id FROM notes ORDER BY id')).toEqual([
+      { id: 'n1', category_id: 'c1' },
+      { id: 'n2', category_id: INBOX_CATEGORY_ID },
+    ]);
+    await db.close();
   });
 });

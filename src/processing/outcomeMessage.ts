@@ -72,7 +72,7 @@ export function outcomeMessage(
   const prefix = simulationPrefix(label);
   switch (outcome.kind) {
     case 'applied': {
-      const inbox = outcome.inInbox > 0 ? ` (${outcome.inInbox} tanesi Gelen Kutusu'nda)` : '';
+      const inbox = outcome.inInbox > 0 ? ` (${outcome.inInbox} tanesi kategorisiz)` : '';
       return {
         kind: 'info',
         text: `${prefix}${outcome.created} not oluşturuldu${inbox}.`,

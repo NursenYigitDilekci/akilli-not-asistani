@@ -1,5 +1,5 @@
 # Architecture Decision Records (ADR)
-Tarih: 25.12.2026 | Versiyon: 3.0 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
+Tarih: 25.12.2026 | Versiyon: 3.1 | Durum: Onaylı – geliştirme başlangıcı. Yeni kararlar yeni ADR olarak eklenir; eski kayıt silinmez, güncelleme notu düşülür.
 
 Kayıtlar önceki konuşmada yapılan seçimleri ve bu belge hazırlanırken önerilen ancak onaylanmamış detayları birbirinden ayırır.
 
@@ -323,6 +323,13 @@ Durum: Kabul edildi (25.12.2026, kullanıcı onayıyla).
   - **Ayarlar'da AI adı:** «Yapay zekâ» yazar; Claude ve Anthropic adı onay ekranında ve gizlilik politikasında kalır. Simülasyon etiketi değişmedi (ADR-014).
   - Kullanıcıya görünen metinlerde « » yerine “ ” kullanılır.
 - Sonuç: Sunucu ve şema değişmedi. Bilinen sınır: tek girişten en çok 20 not çıkar; daha çok madde içeren kısa listelerde sonuç ölçülmedi.
+
+## ADR-032 — «Gelen Kutusu» yerine «Kategorisiz» (25.12.2026)
+Durum: Kabul edildi (25.12.2026, kullanıcı kararı).
+- Bağlam: Test kullanıcısı «Gelen Kutusu»nu başkasının paylaştığı notlar sandı.
+- Alternatifler: Ayrılmamış (işlenmemiş girişle karışır), Diğer (önemsiz durur), Düzenlenecekler (iş yükler), Notlar (sekmenin adı).
+- Karar: Kullanıcıya görünen ad «Kategorisiz». Kimlik (`inbox`), bağlantı ve ayar anahtarları değişmez; kod yorumlarında ve belgelerde iç ad «Gelen Kutusu» kalır. Migration 10 kayıtlı adı günceller; aynı adlı kullanıcı kategorisi «Kategorisiz 2» olur, notları kalır. Eşitlemede eski sürümden bu adla gelen kategori sistem bölümüyle birleştirilmez.
+- Sonuç: Sunucu değişmedi. Hızlı eylem ve widget metni yeni derlemeyle görünür.
 
 ## Açık kararlar
 | Konu | Karar zamanı |

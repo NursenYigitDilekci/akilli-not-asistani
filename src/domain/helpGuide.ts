@@ -14,7 +14,7 @@ export const HELP_GUIDE: readonly HelpSection[] = [
     title: 'Kategoriler',
     paragraphs: [
       'Notların, senin oluşturduğun kategorilere ayrılır. Kategorileri Notlar sekmesinden ekleyip düzenleyebilirsin.',
-      'Uygun kategori yoksa not Gelen Kutusu’na gider. Orada yeni bir kategori önerilebilir; sen onaylamadan oluşturulmaz.',
+      'Uygun kategori yoksa not Kategorisiz bölümüne gider. Orada yeni bir kategori önerilebilir; sen onaylamadan oluşturulmaz.',
       'Yanlış yere giden notu aç ve “Kategori” satırından değiştir.',
       'Not silince altta kısa süre “Geri al” çıkar.',
     ],

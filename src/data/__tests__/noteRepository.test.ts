@@ -227,7 +227,7 @@ describe('noteRepository', () => {
 
     it("Gelen Kutusu'na taşınabilir", async () => {
       expect(await moveNote(db, 'n1', INBOX_CATEGORY_ID, T9)).toEqual({ ok: true });
-      expect((await getNote(db, 'n1'))?.categoryName).toBe('Gelen Kutusu');
+      expect((await getNote(db, 'n1'))?.categoryName).toBe('Kategorisiz');
     });
 
     it('silinmiş kategoriye taşımaz; not yerinde kalır', async () => {
