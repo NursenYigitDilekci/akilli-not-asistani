@@ -1,5 +1,5 @@
 # Implementation Plan — Akıllı Not Asistanı
-Versiyon: 1.40 | Tarih: 25.12.2026
+Versiyon: 1.41 | Tarih: 25.12.2026
 Durum: Onaylı – P0–P3 tamamlandı (iPhone); P4 iPhone'da doğrulandı (P4-A sunucu simülasyonu, P4-B gerçek AI: Claude Haiku 5.5); P-UI (ADHD dostu arayüz) iPhone'da doğrulandı; P5: Android kabul listesi emülatörde geçti; kullanım metriği bekliyor. P6 (kapsam genişlemesi, ADR-018) ve P7 (backlog: öneri, düzeltme, hatırlatma, ekran testleri; ADR-019): kod tamam, cihaz testi bekliyor. P8 (backlog'un tamamı, ADR-020–025): kod tamam (353 test + 8 SQL testi), cihaz Bölüm A iPhone'da geçti; sunucu migration'ları ve Bölüm B–C kullanıcıda. P13 (ilk kullanım göstergeleri, ADR-030): kod tamam (434 test), iPhone'da geçti (23.12.2026, boş test modu). P12 (BL-21, BL-22, BL-24; ADR-028–029): kod tamam (419 test), iPhone'da geçti (23.12.2026); Android'de bildirime dokunma geliştirme derlemesini bekliyor.
 
 ## Amaç
@@ -255,7 +255,7 @@ Kullanıcı isteği (25.12.2026): test kullanıcısının bildirdiği 5 hata ve 
 |---|---|---|
 | P15a | Saklanan taslak, uzun metin uyarısı, kalan hata mesajı, bekleyenlerde arama, Android alt boşluğu ve çubuğu | Kod tamam |
 | P15b | Girişten sonra ana ekran ve eşitleme sorusu, «Az önce eklenenler», silmede «Geri al», metinler | Kod tamam |
-| P15c | Cihaz kontrolü T64; alt çubuk için yeni Android derlemesi | Bekliyor |
+| P15c | Yeni Android derlemesi alındı (25.12.2026); cihaz kontrolü T64 | Cihaz testi bekliyor |
 | P15d | «Gelen Kutusu» adı «Kategorisiz» oldu (ADR-032, migration 10) | Kod tamam |
 
 - Öğrenme: Android süreç ömrü ve taslak saklama, edge-to-edge ekran, eşitlemede silmeyi geri alma.
